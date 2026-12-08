@@ -1,1 +1,40 @@
-# vazifa
+# Endi Hamid Academy – vazifa tekshirish boti
+
+Telegram bot + mini app (ingliz va koreys tili o’quv markazi uchun, onlayn/offlayn guruhlar) (Python, aiogram 3 + aiohttp, SQLite).
+
+## Imkoniyatlar
+- Admin (ega) guruh, o’quvchi, login/parol yaratadi; o’quvchilarni kuratorlarga taqsimlaydi
+- O’quvchi: login-parol bilan kiradi, kun/vazifani tanlab daftarni rasmga olib yuboradi; Baholar; Sozlamalar (login/parolni o’zgartirish, ishlatilgan login qayta olinmaydi)
+- Kurator: ✓ (izohsiz) / ✗ (izoh majburiy) – mini appda ham, chatda ham
+- Haftalik test: eng yuqori ball va o’tish bali admin tomonidan belgilanadi
+- Ruxsatlar o’zbekcha, faqat ega o’zgartiradi; server har so’rovda tekshiradi
+- Tahlil: har o’quvchi foizi avtomatik hisoblanadi
+- Chap burchakdagi «Ilovani ochish» tugmasi va /start dagi tugma
+
+## 1. Bot yaratish
+1. Telegramda @BotFather → `/newbot` → **BOT_TOKEN** oling.
+2. Rasm qo’yish: BotFather → `/setuserpic`.
+3. O’z Telegram ID ingizni @userinfobot dan bilib oling → **ADMIN_IDS**.
+
+## 2. GitHub’ga yuklash
+Hamma fayllar bitta qatorda (papkasiz). GitHub → New repository → Add file → Upload files: barcha fayllarni birdan tashlab, Commit qiling. `env-example.txt` faqat namuna – haqiqiy kalitlar faqat Railway Variables’da turadi.
+
+## 3. Ishga tushirish (Railway misolida)
+1. railway.app → New Project → Deploy from GitHub repo.
+2. Variables: `BOT_TOKEN`, `ADMIN_IDS`, `ACADEMY_NAME` (masalan Bit Akademi), `DATA_DIR=/data`, `WEBAPP_URL` (keyingi qadamda).
+3. **Volume** qo’shing va `/data` ga ulang. Baza va rasmlar shu yerda turadi, shuning uchun GitHub’ga yangi kod yuklaganda ma’lumotlar o’chmaydi.
+4. Settings → Networking → Generate Domain. Chiqqan `https://...` manzilni `WEBAPP_URL` ga qo’ying va qayta ishga tushiring.
+
+## 4. Birinchi foydalanish
+1. Botga `/start` yozing (ega sifatida avtomatik tanilasiz).
+2. Mini app → Boshqaruv: guruh → o’quvchi → vazifa.
+3. Xodimlar bo’limida kuratorlarni Telegram ID bilan qo’shing va ruxsatlarini belgilang.
+4. Mini app → Boshqaruv → Kuratorga taqsimlash.
+
+## Mahalliy ishga tushirish
+```
+pip install -r requirements.txt
+export BOT_TOKEN=... ADMIN_IDS=... WEBAPP_URL=https://... DATA_DIR=./data
+python bot.py
+```
+(Mini app faqat Telegram ichida, https orqali ishlaydi.)
