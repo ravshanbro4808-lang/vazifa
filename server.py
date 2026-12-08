@@ -5,10 +5,14 @@ from aiohttp import web
 from aiogram.types import FSInputFile, InlineKeyboardMarkup, InlineKeyboardButton, WebAppInfo
 import db
 
-TOKEN = os.environ["BOT_TOKEN"]
-WEBAPP_URL = os.environ.get("WEBAPP_URL", "")
-OWNERS = {int(x) for x in os.environ.get("ADMIN_IDS", "").replace(" ", "").split(",") if x}
-NAME = os.environ.get("ACADEMY_NAME", "Bit Akademi")
+def env(k, d=""):
+    """Qiymat atrofidagi qo’shtirnoq va bo’sh joylarni olib tashlaydi."""
+    return os.environ.get(k, d).strip().strip('"').strip("'").strip()
+
+TOKEN = env("BOT_TOKEN")
+WEBAPP_URL = env("WEBAPP_URL").rstrip("/")
+OWNERS = {int(x) for x in env("ADMIN_IDS").replace(" ", "").split(",") if x}
+NAME = env("ACADEMY_NAME", "Hambit Academy")
 HERE = os.path.dirname(os.path.abspath(__file__))
 R = web.RouteTableDef()
 

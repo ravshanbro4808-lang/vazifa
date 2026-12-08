@@ -2,7 +2,11 @@
 kodni yangilaganingizda ma’lumotlar o’chmaydi. Jadvallar faqat YARATILADI, hech qachon o’chirilmaydi."""
 import os, sqlite3, threading, hashlib, secrets
 
-DATA = os.environ.get("DATA_DIR", "data")
+def env(k, d=""):
+    """Qiymat atrofidagi qo’shtirnoq va bo’sh joylarni olib tashlaydi."""
+    return os.environ.get(k, d).strip().strip('"').strip("'").strip()
+
+DATA = env("DATA_DIR", "data")
 os.makedirs(f"{DATA}/uploads", exist_ok=True)
 
 SCHEMA = """
