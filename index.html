@@ -85,6 +85,7 @@ a.lnk{color:var(--g1);font-weight:800;word-break:break-all}
 .pr{display:grid;grid-template-columns:1fr 1fr auto;gap:6px;align-items:center}
 button:focus-visible,input:focus-visible{outline:3px solid var(--g1);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.mr{display:flex;gap:10px;align-items:center;margin:8px 0}.mr b{flex:1}.slot{flex:1;min-height:44px;border:2px dashed currentColor;border-radius:12px;background:none;color:inherit}.drag{touch-action:none;position:relative;z-index:5}
 </style>
 </head>
 <body>
@@ -150,7 +151,7 @@ function quizForm(c){const Q=c.quiz;
  if(!S.ans||S.ansT!=c.id){S.ansT=c.id;S.ans=Q.map(q=>q.fmt=="mcq"?null:q.fmt=="match"?q.left.map(()=>""):q.fmt=="gap"?q.parts.filter(p=>p===null).map(()=>""):q.fmt=="order"?[]:"")}
  return Q.map((q,i)=>{const a=S.ans[i];let b="",gi=0;
   if(q.fmt=="mcq")b=q.opts.map((o,j)=>`<button class="opt ${a===j?"sel":""}" data-ao="${i}:${j}"><i>${"ABCDEF"[j]}</i><span>${esc(o)}</span></button>`).join("");
-  else if(q.fmt=="match")b=q.left.map((l,j)=>`<div style="margin-top:10px"><b>${esc(l)}</b><select data-am="${i}:${j}"><option value="">—</option>${q.right.map(r=>`<option ${a[j]===r?"selected":""}>${esc(r)}</option>`).join("")}</select></div>`).join("");
+  else if(q.fmt=="match")b=q.left.map((l,j)=>`<div class="mr"><b>${esc(l)}</b><button class="slot" data-slot="${i}:${j}">${esc(a[j]||"shu yerga")}</button></div>`).join("")+`<div class="chips">${q.right.filter(r=>!a.includes(r)).map(r=>`<button class="wd drag" data-drag="${i}" data-w="${esc(r)}">${esc(r)}</button>`).join("")}</div>`;
   else if(q.fmt=="order")b=`<div class="chips" style="min-height:44px">${a.map((k,p)=>`<button class="wd" data-ar="${i}:${p}">${esc(q.tokens[k])}</button>`).join("")||'<span class="mute">So’zlarni bosib gap tuzing</span>'}</div><div class="chips">${q.tokens.map((w,k)=>a.includes(k)?"":`<button class="wd" data-at="${i}:${k}" style="opacity:.8">${esc(w)}</button>`).join("")}</div>`;
   else if(q.fmt=="gap")b='<p style="line-height:2.4;margin:8px 0 0">'+q.parts.map(p=>p===null?`<input class="gp" data-ag="${i}:${gi}" value="${esc(a[gi++])}" autocomplete="off" autocapitalize="none">`:esc(p)).join("")+"</p>";
   else b=`<textarea data-aw="${i}" rows="3">${esc(a)}</textarea>`;
@@ -209,13 +210,13 @@ function qCard(q,i){const B=(p,v,o)=>`<input data-b="qs.${i}.${p}" value="${esc(
  b+=`<label>Izoh: o’quvchi nima qilishi kerak (ixtiyoriy)</label>${B("hint",q.hint)}`;
  return `<div class="card"><div class="row"><b>${i+1}-savol · ${open?"Ochiq":"Yopiq"}</b><label class="mute" style="margin:0;text-transform:none">Ball <input class="sc" data-b="qs.${i}.pts" type="number" min="1" value="${esc(q.pts)}"></label></div>${b}</div>`}
 function vNewTest(){const N=S.nt,m=N&&N.mode,d=N&&N.d,back='<button class="back" data-nm="">← Boshqa usul</button>',
- common='<label>Eng yuqori ball</label><input name="max_score" type="number" value="100"><label>O’tish bali</label><input name="pass_score" type="number" value="60"><label>Muddat (ixtiyoriy)</label><input name="due" type="date">',
+ common='<label>Eng yuqori ball</label><input name="max_score" type="number" value="100"><label>O’tish bali</label><input name="pass_score" type="number" value="60"><label>Muddat (ixtiyoriy)</label><input name="due" type="date"><label>Boshlanishi</label><input name="starts" type="datetime-local"><label>Tugashi</label><input name="ends" type="datetime-local">',
  head=`<form id="tf"><input type="hidden" name="kind" value="test"><input type="hidden" name="grp" value="${S.gid}"><input type="hidden" name="mode" value="${m}"><label>Test nomi</label><input name="title">`;let b;
  if(!m)b='<div class="mode"><button class="btn ghost" data-nm="link">🔗 Havola bilan qo’shish</button><button class="btn ghost" data-nm="file">📎 Fayl bilan qo’shish</button><button class="btn ghost" data-nm="quiz">🤖 Bot ichida test yaratish</button></div>';
  else if(m=="link")b=back+head+`<label>Havola</label><input name="link" type="url" placeholder="https://"><label>Izoh (ixtiyoriy)</label><textarea name="note" rows="2"></textarea>${common}</form><button class="btn" id="addt">Qo’shish</button>`;
  else if(m=="file")b=back+head+`<label>Fayl</label><input name="file" type="file"><label>Nima haqida?</label><textarea name="note" rows="2"></textarea>${common}</form><button class="btn" id="addt">Qo’shish</button>`;
  else if(d.step==1){const I=(k,l,t)=>`<label>${l}</label><input data-b="${k}" type="${t||"text"}" value="${esc(d[k])}">`;
-  b=back+I("title","Test nomi")+I("n","Nechta savol","number")+I("open","Ulardan nechtasi ochiq","number")+'<p class="mute">Ochiq: variant tanlanadi, moslashtiriladi yoki tartiblanadi. Qolgani yopiq: o’quvchi o’zi yozadi yoki bo’sh joyni to’ldiradi.</p>'+I("max","Eng yuqori ball","number")+I("pass","O’tish bali","number")+I("due","Muddat (ixtiyoriy)","date")+`<label>Izoh (ixtiyoriy)</label><textarea data-b="note" rows="2">${esc(d.note)}</textarea><button class="btn" id="qnext">Davom etish</button>`}
+  b=back+I("title","Test nomi")+I("n","Nechta savol","number")+I("open","Ulardan nechtasi ochiq","number")+'<p class="mute">Ochiq: variant tanlanadi, moslashtiriladi yoki tartiblanadi. Qolgani yopiq: o’quvchi o’zi yozadi yoki bo’sh joyni to’ldiradi.</p>'+I("max","Eng yuqori ball","number")+I("pass","O’tish bali","number")+I("starts","Boshlanishi","datetime-local")+I("ends","Tugashi","datetime-local")+`<label>Izoh (ixtiyoriy)</label><textarea data-b="note" rows="2">${esc(d.note)}</textarea><button class="btn" id="qnext">Davom etish</button>`}
  else b=`<button class="back" data-nq="1">← Sozlamalar</button><div class="row" style="margin-top:10px"><b>Ballar: <span id="qsum">${d.qs.reduce((a,q)=>a+(parseInt(q.pts)||0),0)}</span> / ${esc(d.max)}</b><button class="sm b" data-eq="1">Teng bo’lish</button></div>`+d.qs.map(qCard).join("")+'<button class="btn" id="mkq">Testni yaratish</button>';
  return `<details class="card" ${N?"open":""}><summary>Haftalik test qo’shish</summary>${b}</details>`}
 function qaItem(x,i){const q=x.q,a=x.a,r=x.r;let ans,cor;
@@ -233,7 +234,7 @@ function vTasks(k){let h=picker();if(!S.gid)return h+empty("Guruhni tanlang","Va
  else if(add)h+=`<details class="card"><summary>${test?"Haftalik test qo’shish":"Vazifa qo’shish"}</summary><form id="tf"><input type="hidden" name="kind" value="${k}"><input type="hidden" name="grp" value="${S.gid}">
   <label>Sarlavha</label><input name="title">${test?`<label>Izoh (nimalar ishlatilgani, ixtiyoriy)</label><textarea name="note" rows="2"></textarea><label>Eng yuqori ball</label><input name="max_score" type="number" value="100"><label>O’tish bali</label><input name="pass_score" type="number" value="60">`:
   `<label>Izoh (ixtiyoriy)</label><textarea name="body" rows="2"></textarea><label>Nechinchi bet (ixtiyoriy)</label><input name="page" inputmode="numeric"><label>Qaysi vazifalar, masalan 3, 4, 7 (ixtiyoriy)</label><input name="items"><label>Havola (ixtiyoriy)</label><input name="link" type="url" placeholder="https://">`}
-  <label>Muddat (ixtiyoriy)</label><input name="due" type="date"><label>Fayl (ixtiyoriy)</label><input name="file" type="file"></form><button class="btn" id="addt">Qo’shish</button></details>`;
+  <label>Muddat (ixtiyoriy)</label><input name="due" type="date">${S.tab=="st"?'<label>Boshlanishi</label><input name="starts" type="datetime-local"><label>Tugashi</label><input name="ends" type="datetime-local">':""}<label>Fayl (ixtiyoriy)</label><input name="file" type="file"></form><button class="btn" id="addt">Qo’shish</button></details>`;
  h+=`<h1>${test?"Haftalik testlar":"Vazifalar"}</h1>`;if(!T.length)h+=empty("Hali yo’q");
  h+=T.map(t=>`<button class="task" data-tid="${t.id}" style="${S.tid==t.id?"border-color:var(--p2)":""}"><div class="grow"><b>${esc(t.title)}</b><div class="mute">${t.due?esc(t.due)+" · ":""}Topshirgan: ${t.done_n}/${t.total}</div><div class="bar"><i style="width:${t.total?Math.round(100*t.done_n/t.total):0}%"></i></div></div></button>`).join("");
  if(S.tid&&S.d.tm){const M=S.d.tm,qbtn=r=>M.task.quiz&&r.qp!=null?`<br><button class="sm b" style="margin-top:6px" data-qa="${r.id}">Javoblar${r.qp?" ⏳":""}</button>`:"",rows=M.rows.map(r=>Object.assign(r,{x:M.task.kind=="test"&&has("grade")?`<br><input class="sc" type="number" data-sc="${r.id}" min="0" max="${M.task.max_score}" placeholder="ball /${M.task.max_score}" value="${r.score==null?"":r.score}">${r.score!=null?` <span class="pill ${r.score>=M.task.pass_score?"g":"r"}">${r.score>=M.task.pass_score?"O’tdi":"O’tmadi"}</span>`:""}`:(r.st=="pending"?' <span class="pill y">Kuratorda</span>':"")},{xq:qbtn(r)}));
@@ -288,7 +289,7 @@ document.addEventListener("click",e=>{
   if(d.qpa!==undefined){Q[+d.qpa].pairs.push(["",""]);return view()}
   if(d.qpr!==undefined){const[i,j]=d.qpr.split(":").map(Number);Q[i].pairs.splice(j,1);return view()}
   if(id=="mkq"){const e=qerr(D);if(e){buzz("error");return toast(e)}
-   return post("/api/quiz",{grp:+S.gid,title:D.title,due:D.due,note:D.note,max_score:D.max,pass_score:D.pass,qs:Q.map(q=>({fmt:q.fmt,pts:parseInt(q.pts),q:q.q,hint:q.hint,opts:q.opts,ok:q.ok,pairs:q.pairs,text:q.text,key:q.key}))},()=>{toast("Test yaratildi, o’quvchilarga xabar yuborildi");S.nt=null;load()})}}
+   return post("/api/quiz",{grp:+S.gid,title:D.title,due:D.due,starts:D.starts,ends:D.ends,note:D.note,max_score:D.max,pass_score:D.pass,qs:Q.map(q=>({fmt:q.fmt,pts:parseInt(q.pts),q:q.q,hint:q.hint,opts:q.opts,ok:q.ok,pairs:q.pairs,text:q.text,key:q.key}))},()=>{toast("Test yaratildi, o’quvchilarga xabar yuborildi");S.nt=null;load()})}}
  if(d.t){S.cred=null;return go(d.t)}
  if(d.del)return armed(b,()=>{const[k,i]=d.del.split(":");post("/api/delete",{kind:k,id:+i},()=>{toast("O’chirildi");if(k=="task")S.tid=null;if(k=="group"&&S.gid==i)S.gid="";if(k=="course"&&S.cid==i)S.cid="";meta()})});
  if(d.rp){S.rp=S.rp==+d.rp?null:+d.rp;return view()}
@@ -329,6 +330,15 @@ document.addEventListener("change",e=>{const t=e.target,d=t.dataset;
  if(d.ck){const att=S.tab=="dv",yes=d.ck=="yes",ids=d.s=="all"?S.rows.map(r=>r.id):[+d.s],v=t.checked?(yes?1:0):null;
   return api(att?"/api/attend":"/api/mark",{json:att?{lesson:S.lid,students:ids,present:v}:{task:S.tid,students:ids,done:v}}).then(()=>{buzz("success");load()}).catch(x=>{fail(x);load()})}});
 boot();
+let DG=null;
+addEventListener("pointerdown",e=>{const b=e.target.closest(".drag");if(b){DG={b,x:e.clientX,y:e.clientY};b.setPointerCapture(e.pointerId)}});
+addEventListener("pointermove",e=>{if(DG)DG.b.style.transform=`translate(${e.clientX-DG.x}px,${e.clientY-DG.y}px)`});
+addEventListener("pointerup",e=>{if(!DG)return;const{b,x,y}=DG,i=+b.dataset.drag;DG=null;b.style.pointerEvents="none";
+ const t=document.elementFromPoint(e.clientX,e.clientY)?.closest(".slot");b.style.pointerEvents=b.style.transform="";
+ let j=-1;if(t&&+t.dataset.slot.split(":")[0]==i)j=+t.dataset.slot.split(":")[1];else if(Math.hypot(e.clientX-x,e.clientY-y)<8)j=S.ans[i].indexOf("");
+ if(j>=0){S.ans[i][j]=b.dataset.w;view()}});
+addEventListener("pointercancel",()=>{if(DG){DG.b.style.transform="";DG=null}});
+addEventListener("click",e=>{const t=e.target.closest(".slot");if(t){const[i,j]=t.dataset.slot.split(":").map(Number);if(S.ans[i][j]){S.ans[i][j]="";view()}}});
 </script>
 </body>
 </html>

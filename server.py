@@ -157,6 +157,7 @@ async def api_tasks(r):
     rows = db.q("""SELECT t.*, s.status, s.comment, s.score, m.score AS mscore, (a.task IS NOT NULL) AS answered, a.pending AS qpending
         FROM tasks t LEFT JOIN subs s ON s.task=t.id AND s.student=? LEFT JOIN marks m ON m.task=t.id AND m.student=?
         LEFT JOIN answers a ON a.task=t.id AND a.student=? WHERE t.grp=? ORDER BY t.id DESC""", (u["id"], u["id"], u["id"], u["grp"]))
+    rows = [x for x in rows if db.is_open(x)]
     for x in rows:
         x["quiz"] = db.pub_quiz(x["quiz"])  # to’g’ri javoblar o’quvchiga yuborilmaydi
         if x["answered"]:
@@ -171,6 +172,8 @@ async def api_submit(r):
     ph = f.get("photo")
     if not t or ph is None or not hasattr(ph, "file"):
         return err("Vazifa yoki rasm topilmadi")
+    if not db.is_open(t):
+        return err("Topshirish vaqti ochiq emas")
     if t["quiz"]:
         return err("Bu testni ilova ichida yeching")
     old = db.one("SELECT * FROM subs WHERE task=? AND student=?", (t["id"], u["id"]))
@@ -349,9 +352,11 @@ async def api_task(r):
     g = lambda k: str(f.get(k, "") or "").strip()
     if kind == "test" and f.get("mode") == "link" and not g("link"): return err("Havolani kiriting")
     if kind == "test" and f.get("mode") == "file" and not hf: return err("Faylni tanlang")
+    if g("starts") and g("ends") and g("ends") <= g("starts"): return err("Tugash vaqti boshlanishdan keyin bo’lsin")
     fn = save_upload(fl) if hf else None
     db.run("""INSERT INTO tasks(grp,kind,title,body,due,max_score,pass_score,created_by,link,page,items,file,note)
       VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)""", (grp, kind, title, g("body"), g("due"), mx, ps, u["id"], url(g("link")), g("page"), g("items"), fn, g("note")))
+    db.run("UPDATE tasks SET starts=?,ends=? WHERE id=last_insert_rowid()", (g("starts"), g("ends")))
     for st in db.q("SELECT tg_id FROM users WHERE role='student' AND grp=? AND tg_id IS NOT NULL", (grp,)):
         await notify(r.app["bot"], st["tg_id"], ("📝 Yangi haftalik test: " if kind == "test" else "📚 Yangi vazifa: ") + title)
     return ok()
@@ -368,8 +373,11 @@ async def api_quiz(r):
         qs = db.clean_quiz(d.get("qs"), mx)
     except ValueError as e: return err(str(e))
     except (KeyError, TypeError): return err("Ballarni to’g’ri kiriting")
+    st_, en = str(d.get("starts") or ""), str(d.get("ends") or "")
+    if st_ and en and en <= st_: return err("Tugash vaqti boshlanishdan keyin bo’lsin")
     db.run("INSERT INTO tasks(grp,kind,title,due,max_score,pass_score,created_by,note,quiz) VALUES(?,'test',?,?,?,?,?,?,?)",
            (grp, title, str(d.get("due") or "").strip(), mx, ps, u["id"], str(d.get("note") or "").strip(), json.dumps(qs, ensure_ascii=False)))
+    db.run("UPDATE tasks SET starts=?,ends=? WHERE id=last_insert_rowid()", (st_, en))
     for st in db.q("SELECT tg_id FROM users WHERE role='student' AND grp=? AND tg_id IS NOT NULL", (grp,)):
         await notify(r.app["bot"], st["tg_id"], "📝 Yangi haftalik test: " + title)
     return ok()
@@ -378,7 +386,7 @@ async def api_quiz(r):
 async def api_quiz_submit(r):
     u, d = need(r, student=True), await r.json()
     t = db.one("SELECT * FROM tasks WHERE id=? AND grp=? AND quiz IS NOT NULL", (d.get("task"), u["grp"]))
-    if not t: return err("Test topilmadi")
+    if not t or not db.is_open(t): return err("Test topilmadi yoki vaqti tugagan")
     if db.one("SELECT 1 FROM answers WHERE task=? AND student=?", (t["id"], u["id"])): return err("Bu test allaqachon topshirilgan", 409)
     ans = db.clean_ans(d.get("answers"))
     got, _, manual = db.grade_quiz(t["quiz"], ans)
@@ -532,6 +540,7 @@ async def api_assign(r):
     c = db.one("SELECT * FROM users WHERE id=? AND role IN ('admin','curator')", (d.get("curator"),)) if d.get("curator") else None
     if d.get("curator") and not c: return err("Kurator topilmadi")
     db.run("UPDATE users SET curator=? WHERE id=? AND role='student'", (d.get("curator"), d.get("student")))
+    db.run("UPDATE subs SET curator=? WHERE student=?", (d.get("curator"), d.get("student")))
     return ok()
 
 @R.get("/api/staff")

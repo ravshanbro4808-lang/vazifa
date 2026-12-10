@@ -1,6 +1,6 @@
 """Baza (SQLite). Fayl DATA_DIR ichida saqlanadi, GitHub kodiga kirmaydi:
 kodni yangilaganingizda ma’lumotlar o’chmaydi. Jadvallar faqat YARATILADI/KENGAYTIRILADI, hech qachon o’chirilmaydi."""
-import os, sqlite3, threading, hashlib, secrets, json, re, random
+import os, sqlite3, threading, hashlib, secrets, json, re, random, time
 
 def env(k, d=""):
     """Qiymat atrofidagi qo’shtirnoq va bo’sh joylarni olib tashlaydi."""
@@ -32,11 +32,19 @@ _db.row_factory = sqlite3.Row
 _lock = threading.Lock()
 _db.executescript(SCHEMA)
 for _t, _c in [("groups", "fmt TEXT DEFAULT 'offline'"), ("groups", "course_id INTEGER"), ("tasks", "link TEXT"),
-               ("tasks", "page TEXT"), ("tasks", "items TEXT"), ("tasks", "file TEXT"), ("tasks", "note TEXT"), ("tasks", "quiz TEXT"), ("lessons", "tm TEXT"), ("lessons", "link TEXT")]:
+               ("tasks", "page TEXT"), ("tasks", "items TEXT"), ("tasks", "file TEXT"), ("tasks", "note TEXT"), ("tasks", "quiz TEXT"), ("lessons", "tm TEXT"), ("lessons", "link TEXT"), ("tasks", "starts TEXT"), ("tasks", "ends TEXT")]:
     try:  # eski bazalar uchun xavfsiz yangilash (ma’lumot o’chmaydi)
         _db.execute(f"ALTER TABLE {_t} ADD COLUMN {_c}")
     except sqlite3.OperationalError:
         pass
+
+# eski ishlarni o’quvchining hozirgi kuratoriga o’tkazish
+_db.execute("UPDATE subs SET curator=(SELECT curator FROM users WHERE users.id=subs.student)")
+
+def is_open(t):
+    """Vaqt Toshkent bo’yicha (UTC+5)."""
+    now = time.strftime("%Y-%m-%dT%H:%M", time.gmtime(time.time() + 5 * 3600))
+    return (not t.get("starts") or t["starts"] <= now) and (not t.get("ends") or now < t["ends"])
 
 def q(sql, a=()):
     with _lock:
