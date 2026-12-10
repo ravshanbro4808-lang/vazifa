@@ -5,62 +5,78 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Haeron Academy</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;700;800&family=Noto+Sans+KR:wght@800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&family=Manrope:wght@500;700;800&family=Noto+Sans+KR:wght@800&display=swap">
 <style>
-:root{--bg:#F2F6FC;--card:#fff;--ink:#0D1B2E;--mute:#64748B;--line:#E3EAF4;--p1:#0EA5A4;--p2:#2563EB;--sun:#FFB020;--red:#E5484D;--green:#12A150;--soft:#EAF2FF}
-:root[data-theme="dark"]{--bg:#07101E;--card:#0F1D33;--ink:#E8F0FF;--mute:#8FA3C4;--line:#1C2D4B;--p1:#2DD4BF;--p2:#60A5FA;--soft:#142640;--red:#FF6B70;--green:#3DD68C}
+@property --v{syntax:"<number>";inherits:false;initial-value:0}
+:root{--bg:#F4F1FF;--c:#fff;--bd:#E8E3FA;--mu:#756F8F;--fg:#1A1633;--soft:#F0ECFF;--g1:#7B5CFF;--g2:#E0508A;--g3:#FFB347;--ok:#14A36B;--no:#E5395C;--sh:0 18px 40px -22px rgba(76,52,200,.45);--glass:rgba(255,255,255,.72);--warn:#B36B00}
+:root[data-theme="dark"]{--bg:#0E0C1A;--c:#171433;--bd:#2B2650;--mu:#A29CC4;--fg:#F2EFFF;--soft:#1F1B40;--ok:#2BD69A;--no:#FF5C7A;--sh:0 18px 40px -22px rgba(0,0,0,.8);--glass:rgba(23,20,51,.78);--warn:#FFC470}
+@media (prefers-color-scheme:dark){:root:not([data-theme]){--bg:#0E0C1A;--c:#171433;--bd:#2B2650;--mu:#A29CC4;--fg:#F2EFFF;--soft:#1F1B40;--ok:#2BD69A;--no:#FF5C7A;--sh:0 18px 40px -22px rgba(0,0,0,.8);--glass:rgba(23,20,51,.78);--warn:#FFC470}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0}
-body{background:radial-gradient(900px 420px at 50% -160px,rgba(14,165,164,.22),transparent),var(--bg);color:var(--ink);font:400 16px/1.45 "Plus Jakarta Sans",system-ui,sans-serif;min-height:100vh}
-.app{max-width:540px;margin:0 auto;padding:14px 14px 110px}
-h1{font-size:22px;font-weight:800;margin:6px 2px 12px;letter-spacing:-.02em}h2{font-size:18px;font-weight:800;margin:0 0 8px}h3{font-size:15px;font-weight:800;margin:0 0 6px}
-.mute{color:var(--mute);font-size:14px}.grow{flex:1;min-width:0}.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.hero{position:relative;overflow:hidden;color:#fff;border-radius:26px;padding:20px 18px 22px;margin-bottom:16px;background:linear-gradient(135deg,var(--p1),var(--p2));animation:up .5s both}
-.hero::before{content:"";position:absolute;width:170px;height:170px;border-radius:50%;right:-40px;top:-60px;background:radial-gradient(circle,var(--sun),rgba(255,176,32,0) 70%);opacity:.9}
-.hero::after{content:"";position:absolute;left:-10%;right:-10%;bottom:-26px;height:60px;border-radius:50%;background:rgba(255,255,255,.16)}
-.hero .kr{position:absolute;right:14px;bottom:-6px;font:800 64px "Noto Sans KR",sans-serif;opacity:.25;font-style:normal}
-.hero small{display:inline-block;background:rgba(255,255,255,.22);backdrop-filter:blur(6px);border-radius:20px;padding:3px 12px;font-weight:700;font-size:12px}
-.hero h2{font-size:24px;margin:10px 0 0;color:#fff}
-.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:16px;margin-bottom:12px;box-shadow:0 14px 28px -22px rgba(13,27,46,.5);animation:up .45s both}
-.card:nth-child(2){animation-delay:.04s}.card:nth-child(3){animation-delay:.08s}.card:nth-child(4){animation-delay:.12s}
-@keyframes up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-.btn{display:block;width:100%;border:0;background:linear-gradient(135deg,var(--p1),var(--p2));color:#fff;font:800 16px "Plus Jakarta Sans",sans-serif;padding:15px;border-radius:16px;cursor:pointer;margin-top:12px;box-shadow:0 12px 22px -12px var(--p2);transition:transform .25s cubic-bezier(.3,1.6,.5,1),opacity .2s}
-.btn:active{transform:scale(.96)}.btn.off{opacity:.45}.btn.ghost{background:var(--soft);color:var(--ink);box-shadow:none}
-input,textarea,select{width:100%;font:inherit;color:var(--ink);background:var(--soft);border:2px solid transparent;border-radius:14px;padding:11px 12px;margin-top:6px}
-input:focus,textarea:focus,select:focus{outline:0;border-color:var(--p2)}label{display:block;font-weight:700;font-size:13px;margin-top:12px;color:var(--mute)}
-.task{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:13px;margin-bottom:10px;font:inherit;cursor:pointer;transition:transform .2s}.task:active{transform:scale(.98)}
-.dot{width:12px;height:12px;border-radius:50%;background:var(--line);flex:none}.dot.ok{background:var(--green)}.dot.pending{background:var(--sun)}.dot.bad{background:var(--red)}
-.pill{font-size:12px;font-weight:800;padding:4px 10px;border-radius:20px;background:var(--soft);white-space:nowrap}.pill.g{background:var(--green);color:#fff}.pill.r{background:var(--red);color:#fff}.pill.y{background:var(--sun);color:#1b1b1b}
-.sheet{aspect-ratio:4/3;border:2px dashed var(--p2);border-radius:18px;display:grid;place-items:center;text-align:center;color:var(--mute);background:var(--soft);overflow:hidden;position:relative;cursor:pointer;margin-top:10px}
+body{background:var(--bg);color:var(--fg);font:500 15.5px/1.45 Manrope,system-ui,sans-serif;min-height:100vh;overflow-x:hidden}
+body::before,body::after{content:"";position:fixed;z-index:-1;width:360px;height:360px;border-radius:50%;filter:blur(90px);opacity:.38;pointer-events:none}
+body::before{background:var(--g1);top:-120px;left:-120px}body::after{background:var(--g2);bottom:-140px;right:-120px;opacity:.28}
+.app{max-width:540px;margin:0 auto;padding:12px 14px 120px}
+h1{font:800 22px Sora,sans-serif;margin:18px 2px 12px;letter-spacing:-.02em}h2{font:800 18px Sora,sans-serif;margin:0 0 8px}h3{font:800 15px Sora,sans-serif;margin:0 0 6px}
+.mute{color:var(--mu);font-size:13.5px}.grow{flex:1;min-width:0}.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.hero{position:relative;overflow:hidden;color:#fff;border-radius:30px;padding:18px 18px 20px;background:linear-gradient(135deg,var(--g1) 0%,var(--g2) 62%,var(--g3) 120%);box-shadow:0 24px 44px -22px var(--g1);animation:up .5s both}
+.hero::before{content:"";position:absolute;width:220px;height:220px;border-radius:50%;right:-70px;top:-90px;background:rgba(255,255,255,.16)}
+.hero::after{content:"";position:absolute;width:140px;height:140px;border-radius:50%;left:-50px;bottom:-70px;background:rgba(255,255,255,.12)}
+.hero .kr{position:absolute;right:16px;bottom:-14px;font:800 74px "Noto Sans KR",sans-serif;opacity:.13;font-style:normal;z-index:0}
+.hero>*{position:relative;z-index:1}.hero .kr{position:absolute}
+.hrow{display:flex;align-items:center;gap:12px}.av{width:46px;height:46px;border-radius:16px;background:rgba(255,255,255,.25);backdrop-filter:blur(8px);display:grid;place-items:center;font:800 16px Sora,sans-serif;flex:none;border:1px solid rgba(255,255,255,.35)}
+.hi{font:800 17px Sora,sans-serif}.rl{font-size:12.5px;opacity:.88;font-weight:700}
+.hero small{background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.3);border-radius:20px;padding:4px 11px;font-weight:800;font-size:11px;white-space:nowrap}
+.hero h2{font:800 26px Sora,sans-serif;margin:16px 0 0;color:#fff;letter-spacing:-.03em}.hero .sub{font-weight:800;letter-spacing:.22em;text-transform:uppercase;font-size:12px;opacity:.9;margin-top:2px}
+.mini{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px}.mini div{background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.28);backdrop-filter:blur(8px);border-radius:18px;padding:9px 6px;text-align:center}.mini b{display:block;font:800 20px Sora,sans-serif}.mini span{font-size:11px;font-weight:700;opacity:.9}
+.card{background:var(--c);border:1px solid var(--bd);border-radius:24px;padding:16px;margin-top:12px;box-shadow:var(--sh);animation:up .45s both}
+.card:nth-child(3){animation-delay:.05s}.card:nth-child(4){animation-delay:.1s}.card:nth-child(5){animation-delay:.15s}
+@keyframes up{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.btn{display:block;width:100%;border:0;background:linear-gradient(135deg,var(--g1),var(--g2));color:#fff;font:800 15.5px Sora,sans-serif;padding:15px;border-radius:18px;cursor:pointer;margin-top:14px;box-shadow:0 14px 26px -12px var(--g2);transition:transform .25s cubic-bezier(.3,1.6,.5,1),opacity .2s}
+.btn:active{transform:scale(.96)}.btn.off{opacity:.5}.btn.ghost{background:var(--soft);color:var(--fg);box-shadow:none}
+input,textarea,select{width:100%;font:inherit;color:var(--fg);background:var(--soft);border:2px solid transparent;border-radius:16px;padding:12px 14px;margin-top:6px;appearance:none;-webkit-appearance:none}
+select{background-image:linear-gradient(45deg,transparent 50%,var(--mu) 50%),linear-gradient(135deg,var(--mu) 50%,transparent 50%);background-position:calc(100% - 20px) 50%,calc(100% - 14px) 50%;background-size:6px 6px;background-repeat:no-repeat;padding-right:36px}
+input:focus,textarea:focus,select:focus{outline:0;border-color:var(--g1);background-color:var(--c)}label{display:block;font-weight:800;font-size:12px;letter-spacing:.03em;text-transform:uppercase;margin-top:14px;color:var(--mu)}
+.task,.tk{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:var(--c);color:var(--fg);border:1px solid var(--bd);border-radius:22px;padding:13px;margin-top:10px;font:inherit;cursor:pointer;box-shadow:var(--sh);transition:transform .2s;animation:up .4s both}.task:active,.tk:active{transform:scale(.97)}
+.tk.sel{border-color:var(--g1);box-shadow:0 0 0 3px rgba(123,92,255,.25)}.task b,.tk b{font-weight:800;display:block}
+.ic{width:46px;height:46px;border-radius:16px;display:grid;place-items:center;font-size:22px;flex:none;font-style:normal;background:linear-gradient(135deg,#8f78ff,#e0508a)}.ic.test{background:linear-gradient(135deg,#ffb347,#e0508a)}
+.meta{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}.chip{font-size:11.5px;font-weight:700;background:var(--soft);color:var(--mu);border-radius:10px;padding:3px 8px}
+.pill{font-size:11.5px;font-weight:800;padding:5px 11px;border-radius:20px;background:var(--soft);white-space:nowrap}.pill.g{background:rgba(34,197,139,.18);color:var(--ok)}.pill.r{background:rgba(255,92,122,.18);color:var(--no)}.pill.y{background:rgba(255,179,71,.22);color:var(--warn)}
+.dot{display:none}
+.sheet{aspect-ratio:4/3;border:2px dashed var(--g1);border-radius:22px;display:grid;place-items:center;text-align:center;color:var(--mu);background:var(--soft);overflow:hidden;position:relative;cursor:pointer;margin-top:12px;padding:20px}
 .sheet img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center}.stat small{display:block;font-size:11px;color:var(--mute);margin-top:6px;font-weight:700}
-.ring{--c:var(--green);--v:0;width:62px;height:62px;margin:auto;border-radius:50%;background:conic-gradient(var(--c) calc(var(--v)*1%),var(--line) 0);display:grid;place-items:center;position:relative}
-.ring::before{content:"";position:absolute;inset:6px;background:var(--card);border-radius:50%}.ring b{position:relative;font-size:13px}.ring.r{--c:var(--red)}.ring.y{--c:var(--sun)}
-.bar{height:8px;border-radius:8px;background:var(--line);overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,var(--p1),var(--p2))}
-.mk{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
-.ok,.no{font:800 19px "Plus Jakarta Sans",sans-serif;padding:15px;border-radius:16px;border:0;cursor:pointer;color:#fff;transition:transform .15s}.ok:active,.no:active{transform:scale(.92)}.ok{background:var(--green)}.no{background:var(--red)}
-.tbl{margin-top:10px}.th,.tr{display:grid;grid-template-columns:1fr 64px 64px;align-items:center;gap:6px;padding:9px 4px;border-bottom:1px solid var(--line)}
-.th{font-weight:800;font-size:12px;color:var(--mute);text-align:center}.th span,.tr span{text-align:left}.tr span{font-weight:600;word-break:break-word}
-.cl{display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer}.cl i{font-style:normal;font-size:10px}
-.cl input{appearance:none;width:26px;height:26px;margin:0;border:2px solid var(--mute);border-radius:8px;background:transparent;display:grid;place-items:center;cursor:pointer;transition:transform .2s cubic-bezier(.3,1.8,.5,1)}
-.cl input::after{content:"✓";color:#fff;font-weight:800;font-size:16px;transform:scale(0);transition:transform .2s cubic-bezier(.3,1.8,.5,1)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center}.stat small{display:block;font-size:10.5px;color:var(--mu);margin-top:7px;font-weight:800}
+.ring{--c1:var(--ok);--c2:#7be8c2;--v:0;width:64px;height:64px;margin:auto;border-radius:50%;background:conic-gradient(from 0deg,var(--c1),var(--c2) calc(var(--v)*1%),var(--bd) 0);display:grid;place-items:center;position:relative;transition:--v 1s;animation:fill 1s both;filter:drop-shadow(0 6px 10px rgba(123,92,255,.25))}
+@keyframes fill{from{--v:0}}
+.ring::before{content:"";position:absolute;inset:6px;background:var(--c);border-radius:50%}.ring b{position:relative;font:800 13px Sora,sans-serif}.ring.r{--c1:var(--no);--c2:#ff9aac}.ring.y{--c1:#ff8a3d;--c2:#ffc470}
+.bar{height:9px;border-radius:9px;background:var(--soft);overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,var(--g1),var(--g2),var(--g3))}
+.mk{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.ok,.no{font:800 19px Sora,sans-serif;padding:16px;border-radius:20px;border:0;cursor:pointer;color:#fff;transition:transform .15s}.ok:active,.no:active{transform:scale(.92)}
+.ok{background:linear-gradient(135deg,#17b97f,#2bd69a);box-shadow:0 14px 24px -12px #17b97f}.no{background:linear-gradient(135deg,#e5395c,#ff7a93);box-shadow:0 14px 24px -12px #e5395c}
+.tbl{margin-top:10px}.th,.tr{display:grid;grid-template-columns:1fr 62px 62px;align-items:center;gap:6px;padding:10px 2px;border-bottom:1px solid var(--bd)}.tr:last-child{border:0}
+.th{font-weight:800;font-size:11px;color:var(--mu);text-align:center;text-transform:uppercase;letter-spacing:.04em}.th span,.tr span{text-align:left}.tr span{font-weight:700;word-break:break-word}
+.cl{display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer}.cl i{font-style:normal;font-size:10px}
+.cl input{appearance:none;-webkit-appearance:none;width:28px;height:28px;margin:0;padding:0;border:2px solid var(--mu);border-radius:10px;background:transparent;display:grid;place-items:center;cursor:pointer;transition:transform .2s cubic-bezier(.3,1.8,.5,1)}
+.cl input::after{content:"✓";color:#fff;font-weight:800;font-size:17px;transform:scale(0);transition:transform .2s cubic-bezier(.3,1.8,.5,1)}
 .cl input:checked{transform:scale(1.12)}.cl input:checked::after{transform:scale(1)}
-.cl input[data-ck=yes]:checked{background:var(--green);border-color:var(--green)}.cl input[data-ck=no]:checked{background:var(--red);border-color:var(--red)}.cl input[data-ck=no]:checked::after{content:"✗"}
-.sc{width:90px!important;display:inline-block;margin:6px 0 0!important;padding:6px 8px!important}
-.tg{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}.tg:last-child{border:0}
-.sw{appearance:none;width:52px;height:30px;flex:none;border-radius:20px;background:var(--line);position:relative;cursor:pointer;margin:0;transition:background .2s}
-.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.3);transition:left .2s cubic-bezier(.3,1.5,.5,1)}.sw:checked{background:var(--green)}.sw:checked::after{left:25px}
-nav{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));max-width:520px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:24px;padding:6px;box-shadow:0 18px 40px -16px rgba(13,27,46,.55);z-index:10}
-nav div{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}nav div::-webkit-scrollbar{display:none}
-nav button{flex:none;border:0;background:none;color:var(--mute);font:800 13px "Plus Jakarta Sans",sans-serif;padding:11px 14px;border-radius:18px;cursor:pointer;white-space:nowrap;transition:all .25s}
-nav button[aria-pressed="true"]{background:linear-gradient(135deg,var(--p1),var(--p2));color:#fff;transform:translateY(-2px)}
+.cl input[data-ck=yes]:checked{background:linear-gradient(135deg,#17b97f,#2bd69a);border-color:transparent}.cl input[data-ck=no]:checked{background:linear-gradient(135deg,#e5395c,#ff7a93);border-color:transparent}.cl input[data-ck=no]:checked::after{content:"✗"}
+.sc{width:104px!important;display:inline-block;margin:6px 0 0!important;padding:7px 10px!important;border-radius:12px!important}
+.tg{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--bd)}.tg:last-child{border:0}
+.sw{appearance:none;-webkit-appearance:none;width:52px;height:30px;flex:none;border-radius:20px;background:var(--bd);position:relative;cursor:pointer;margin:0;padding:0;transition:background .2s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.3);transition:left .2s cubic-bezier(.3,1.5,.5,1)}.sw:checked{background:linear-gradient(135deg,#17b97f,#2bd69a)}.sw:checked::after{left:25px}
+nav{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));max-width:520px;margin:0 auto;background:var(--glass);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid var(--bd);border-radius:28px;padding:6px;box-shadow:0 20px 44px -14px rgba(20,10,80,.55);z-index:10}
+nav div{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;padding:2px}nav div::-webkit-scrollbar{display:none}
+nav button{flex:1 0 auto;min-width:62px;border:0;background:none;color:var(--mu);font:800 10.5px Manrope,sans-serif;padding:8px 8px 7px;border-radius:22px;cursor:pointer;white-space:nowrap;display:flex;flex-direction:column;align-items:center;gap:3px;transition:all .25s}
+nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+nav button[aria-pressed="true"]{background:linear-gradient(135deg,var(--g1),var(--g2));color:#fff;box-shadow:0 8px 16px -8px var(--g2)}
 .stamp{position:fixed;inset:0;display:none;place-items:center;pointer-events:none;z-index:40}.stamp.on{display:grid}
-.stamp div{font:800 30px "Plus Jakarta Sans",sans-serif;color:#fff;background:var(--green);border-radius:22px;padding:14px 26px;transform:rotate(-6deg);animation:st .5s cubic-bezier(.2,1.6,.4,1);box-shadow:0 20px 40px -12px var(--green)}
+.stamp div{font:800 28px Sora,sans-serif;color:#fff;background:linear-gradient(135deg,#17b97f,#2bd69a);border-radius:26px;padding:16px 28px;transform:rotate(-6deg);animation:st .5s cubic-bezier(.2,1.6,.4,1);box-shadow:0 24px 44px -12px #17b97f}
 @keyframes st{from{transform:rotate(-6deg) scale(2.6);opacity:0}to{transform:rotate(-6deg) scale(1);opacity:1}}
-.toast{position:fixed;left:16px;right:16px;bottom:92px;max-width:500px;margin:0 auto;background:var(--ink);color:var(--bg);padding:12px 14px;border-radius:14px;font-weight:700;z-index:50;animation:up .25s}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.back{background:none;border:0;color:var(--p2);font:800 14px "Plus Jakarta Sans",sans-serif;padding:0 0 10px;cursor:pointer}
-details.card summary{font-weight:800;cursor:pointer;list-style:none}details.card summary::before{content:"＋ "}details[open].card summary::before{content:"－ "}
-a.lnk{color:var(--p2);font-weight:700;word-break:break-all}
-button:focus-visible,input:focus-visible{outline:3px solid var(--p2);outline-offset:2px}
+.toast{position:fixed;left:16px;right:16px;bottom:100px;max-width:500px;margin:0 auto;background:var(--fg);color:var(--bg);padding:13px 16px;border-radius:18px;font-weight:800;z-index:50;animation:up .25s}
+.empty{text-align:center;padding:26px 16px}.empty .e{font-size:42px;display:block;margin-bottom:6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.back{background:none;border:0;color:var(--g1);font:800 14px Manrope,sans-serif;padding:14px 0 0;cursor:pointer}
+details.card summary{font:800 15px Sora,sans-serif;cursor:pointer;list-style:none}details.card summary::before{content:"＋ ";color:var(--g2)}details[open].card summary::before{content:"－ "}
+a.lnk{color:var(--g1);font-weight:800;word-break:break-all}
+button:focus-visible,input:focus-visible{outline:3px solid var(--g1);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -88,26 +104,28 @@ function tabs(){const m=S.me;if(!m)return[];
  if(anyp("tasks_add","mark"))t.push(["sv","Vazifalar"]);
  if(anyp("tests_manage","mark","grade"))t.push(["st","Testlar"]);
  if(anyp("students_manage","assign"))t.push(["bs","Boshqaruv"]);
- if(m.role=="owner")t.push(["xd","Xodimlar"]);return t}
+ if(m.role=="owner")t.push(["xd","O’qituvchilar"]);return t}
 function go(t){S.tab=t;S.task=null;S.img=null;S.blob=null;S.sid=null;S.tid=null;S.lid=null;load()}
 function boot(){api("/api/me").then(d=>{S.me=d.user;S.labels=d.labels||{};S.academy=d.academy||"";
  return S.me&&S.me.role!="student"?api("/api/meta").then(m=>{S.meta=m}):0}).then(()=>{const t=tabs();S.tab=S.tab||(t[0]&&t[0][0])||"";load()})
  .catch(e=>{$("app").innerHTML='<div class="card"><h2>Telegram ichida oching</h2><p class="mute">'+esc(e.message)+'</p></div>'})}
+const IC={vz:'<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M8 9h7M8 13h5"/>',ts:'<path d="M6 3h9l4 4v14H6z"/><path d="M9 14l2 2 4-4"/>',bh:'<path d="M5 20V11M12 20V4M19 20v-7"/>',sz:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',tk:'<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>',tc:'<path d="M4 7h16M6 7v13h12V7M9 12l2 2 4-4"/>',os:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.2-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M16 5a3.5 3.5 0 0 1 0 7M18 14.8c2 .7 3.2 2.6 3.7 5.2"/>',dv:'<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/>',sv:'<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M8 9h7M8 13h5"/>',st:'<path d="M6 3h9l4 4v14H6z"/><path d="M9 14l2 2 4-4"/>',bs:'<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',xd:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>'},ROLE={owner:"Ega",admin:"Admin",curator:"O’qituvchi (kurator)",student:"O’quvchi"};
 const meta=()=>api("/api/meta").then(m=>{S.meta=m;load()});
 function load(){const nav=$("nav");if(!S.me){nav.hidden=true;return view()}
- const t=tabs();nav.hidden=false;$("navin").innerHTML=t.map(x=>`<button data-t="${x[0]}" aria-pressed="${S.tab==x[0]}">${x[1]}</button>`).join("");
+ const t=tabs();nav.hidden=false;$("navin").innerHTML=t.map(x=>`<button data-t="${x[0]}" aria-pressed="${S.tab==x[0]}"><svg viewBox="0 0 24 24">${IC[x[0]]}</svg><span>${x[1]}</span></button>`).join("");
  S.d={};const J=[],g=(k,p)=>J.push(api(p).then(d=>{S.d[k]=d})),T=S.tab,G=S.gid;
- if(S.me.role=="student"){if(T=="vz"||T=="ts")g("t","/api/tasks");if(T=="bh"||T=="sz")g("g","/api/grades")}
+ if(S.me.role=="student"){g("g","/api/grades");if(T=="vz"||T=="ts")g("t","/api/tasks")}
  else{if(T=="tk")g("q","/api/queue?grp="+G);if(T=="tc")g("c","/api/checked?grp="+G);
   if(T=="os"&&G){g("s","/api/students?grp="+G);if(S.sid)g("sd","/api/student/"+S.sid)}
   if((T=="sv"||T=="st")&&G){g("tl","/api/tasklist?grp="+G+"&kind="+(T=="st"?"test":"hw"));if(S.tid)g("tm","/api/taskmarks/"+S.tid)}
   if(T=="dv"&&G){g("ls","/api/lessons?grp="+G);if(S.lid)g("ld","/api/lesson/"+S.lid)}
   if(T=="xd")g("x","/api/staff")}
  Promise.all(J).then(view).catch(fail)}
-const hero=()=>`<div class="hero"><i class="kr">숙제</i><small>English · 한국어</small><h2>${esc(S.academy||"Haeron Academy")}</h2></div>`;
+const hero=()=>{const m=S.me,st=m&&m.role=="student"&&S.d.g?S.d.g.stats:null,n=(m&&m.name||"").trim(),ini=n?n.split(/\s+/).map(w=>w[0]).slice(0,2).join("").toUpperCase():"H",first=n.split(/\s+/)[0]||"";
+ return `<div class="hero"><i class="kr">숙제</i><div class="hrow">${m?`<div class="av">${esc(ini)}</div><div class="grow"><div class="hi">Salom, ${esc(first)} 👋</div><div class="rl">${ROLE[m.role]||""}${m.group?" · "+esc(m.group.code):""}</div></div>`:`<div class="av">H</div><div class="grow"></div>`}<small>English · 한국어</small></div><h2>${esc(S.academy||"Haeron Academy")}</h2><div class="sub">Vazifa</div>${st?`<div class="mini"><div><b>${st.hw}%</b><span>Vazifa</span></div><div><b>${st.test}%</b><span>Test</span></div><div><b>${st.att}%</b><span>Davomat</span></div></div>`:""}</div>`};
 const ring=(v,l)=>v==null?`<div class="stat"><div class="ring"><b>—</b></div><small>${l}</small></div>`:`<div class="stat"><div class="ring ${v<50?"r":v<75?"y":""}" style="--v:${v}"><b>${v}%</b></div><small>${l}</small></div>`;
 const four=s=>`<div class="stats">${ring(s.hw,"Vazifa")}${ring(s.test,"Test topshirish")}${ring(s.score,"Test ball")}${ring(s.att,"Davomat")}</div>`;
-const empty=(a,b)=>`<div class="card"><b>${a}</b><p class="mute" style="margin:4px 0 0">${b||""}</p></div>`;
+const empty=(a,b)=>`<div class="card empty"><span class="e">✨</span><b>${a}</b><p class="mute" style="margin:4px 0 0">${b||""}</p></div>`;
 function picker(all){const M=S.meta,gs=M.groups.filter(g=>!S.cid||g.course_id==S.cid);
  return `<div class="card"><label style="margin-top:0">Kurs</label><select id="pc"><option value="">${all?"Barcha kurslar":"Kursni tanlang"}</option>${M.courses.map(c=>`<option value="${c.id}" ${S.cid==c.id?"selected":""}>${esc(c.label)}</option>`).join("")}</select><label>Guruh kodi</label><select id="pg"><option value="">${all?"Barcha guruhlar":"Guruhni tanlang"}</option>${gs.map(g=>`<option value="${g.id}" ${S.gid==g.id?"selected":""}>${esc(g.code)} · ${g.fmt=="online"?"onlayn":"offlayn"}</option>`).join("")}</select></div>`}
 function ck(rows,yl,nl){S.rows=rows;const A=rows.length&&rows.every(r=>r.v===1),N=rows.length&&rows.every(r=>r.v===0);
@@ -121,8 +139,8 @@ function extras(c){let h="";if(c.body)h+=`<p>${esc(c.body)}</p>`;
  if(c.file)h+=`<p><a class="lnk" data-open="/f/${esc(c.file)}" href="/f/${esc(c.file)}" target="_blank" rel="noopener">📎 Faylni ochish</a></p>`;return h}
 function vStudentTasks(k){const T=((S.d.t||{}).tasks||[]).filter(x=>x.kind==k);let h=`<h1>${k=="test"?"Haftalik testlar":"Vazifalar"}</h1>`;
  if(!T.length)h+=empty(k=="test"?"Hozircha test yo’q":"Hozircha vazifa yo’q","Yangisi qo’shilganda chatga xabar keladi.");
- h+=T.map(x=>`<button class="task" data-k="${x.id}"><i class="dot ${x.status||""}"></i><div class="grow"><b>${esc(x.title)}</b><div class="mute">${x.due?esc(x.due)+" · ":""}${x.status=="ok"?"Qabul qilindi":x.status=="pending"?"Kuratorda":x.status=="bad"?"Xato, qayta yuboring":"Topshirilmagan"}</div></div></button>`).join("");
- const c=T.find(x=>x.id==S.task);if(c){h+=`<div class="card"><h2>${esc(c.title)}</h2>${extras(c)}`;
+ h+=T.map(x=>`<button class="tk ${S.task==x.id?"sel":""}" data-k="${x.id}"><i class="ic ${x.kind}">${x.kind=="test"?"📝":"📚"}</i><div class="grow"><b>${esc(x.title)}</b><div class="meta">${x.page?`<span class="chip">📖 ${esc(x.page)}-bet</span>`:""}${x.due?`<span class="chip">⏰ ${esc(x.due)}</span>`:""}</div></div>${lang(x.status||"")}</button>`).join("");
+ const c=T.find(x=>x.id==S.task);if(c){h+=`<div class="card" id="focus"><h2>${esc(c.title)}</h2>${extras(c)}`;
   if(c.kind=="test")h+=`<div class="chips"><span class="pill">Eng yuqori: ${c.max_score}</span><span class="pill">O’tish: ${c.pass_score}</span></div>`;
   if(c.status=="bad")h+=`<p><span class="pill r">Kurator izohi</span> ${esc(c.comment)}</p>`;
   if(c.status=="ok"||c.status=="pending")h+=`<p class="mute">${c.status=="ok"?"Bu ish qabul qilingan.":"Kurator tekshirmoqda."}</p>`;
@@ -149,7 +167,7 @@ function vStudents(){let h=picker();if(!S.gid)return h+empty("Guruhni tanlang","
 function vAttend(){let h=picker();if(!S.gid)return h+empty("Guruhni tanlang");
  h+=`<div class="card"><h3>Dars boshlandi</h3><label>Sana</label><input id="ld" type="date" value="${new Date().toISOString().slice(0,10)}"><label>Mavzu (ixtiyoriy)</label><input id="lt"><button class="btn" id="addl">Darsni ochish</button></div>`;
  const Ls=(S.d.ls||{}).lessons||[];h+=`<div class="card"><h3>Darslar</h3>${Ls.map(l=>`<button class="task" data-l="${l.id}" style="${S.lid==l.id?"border-color:var(--p2)":""}"><div class="grow"><b>${esc(l.day)}</b> ${esc(l.topic||"")}<div class="mute">Kirdi: ${l.yes} · Kirmadi: ${l.no}</div></div></button>`).join("")||'<p class="mute">Hali dars ochilmagan</p>'}</div>`;
- if(S.lid&&S.d.ld){const R=S.d.ld.rows;h+=`<div class="card"><h3>Davomat: ${esc(S.d.ld.lesson.day)}</h3>${R.length?ck(R,"Kirdi","Kirmadi"):'<p class="mute">O’quvchi yo’q</p>'}</div>`}return h}
+ if(S.lid&&S.d.ld){const R=S.d.ld.rows;h+=`<div class="card" id="focus"><h3>Davomat: ${esc(S.d.ld.lesson.day)}</h3>${R.length?ck(R,"Kirdi","Kirmadi"):'<p class="mute">O’quvchi yo’q</p>'}</div>`}return h}
 function vTasks(k){let h=picker();if(!S.gid)return h+empty("Guruhni tanlang","Vazifa va testlar guruh bo’yicha qo’shiladi.");
  const T=(S.d.tl||{}).tasks||[],test=k=="test",add=test?has("tests_manage"):has("tasks_add");
  if(add)h+=`<details class="card"><summary>${test?"Haftalik test qo’shish":"Vazifa qo’shish"}</summary><form id="tf"><input type="hidden" name="kind" value="${k}"><input type="hidden" name="grp" value="${S.gid}">
@@ -159,20 +177,21 @@ function vTasks(k){let h=picker();if(!S.gid)return h+empty("Guruhni tanlang","Va
  h+=`<h1>${test?"Haftalik testlar":"Vazifalar"}</h1>`;if(!T.length)h+=empty("Hali yo’q");
  h+=T.map(t=>`<button class="task" data-tid="${t.id}" style="${S.tid==t.id?"border-color:var(--p2)":""}"><div class="grow"><b>${esc(t.title)}</b><div class="mute">${t.due?esc(t.due)+" · ":""}Topshirgan: ${t.done_n}/${t.total}</div><div class="bar"><i style="width:${t.total?Math.round(100*t.done_n/t.total):0}%"></i></div></div></button>`).join("");
  if(S.tid&&S.d.tm){const M=S.d.tm,rows=M.rows.map(r=>Object.assign(r,{x:M.task.kind=="test"&&has("grade")?`<br><input class="sc" type="number" data-sc="${r.id}" min="0" max="${M.task.max_score}" placeholder="ball /${M.task.max_score}" value="${r.score==null?"":r.score}">${r.score!=null?` <span class="pill ${r.score>=M.task.pass_score?"g":"r"}">${r.score>=M.task.pass_score?"O’tdi":"O’tmadi"}</span>`:""}`:(r.st=="pending"?' <span class="pill y">Kuratorda</span>':"")}));
-  h+=`<div class="card"><h3>${esc(M.task.title)}</h3>${extras(M.task)}${has("mark")?ck(rows,"Topshirdi","Topshirmadi"):'<p class="mute">Belgilash uchun ruxsat yo’q</p>'}</div>`}return h}
+  h+=`<div class="card" id="focus"><h3>${esc(M.task.title)}</h3>${extras(M.task)}${has("mark")?ck(rows,"Topshirdi","Topshirmadi"):'<p class="mute">Belgilash uchun ruxsat yo’q</p>'}</div>`}return h}
 function vManage(){const M=S.meta,go_=g=>`<option value="${g.id}">${esc(g.course)} · ${esc(g.code)} · ${g.fmt=="online"?"onlayn":"offlayn"}</option>`;let h="<h1>Boshqaruv</h1>";
  if(has("students_manage"))h+=`<div class="card"><h3>Kurslar</h3>${M.courses.map(c=>`<div class="row" style="padding:5px 0"><b>${esc(c.label)}</b><span class="mute">${M.groups.filter(g=>g.course_id==c.id).length} guruh</span></div>`).join("")||'<p class="mute">Hali kurs yo’q</p>'}
   <label>Til</label><input id="cl" list="cls" placeholder="Ingliz tili / Koreys tili"><datalist id="cls"><option value="Ingliz tili"><option value="Koreys tili"></datalist><label>Kurs nomi</label><input id="cn" placeholder="Masalan: TOPIK 1, IELTS, Beginner"><button class="btn" id="addc">Kurs qo’shish</button></div>
   <div class="card"><h3>Yangi guruh</h3><label>Kurs</label><select id="gc">${M.courses.map(c=>`<option value="${c.id}">${esc(c.label)}</option>`).join("")}</select><label>Guruh kodi</label><input id="gk"><label>Format</label><select id="gf"><option value="offline">Offlayn</option><option value="online">Onlayn</option></select><button class="btn" id="addg">Guruh qo’shish</button></div>
   <div class="card"><h3>Guruhga o’quvchi qo’shish</h3><label>Guruh</label><select id="sg">${M.groups.map(go_).join("")}</select><label>Ism familiya</label><input id="sn"><label>Login (bo’sh qoldirsangiz o’zi yaratiladi)</label><input id="sl" autocapitalize="none"><label>Parol (siz yozasiz)</label><input id="sp" type="text" autocomplete="off"><p class="mute">Kamida 5 belgi, harf va raqam aralash bo’lsin.</p><button class="btn" id="adds">O’quvchini qo’shish</button><div id="cr"></div></div>`;
  if(has("assign")){h+='<div class="card"><h3>Kuratorga taqsimlash</h3>';M.students.forEach(s=>{h+=`<label>${esc(s.name)}</label><select data-as="${s.id}"><option value="">— biriktirilmagan —</option>${M.staff.map(c=>`<option value="${c.id}" ${s.curator==c.id?"selected":""}>${esc(c.name)}</option>`).join("")}</select>`});if(!M.students.length)h+='<p class="mute">Avval o’quvchi qo’shing.</p>';h+="</div>"}return h}
-function vStaff(){let h=`<h1>Xodimlar va ruxsatlar</h1><div class="card"><h3>Xodim qo’shish</h3><label>Telegram ID</label><input id="xi" inputmode="numeric"><label>Ismi</label><input id="xn"><label>Roli</label><select id="xr"><option value="curator">Kurator</option><option value="admin">Admin</option></select><button class="btn" id="addx">Qo’shish</button><p class="mute">Xodim avval botga kirib /start bosishi kerak. ID ni @userinfobot dan bilib oladi.</p></div>`;
- ((S.d.x||{}).staff||[]).forEach(x=>{h+=`<div class="card"><div class="row"><b>${esc(x.name)}</b><span class="pill">${x.role=="admin"?"Admin":"Kurator"}</span></div>`+Object.keys(S.labels).map(k=>`<div class="tg"><div><b>${esc(S.labels[k][0])}</b><div class="mute">${esc(S.labels[k][1])}</div></div><input type="checkbox" class="sw" data-u="${x.id}" data-p="${k}" ${x.perms.indexOf(k)>-1?"checked":""} aria-label="${esc(S.labels[k][0])}"></div>`).join("")+"</div>"});return h}
+function vStaff(){let h=`<h1>Xodimlar va ruxsatlar</h1><div class="card"><h3>Xodim qo’shish</h3><label>Telegram ID</label><input id="xi" inputmode="numeric"><label>Ismi</label><input id="xn"><label>Roli</label><select id="xr"><option value="curator">O’qituvchi (kurator)</option><option value="admin">Admin</option></select><button class="btn" id="addx">Qo’shish</button><p class="mute">Xodim avval botga kirib /start bosishi kerak. ID ni @userinfobot dan bilib oladi.</p></div>`;
+ ((S.d.x||{}).staff||[]).forEach(x=>{h+=`<div class="card"><div class="row"><b>${esc(x.name)}</b><span class="pill">${x.role=="admin"?"Admin":"O’qituvchi"}</span></div>`+Object.keys(S.labels).map(k=>`<div class="tg"><div><b>${esc(S.labels[k][0])}</b><div class="mute">${esc(S.labels[k][1])}</div></div><input type="checkbox" class="sw" data-u="${x.id}" data-p="${k}" ${x.perms.indexOf(k)>-1?"checked":""} aria-label="${esc(S.labels[k][0])}"></div>`).join("")+"</div>"});return h}
 function view(){const a=$("app"),m=S.me,T=S.tab;let h;
  if(!m){a.innerHTML=hero()+`<div class="card"><h2>Tizimga kirish</h2><label>Login</label><input id="lg" autocapitalize="none" autocomplete="username"><label>Parol</label><input id="pw" type="password" autocomplete="current-password"><button class="btn" id="goin">Kirish</button><p class="mute">Login va parolni admin beradi.</p></div>`;return}
  h=({vz:()=>vStudentTasks("hw"),ts:()=>vStudentTasks("test"),bh:vGrades,sz:vSettings,tk:vQueue,tc:vChecked,os:vStudents,dv:vAttend,sv:()=>vTasks("hw"),st:()=>vTasks("test"),bs:vManage,xd:vStaff}[T]||(()=>""))();
  a.innerHTML=hero()+h;
  a.querySelectorAll("img[data-f]").forEach(i=>{fetch("/api/file/"+i.dataset.f,{headers:{"X-Init-Data":TG?TG.initData:""}}).then(r=>r.blob()).then(b=>{i.src=URL.createObjectURL(b)})});
+ if(S.scroll){S.scroll=0;const f=$("focus");if(f)setTimeout(()=>f.scrollIntoView({behavior:"smooth",block:"start"}),60)}
  const ph=$("ph");if(ph)ph.onchange=()=>{const fl=ph.files[0];if(!fl)return;shrink(fl).then(b=>{S.blob=b;S.img=URL.createObjectURL(b);view()})}}
 function shrink(file){return new Promise(res=>{const i=new Image();i.onload=()=>{const r=Math.min(1,1600/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=i.width*r;c.height=i.height*r;c.getContext("2d").drawImage(i,0,0,c.width,c.height);c.toBlob(res,"image/jpeg",.82)};i.src=URL.createObjectURL(file)})}
 const val=i=>$(i).value;
@@ -184,7 +203,7 @@ document.addEventListener("click",e=>{
  if(b.classList.contains("off"))return dodge(b);
  if(d.t)return go(d.t);
  if(id=="goin"){if(!val("lg").trim()||!val("pw")){b.dataset.hint="Login va parolni yozing ✍️";return dodge(b)}return post("/api/login",{login:val("lg"),password:val("pw")},boot)}
- if(d.k){S.task=+d.k;S.img=null;S.blob=null;return view()}
+ if(d.k){S.task=+d.k;S.img=null;S.blob=null;S.scroll=1;return view()}
  if(id=="retake"){S.img=null;S.blob=null;return view()}
  if(id=="send"){S.busy=true;b.classList.add("off");const f=new FormData();f.append("task_id",S.task);f.append("photo",S.blob,"w.jpg");
   return api("/api/submit",{method:"POST",body:f}).then(()=>{buzz("success");const s=$("stamp");s.classList.add("on");setTimeout(()=>{s.classList.remove("on");S.busy=false;S.task=null;S.img=null;S.blob=null;load()},1100)}).catch(x=>{S.busy=false;fail(x);view()})}
@@ -193,8 +212,8 @@ document.addEventListener("click",e=>{
  if(d.no){S.task=+d.no;return view()}
  if(id=="svno")return post("/api/review",{id:+d.id,ok:false,comment:val("cm")},()=>{S.task=null;load()});
  if(d.sid){S.sid=+d.sid;return load()}if(id=="bk"){S.sid=null;return load()}
- if(d.tid){S.tid=+d.tid;return load()}if(d.l){S.lid=+d.l;return load()}
- if(id=="addl")return post("/api/lesson",{grp:+S.gid,day:val("ld"),topic:val("lt")},r=>{S.lid=r.id;load()});
+ if(d.tid){S.tid=+d.tid;S.scroll=1;return load()}if(d.l){S.lid=+d.l;S.scroll=1;return load()}
+ if(id=="addl")return post("/api/lesson",{grp:+S.gid,day:val("ld"),topic:val("lt")},r=>{S.lid=r.id;S.scroll=1;load()});
  if(id=="addt"){const fd=new FormData($("tf"));return api("/api/task",{method:"POST",body:fd}).then(()=>{buzz("success");toast("Qo’shildi, o’quvchilarga xabar yuborildi");load()}).catch(fail)}
  if(id=="addc")return post("/api/course",{lang:val("cl"),name:val("cn")},()=>{toast("Kurs qo’shildi");meta()});
  if(id=="addg")return post("/api/group",{course_id:+val("gc"),code:val("gk"),fmt:val("gf")},()=>{toast("Guruh qo’shildi");meta()});

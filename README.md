@@ -1,4 +1,4 @@
-# Endi Hamid Academy – vazifa tekshirish boti
+# Haeron Academy – vazifa tekshirish boti
 
 Telegram bot + mini app (ingliz va koreys tili o’quv markazi uchun, onlayn/offlayn guruhlar) (Python, aiogram 3 + aiohttp, SQLite).
 

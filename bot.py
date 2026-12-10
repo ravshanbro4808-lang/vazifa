@@ -1,4 +1,4 @@
-"""Endi Hamid Academy boti: chat qismi + mini app serveri. Ishga tushirish: python -m app.bot"""
+"""Haeron Academy boti: chat qismi + mini app serveri. Ishga tushirish: python -m app.bot"""
 import os, asyncio, logging
 from aiohttp import web
 from aiogram import Bot, Dispatcher, F, Router
@@ -23,14 +23,14 @@ def user_of(tg):
         return db.get_or_make_owner(tg.id, tg.first_name)
     return db.one("SELECT * FROM users WHERE tg_id=?", (tg.id,))
 
-ROLE = {"owner": "Ega", "admin": "Admin", "curator": "Kurator", "student": "O’quvchi"}
+ROLE = {"owner": "Ega", "admin": "Admin", "curator": "O’qituvchi (kurator)", "student": "O’quvchi"}
 
 @rt.message(CommandStart())
 async def start(m: Message, state: FSMContext):
     await state.clear()
     u = user_of(m.from_user)
     if not u:
-        return await m.answer("👋 Endi Hamid Academy botiga xush kelibsiz!\n\nAdmin bergan login va parol bilan kirish uchun /login ni bosing.", reply_markup=open_kb())
+        return await m.answer("👋 Haeron Academy botiga xush kelibsiz!\n\nAdmin bergan login va parol bilan kirish uchun /login ni bosing.", reply_markup=open_kb())
     await m.answer(f"👋 Salom, {u['name']}! Rolingiz: {ROLE[u['role']]}.\nPastdagi tugma yoki chap burchakdagi «Ilovani ochish» orqali kiring.", reply_markup=open_kb())
 
 @rt.message(Command("login"))
