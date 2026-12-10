@@ -1,6 +1,6 @@
 """Baza (SQLite). Fayl DATA_DIR ichida saqlanadi, GitHub kodiga kirmaydi:
 kodni yangilaganingizda ma’lumotlar o’chmaydi. Jadvallar faqat YARATILADI/KENGAYTIRILADI, hech qachon o’chirilmaydi."""
-import os, sqlite3, threading, hashlib, secrets
+import os, sqlite3, threading, hashlib, secrets, json, re, random
 
 def env(k, d=""):
     """Qiymat atrofidagi qo’shtirnoq va bo’sh joylarni olib tashlaydi."""
@@ -18,20 +18,21 @@ CREATE TABLE IF NOT EXISTS groups(id INTEGER PRIMARY KEY, course TEXT NOT NULL, 
 CREATE TABLE IF NOT EXISTS perms(user_id INTEGER, perm TEXT, PRIMARY KEY(user_id,perm));
 CREATE TABLE IF NOT EXISTS tasks(id INTEGER PRIMARY KEY, grp INTEGER NOT NULL, kind TEXT DEFAULT 'hw', title TEXT NOT NULL,
   body TEXT, due TEXT, max_score INTEGER, pass_score INTEGER, created_by INTEGER, created TEXT DEFAULT CURRENT_TIMESTAMP,
-  link TEXT, page TEXT, items TEXT, file TEXT, note TEXT);
+  link TEXT, page TEXT, items TEXT, file TEXT, note TEXT, quiz TEXT);
 CREATE TABLE IF NOT EXISTS subs(id INTEGER PRIMARY KEY, task INTEGER NOT NULL, student INTEGER NOT NULL, curator INTEGER,
   file TEXT, status TEXT DEFAULT 'pending', comment TEXT, score INTEGER, created TEXT DEFAULT CURRENT_TIMESTAMP,
   UNIQUE(task,student));
 CREATE TABLE IF NOT EXISTS marks(task INTEGER, student INTEGER, done INTEGER, score INTEGER, PRIMARY KEY(task,student));
-CREATE TABLE IF NOT EXISTS lessons(id INTEGER PRIMARY KEY, grp INTEGER NOT NULL, day TEXT, topic TEXT, created_by INTEGER);
+CREATE TABLE IF NOT EXISTS lessons(id INTEGER PRIMARY KEY, grp INTEGER NOT NULL, day TEXT, topic TEXT, created_by INTEGER, tm TEXT, link TEXT);
 CREATE TABLE IF NOT EXISTS attend(lesson INTEGER, student INTEGER, present INTEGER, PRIMARY KEY(lesson,student));
+CREATE TABLE IF NOT EXISTS answers(task INTEGER, student INTEGER, data TEXT, auto INTEGER, pending INTEGER DEFAULT 0, created TEXT DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY(task,student));
 """
 _db = sqlite3.connect(f"{DATA}/academy.db", check_same_thread=False, isolation_level=None)
 _db.row_factory = sqlite3.Row
 _lock = threading.Lock()
 _db.executescript(SCHEMA)
 for _t, _c in [("groups", "fmt TEXT DEFAULT 'offline'"), ("groups", "course_id INTEGER"), ("tasks", "link TEXT"),
-               ("tasks", "page TEXT"), ("tasks", "items TEXT"), ("tasks", "file TEXT"), ("tasks", "note TEXT")]:
+               ("tasks", "page TEXT"), ("tasks", "items TEXT"), ("tasks", "file TEXT"), ("tasks", "note TEXT"), ("tasks", "quiz TEXT"), ("lessons", "tm TEXT"), ("lessons", "link TEXT")]:
     try:  # eski bazalar uchun xavfsiz yangilash (ma’lumot o’chmaydi)
         _db.execute(f"ALTER TABLE {_t} ADD COLUMN {_c}")
     except sqlite3.OperationalError:
@@ -171,3 +172,140 @@ def review(sid, u, ok, comment="", score=None):
         raise ValueError("Test uchun ball kiriting")
     run("UPDATE subs SET status=?,comment=?,score=? WHERE id=?", ("ok" if ok else "bad", "" if ok else comment, score, sid))
     return s
+
+
+# ---- Bot ichidagi testlar (savollar JSON ko’rinishida tasks.quiz da saqlanadi) ----
+GAP = re.compile(r"\[([^\[\]]+)\]")
+
+def norm(x):
+    return " ".join(str(x if x is not None else "").lower().replace("’", "'").split())
+
+def clean_quiz(qs, mx):
+    """Test yaratuvchidan kelgan savollarni tekshiradi va tozalaydi. Xato bo’lsa ValueError."""
+    if not isinstance(qs, list) or not 1 <= len(qs) <= 60:
+        raise ValueError("Savollar soni 1 dan 60 gacha bo’lsin")
+    out, tot = [], 0
+    for i, q in enumerate(qs, 1):
+        if not isinstance(q, dict):
+            raise ValueError("Noto’g’ri so’rov")
+        e = lambda m: ValueError(f"{i}-savol: {m}")
+        t = lambda k: str(q.get(k) or "").strip()
+        try:
+            pts = int(q.get("pts"))
+        except Exception:
+            raise e("ball raqam bo’lsin")
+        if pts < 1:
+            raise e("ball kamida 1 bo’lsin")
+        f = q.get("fmt")
+        o = {"fmt": f, "pts": pts, "q": t("q"), "hint": t("hint")}
+        if f == "mcq":
+            ops = [str(x).strip() for x in (q.get("opts") or [])]
+            if not o["q"]:
+                raise e("savolni yozing")
+            if not 2 <= len(ops) <= 6 or not all(ops):
+                raise e("2–6 ta variant yozing, bo’sh qoldirmang")
+            ok = q.get("ok")
+            if not isinstance(ok, int) or not 0 <= ok < len(ops):
+                raise e("to’g’ri variantni belgilang")
+            o.update(opts=ops, ok=ok)
+        elif f == "match":
+            pr = [[str(a).strip(), str(b).strip()] for a, b in (q.get("pairs") or []) if isinstance(a, (str, int)) and isinstance(b, (str, int))]
+            if not 2 <= len(pr) <= 12 or any(not a or not b for a, b in pr):
+                raise e("kamida 2 ta to’ldirilgan juftlik kerak")
+            if len({norm(b) for _, b in pr}) != len(pr):
+                raise e("tarjimalar bir xil bo’lmasin")
+            o["pairs"] = pr
+        elif f == "order":
+            w = t("text").split()
+            if len(w) < 2:
+                raise e("gapda kamida 2 ta so’z bo’lsin")
+            o["text"] = " ".join(w)
+        elif f == "write":
+            if not o["q"]:
+                raise e("savolni yozing")
+            o["key"] = t("key")
+        elif f == "gap":
+            tx = t("text")
+            if not GAP.search(tx):
+                raise e("bo’sh joyni [qavs] ichida belgilang")
+            o["text"] = tx
+        else:
+            raise e("savol turi noto’g’ri")
+        tot += pts
+        out.append(o)
+    if tot != mx:
+        raise ValueError(f"Ballar yig’indisi {tot}, eng yuqori ball {mx} bo’lishi kerak")
+    return out
+
+def pub_quiz(raw):
+    """O’quvchiga ko’rinadigan variant: to’g’ri javoblarsiz, aralashtirilgan."""
+    if not raw:
+        return None
+    out = []
+    for q in json.loads(raw):
+        p = {"fmt": q["fmt"], "pts": q["pts"], "q": q.get("q", ""), "hint": q.get("hint", "")}
+        if q["fmt"] == "mcq":
+            p["opts"] = q["opts"]
+        elif q["fmt"] == "match":
+            p["left"] = [a for a, _ in q["pairs"]]
+            r = [b for _, b in q["pairs"]]
+            random.shuffle(r)
+            p["right"] = r
+        elif q["fmt"] == "order":
+            w = q["text"].split()
+            for _ in range(5):
+                random.shuffle(w)
+                if w != q["text"].split():
+                    break
+            p["tokens"] = w
+        elif q["fmt"] == "gap":
+            parts, pos = [], 0
+            for m in GAP.finditer(q["text"]):
+                parts += [q["text"][pos:m.start()], None]
+                pos = m.end()
+            p["parts"] = parts + [q["text"][pos:]]
+        out.append(p)
+    return out
+
+def clean_ans(a):
+    if not isinstance(a, list):
+        return []
+    r = []
+    for x in a[:80]:
+        if isinstance(x, bool) or x is None:
+            r.append(None)
+        elif isinstance(x, int):
+            r.append(x)
+        elif isinstance(x, list):
+            r.append([str(y)[:500] for y in x[:80]])
+        else:
+            r.append(str(x)[:3000])
+    return r
+
+def grade_quiz(raw, ans):
+    """(avtomatik ball, har savol natijasi, qo’lda tekshirish kerakmi)"""
+    got, rows, manual = 0.0, [], False
+    ans = ans if isinstance(ans, list) else []
+    for i, q in enumerate(json.loads(raw)):
+        a = ans[i] if i < len(ans) else None
+        f, frac, man = q["fmt"], 0.0, False
+        if f == "mcq":
+            frac = 1.0 if isinstance(a, int) and a == q["ok"] else 0.0
+        elif f == "match":
+            a = a if isinstance(a, list) else []
+            frac = sum(1 for j, (_, r) in enumerate(q["pairs"]) if j < len(a) and norm(a[j]) == norm(r)) / len(q["pairs"])
+        elif f == "order":
+            frac = 1.0 if isinstance(a, list) and norm(" ".join(map(str, a))) == norm(q["text"]) else 0.0
+        elif f == "gap":
+            ks = GAP.findall(q["text"])
+            a = a if isinstance(a, list) else []
+            frac = sum(1 for j, k in enumerate(ks) if j < len(a) and norm(a[j]) in [norm(x) for x in k.split("|")]) / len(ks)
+        elif q.get("key"):
+            frac = 1.0 if norm(a) in [norm(x) for x in q["key"].split("|")] else 0.0
+        else:
+            man = True
+        pts = round(q["pts"] * frac, 2)
+        rows.append({"pts": pts, "max": q["pts"], "manual": man})
+        manual = manual or man
+        got += 0 if man else pts
+    return round(got), rows, manual

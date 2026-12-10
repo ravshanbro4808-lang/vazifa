@@ -10,6 +10,10 @@ Telegram bot + mini app (ingliz va koreys tili o’quv markazi uchun, onlayn/off
 - Ruxsatlar o’zbekcha, faqat ega o’zgartiradi; server har so’rovda tekshiradi
 - Tahlil: har o’quvchi foizi avtomatik hisoblanadi
 - Chap burchakdagi «Ilovani ochish» tugmasi va /start dagi tugma
+- Davomat: avval kurs, keyin shu kursdagi guruh tanlanadi; «Darsni ochish»da sana, boshlangan vaqt, mavzu va ixtiyoriy havola kiritiladi, so’ng hamma kirdi / kirmadi qilib belgilanadi
+- Haftalik test 3 usulda qo’shiladi: havola bilan, fayl bilan (nima haqidaligi izohda) yoki bot ichida yaratiladi
+- Bot ichidagi test: nechta savol, nechtasi ochiq, eng yuqori ball va har savolga ball belgilanadi. Ochiq: variantli, moslashtirish (so’z ↔ tarjima), tartiblash (aralash so’zlardan gap). Yopiq: yozma javob (ixtiyoriy kalit bilan) yoki bo’sh joyli gap `I [am] a student`
+- Kalitli savollar avtomatik tekshiriladi; kalitsiz yozma javoblarni o’qituvchi «Javoblar» tugmasi orqali ko’rib, umumiy ballni qo’lda qo’yadi
 
 ## 1. Bot yaratish
 1. Telegramda @BotFather → `/newbot` → **BOT_TOKEN** oling.

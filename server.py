@@ -74,6 +74,10 @@ def ok(d=None):
 def err(msg, code=400):
     return web.json_response({"error": msg}, status=code)
 
+def url(x):
+    x = str(x or "").strip()
+    return x if not x or x.lower().startswith(("http://", "https://")) else "https://" + x
+
 def save_upload(fl):
     ext = os.path.splitext(getattr(fl, "filename", "") or "")[1].lower()
     ext = ext if len(ext) <= 6 and ext[1:].isalnum() else ""
@@ -150,8 +154,13 @@ async def api_login(r):
 @R.get("/api/tasks")
 async def api_tasks(r):
     u = need(r, student=True)
-    rows = db.q("""SELECT t.*, s.status, s.comment, s.score FROM tasks t
-        LEFT JOIN subs s ON s.task=t.id AND s.student=? WHERE t.grp=? ORDER BY t.id DESC""", (u["id"], u["grp"]))
+    rows = db.q("""SELECT t.*, s.status, s.comment, s.score, m.score AS mscore, (a.task IS NOT NULL) AS answered, a.pending AS qpending
+        FROM tasks t LEFT JOIN subs s ON s.task=t.id AND s.student=? LEFT JOIN marks m ON m.task=t.id AND m.student=?
+        LEFT JOIN answers a ON a.task=t.id AND a.student=? WHERE t.grp=? ORDER BY t.id DESC""", (u["id"], u["id"], u["id"], u["grp"]))
+    for x in rows:
+        x["quiz"] = db.pub_quiz(x["quiz"])  # to’g’ri javoblar o’quvchiga yuborilmaydi
+        if x["answered"]:
+            x["status"] = "ok"
     return ok({"tasks": rows})
 
 @R.post("/api/submit")
@@ -162,6 +171,8 @@ async def api_submit(r):
     ph = f.get("photo")
     if not t or ph is None or not hasattr(ph, "file"):
         return err("Vazifa yoki rasm topilmadi")
+    if t["quiz"]:
+        return err("Bu testni ilova ichida yeching")
     old = db.one("SELECT * FROM subs WHERE task=? AND student=?", (t["id"], u["id"]))
     if old and old["status"] != "bad":
         return err("Bu vazifa allaqachon topshirilgan", 409)
@@ -286,9 +297,10 @@ async def api_taskmarks(r):
     w, a = scope(u)
     rows = db.q(f"""SELECT u.id,u.name,
       CASE WHEN m.done IS NOT NULL THEN m.done WHEN s.status='ok' THEN 1 WHEN s.status='bad' THEN 0 ELSE NULL END AS v,
-      COALESCE(m.score,s.score) AS score, s.status AS st
+      COALESCE(m.score,s.score) AS score, s.status AS st,
+      (SELECT an.pending FROM answers an WHERE an.task=? AND an.student=u.id) AS qp
       FROM users u LEFT JOIN marks m ON m.task=? AND m.student=u.id LEFT JOIN subs s ON s.task=? AND s.student=u.id
-      WHERE u.role='student' AND u.grp=? AND {w} ORDER BY u.name""", (t["id"], t["id"], t["grp"]) + a)
+      WHERE u.role='student' AND u.grp=? AND {w} ORDER BY u.name""", (t["id"], t["id"], t["id"], t["grp"]) + a)
     return ok({"task": t, "rows": rows})
 
 @R.post("/api/mark")
@@ -317,6 +329,7 @@ async def api_score(r):
     except Exception: return err("Ball raqam bo’lsin")
     if not 0 <= sc <= (t["max_score"] or 100): return err(f"Ball 0 dan {t['max_score']} gacha bo’lsin")
     db.run("INSERT INTO marks(task,student,done,score) VALUES(?,?,1,?) ON CONFLICT(task,student) DO UPDATE SET score=excluded.score, done=1", (t["id"], sid, sc))
+    db.run("UPDATE answers SET pending=0 WHERE task=? AND student=?", (t["id"], sid))
     return ok()
 
 @R.post("/api/task")
@@ -332,13 +345,61 @@ async def api_task(r):
         except Exception: return err("Eng yuqori ball va o’tish balini kiriting")
         if mx < 1 or not 0 <= ps <= mx: return err("O’tish bali 0 dan eng yuqori ballgacha bo’lsin")
     fl = f.get("file")
-    fn = save_upload(fl) if fl is not None and hasattr(fl, "file") and getattr(fl, "filename", "") else None
+    hf = fl is not None and hasattr(fl, "file") and getattr(fl, "filename", "")
     g = lambda k: str(f.get(k, "") or "").strip()
+    if kind == "test" and f.get("mode") == "link" and not g("link"): return err("Havolani kiriting")
+    if kind == "test" and f.get("mode") == "file" and not hf: return err("Faylni tanlang")
+    fn = save_upload(fl) if hf else None
     db.run("""INSERT INTO tasks(grp,kind,title,body,due,max_score,pass_score,created_by,link,page,items,file,note)
-      VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)""", (grp, kind, title, g("body"), g("due"), mx, ps, u["id"], g("link"), g("page"), g("items"), fn, g("note")))
+      VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)""", (grp, kind, title, g("body"), g("due"), mx, ps, u["id"], url(g("link")), g("page"), g("items"), fn, g("note")))
     for st in db.q("SELECT tg_id FROM users WHERE role='student' AND grp=? AND tg_id IS NOT NULL", (grp,)):
         await notify(r.app["bot"], st["tg_id"], ("📝 Yangi haftalik test: " if kind == "test" else "📚 Yangi vazifa: ") + title)
     return ok()
+
+# ---------- Bot ichidagi testlar ----------
+@R.post("/api/quiz")
+async def api_quiz(r):
+    u, d = need(r, "tests_manage"), await r.json()
+    try:
+        title, grp = str(d.get("title", "")).strip(), int(d.get("grp") or 0)
+        if not title or not db.one("SELECT 1 FROM groups WHERE id=?", (grp,)): return err("Sarlavha va guruhni kiriting")
+        mx, ps = int(d["max_score"]), int(d["pass_score"])
+        if mx < 1 or not 0 <= ps <= mx: return err("O’tish bali 0 dan eng yuqori ballgacha bo’lsin")
+        qs = db.clean_quiz(d.get("qs"), mx)
+    except ValueError as e: return err(str(e))
+    except (KeyError, TypeError): return err("Ballarni to’g’ri kiriting")
+    db.run("INSERT INTO tasks(grp,kind,title,due,max_score,pass_score,created_by,note,quiz) VALUES(?,'test',?,?,?,?,?,?,?)",
+           (grp, title, str(d.get("due") or "").strip(), mx, ps, u["id"], str(d.get("note") or "").strip(), json.dumps(qs, ensure_ascii=False)))
+    for st in db.q("SELECT tg_id FROM users WHERE role='student' AND grp=? AND tg_id IS NOT NULL", (grp,)):
+        await notify(r.app["bot"], st["tg_id"], "📝 Yangi haftalik test: " + title)
+    return ok()
+
+@R.post("/api/quiz/submit")
+async def api_quiz_submit(r):
+    u, d = need(r, student=True), await r.json()
+    t = db.one("SELECT * FROM tasks WHERE id=? AND grp=? AND quiz IS NOT NULL", (d.get("task"), u["grp"]))
+    if not t: return err("Test topilmadi")
+    if db.one("SELECT 1 FROM answers WHERE task=? AND student=?", (t["id"], u["id"])): return err("Bu test allaqachon topshirilgan", 409)
+    ans = db.clean_ans(d.get("answers"))
+    got, _, manual = db.grade_quiz(t["quiz"], ans)
+    db.run("INSERT INTO answers(task,student,data,auto,pending) VALUES(?,?,?,?,?)", (t["id"], u["id"], json.dumps(ans, ensure_ascii=False), got, 1 if manual else 0))
+    # yozma (kalitsiz) savollar bo’lsa ball o’qituvchi baholagach qo’yiladi
+    db.run("INSERT INTO marks(task,student,done,score) VALUES(?,?,1,?) ON CONFLICT(task,student) DO UPDATE SET done=1, score=excluded.score", (t["id"], u["id"], None if manual else got))
+    return ok({"score": None if manual else got, "pending": manual})
+
+@R.get("/api/quizans/{tid}/{sid}")
+async def api_quizans(r):
+    u = staff(r, "mark", "grade", "review", "tests_manage")
+    t = db.one("SELECT * FROM tasks WHERE id=? AND quiz IS NOT NULL", (int(r.match_info["tid"]),))
+    sid = int(r.match_info["sid"])
+    a = t and db.one("SELECT * FROM answers WHERE task=? AND student=?", (t["id"], sid))
+    st = db.one("SELECT name,grp FROM users WHERE id=? AND role='student'", (sid,))
+    if not t or not a or not st or st["grp"] != t["grp"] or not can_see(u, sid): raise web.HTTPNotFound()
+    ans = json.loads(a["data"] or "[]")
+    _, rows, _ = db.grade_quiz(t["quiz"], ans)
+    qs = json.loads(t["quiz"])
+    return ok({"name": st["name"], "max": t["max_score"], "auto": a["auto"], "pending": a["pending"],
+               "items": [{"q": q, "a": ans[i] if i < len(ans) else None, "r": rows[i]} for i, q in enumerate(qs)]})
 
 # ---------- Davomat ----------
 @R.get("/api/lessons")
@@ -353,7 +414,10 @@ async def api_lesson(r):
     u, d = staff(r, "attendance"), await r.json()
     if not db.one("SELECT 1 FROM groups WHERE id=?", (d.get("grp"),)): return err("Guruhni tanlang")
     day = str(d.get("day") or time.strftime("%Y-%m-%d"))
-    return ok({"id": db.run("INSERT INTO lessons(grp,day,topic,created_by) VALUES(?,?,?,?)", (d["grp"], day, str(d.get("topic", "")).strip(), u["id"]))})
+    topic = str(d.get("topic", "")).strip()
+    if not topic: return err("Mavzuni yozing")
+    return ok({"id": db.run("INSERT INTO lessons(grp,day,tm,topic,link,created_by) VALUES(?,?,?,?,?,?)",
+                            (d["grp"], day, str(d.get("tm") or "").strip()[:5], topic, url(d.get("link")), u["id"]))})
 
 @R.get("/api/lesson/{lid}")
 async def api_lesson_get(r):
@@ -426,7 +490,7 @@ def del_task(i):
         if s["file"]: rmfile(s["file"])
     t = db.one("SELECT file FROM tasks WHERE id=?", (i,))
     if t and t["file"]: rmfile(t["file"])
-    for tb in ("subs", "marks"): db.run(f"DELETE FROM {tb} WHERE task=?", (i,))
+    for tb in ("subs", "marks", "answers"): db.run(f"DELETE FROM {tb} WHERE task=?", (i,))
     db.run("DELETE FROM tasks WHERE id=?", (i,))
 
 @R.post("/api/delete")
@@ -450,7 +514,7 @@ async def api_delete(r):
         if not db.one("SELECT 1 FROM users WHERE id=? AND role='student'", (i,)): return err("Topilmadi", 404)
         for s in db.q("SELECT file FROM subs WHERE student=?", (i,)):
             if s["file"]: rmfile(s["file"])
-        for tb in ("subs", "marks", "attend"): db.run(f"DELETE FROM {tb} WHERE student=?", (i,))
+        for tb in ("subs", "marks", "attend", "answers"): db.run(f"DELETE FROM {tb} WHERE student=?", (i,))
         db.run("DELETE FROM users WHERE id=?", (i,))  # login used_logins'da qoladi: qayta berilmaydi
     else: return err("Noto’g’ri so’rov")
     return ok()
