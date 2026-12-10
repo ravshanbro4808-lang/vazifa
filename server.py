@@ -289,7 +289,7 @@ async def api_tasklist(r):
       (SELECT COUNT(*) FROM users u LEFT JOIN marks m ON m.task=t.id AND m.student=u.id LEFT JOIN subs s ON s.task=t.id AND s.student=u.id
         WHERE u.role='student' AND u.grp=t.grp AND (CASE WHEN m.done IS NOT NULL THEN m.done WHEN s.status='ok' THEN 1 ELSE 0 END)=1) AS done_n,
       (SELECT COUNT(*) FROM users u WHERE u.role='student' AND u.grp=t.grp) AS total
-      FROM tasks t WHERE t.grp=? AND t.kind=? ORDER BY t.id DESC""", (int(r.query.get("grp") or 0), kind))
+      FROM tasks t WHERE t.grp=? AND t.kind=? AND COALESCE(t.general,0)=? ORDER BY t.id DESC""", (int(r.query.get("grp") or 0), kind, int(r.query.get("gen") == "1")))
     return ok({"tasks": rows})
 
 @R.get("/api/taskmarks/{tid}")
@@ -354,11 +354,13 @@ async def api_task(r):
     if kind == "test" and f.get("mode") == "file" and not hf: return err("Faylni tanlang")
     if g("starts") and g("ends") and g("ends") <= g("starts"): return err("Tugash vaqti boshlanishdan keyin bo’lsin")
     fn = save_upload(fl) if hf else None
-    db.run("""INSERT INTO tasks(grp,kind,title,body,due,max_score,pass_score,created_by,link,page,items,file,note)
-      VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)""", (grp, kind, title, g("body"), g("due"), mx, ps, u["id"], url(g("link")), g("page"), g("items"), fn, g("note")))
-    db.run("UPDATE tasks SET starts=?,ends=? WHERE id=last_insert_rowid()", (g("starts"), g("ends")))
-    for st in db.q("SELECT tg_id FROM users WHERE role='student' AND grp=? AND tg_id IS NOT NULL", (grp,)):
-        await notify(r.app["bot"], st["tg_id"], ("📝 Yangi haftalik test: " if kind == "test" else "📚 Yangi vazifa: ") + title)
+    for grp in [x["id"] for x in db.q("SELECT id FROM groups")] if kind == "test" and g("general") == "1" else [grp]:
+        db.run("""INSERT INTO tasks(grp,kind,title,body,due,max_score,pass_score,created_by,link,page,items,file,note)
+          VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)""", (grp, kind, title, g("body"), g("due"), mx, ps, u["id"], url(g("link")), g("page"), g("items"), fn, g("note")))
+        db.run("UPDATE tasks SET starts=?,ends=? WHERE id=last_insert_rowid()", (g("starts"), g("ends")))
+        for st in db.q("SELECT tg_id FROM users WHERE role='student' AND grp=? AND tg_id IS NOT NULL", (grp,)):
+            await notify(r.app["bot"], st["tg_id"], ("📝 Yangi haftalik test: " if kind == "test" else "📚 Yangi vazifa: ") + title)
+        db.run("UPDATE tasks SET general=? WHERE grp=? AND id=(SELECT MAX(id) FROM tasks WHERE grp=?)", (int(g("general") == "1"), grp, grp))
     return ok()
 
 # ---------- Bot ichidagi testlar ----------
@@ -375,11 +377,13 @@ async def api_quiz(r):
     except (KeyError, TypeError): return err("Ballarni to’g’ri kiriting")
     st_, en = str(d.get("starts") or ""), str(d.get("ends") or "")
     if st_ and en and en <= st_: return err("Tugash vaqti boshlanishdan keyin bo’lsin")
-    db.run("INSERT INTO tasks(grp,kind,title,due,max_score,pass_score,created_by,note,quiz) VALUES(?,'test',?,?,?,?,?,?,?)",
-           (grp, title, str(d.get("due") or "").strip(), mx, ps, u["id"], str(d.get("note") or "").strip(), json.dumps(qs, ensure_ascii=False)))
-    db.run("UPDATE tasks SET starts=?,ends=? WHERE id=last_insert_rowid()", (st_, en))
-    for st in db.q("SELECT tg_id FROM users WHERE role='student' AND grp=? AND tg_id IS NOT NULL", (grp,)):
-        await notify(r.app["bot"], st["tg_id"], "📝 Yangi haftalik test: " + title)
+    for grp in [x["id"] for x in db.q("SELECT id FROM groups")] if d.get("general") else [grp]:
+        db.run("INSERT INTO tasks(grp,kind,title,due,max_score,pass_score,created_by,note,quiz) VALUES(?,'test',?,?,?,?,?,?,?)",
+               (grp, title, str(d.get("due") or "").strip(), mx, ps, u["id"], str(d.get("note") or "").strip(), json.dumps(qs, ensure_ascii=False)))
+        db.run("UPDATE tasks SET starts=?,ends=? WHERE id=last_insert_rowid()", (st_, en))
+        for st in db.q("SELECT tg_id FROM users WHERE role='student' AND grp=? AND tg_id IS NOT NULL", (grp,)):
+            await notify(r.app["bot"], st["tg_id"], "📝 Yangi haftalik test: " + title)
+        db.run("UPDATE tasks SET general=? WHERE grp=? AND id=(SELECT MAX(id) FROM tasks WHERE grp=?)", (int(bool(d.get("general"))), grp, grp))
     return ok()
 
 @R.post("/api/quiz/submit")
@@ -497,7 +501,7 @@ def del_task(i):
     for s in db.q("SELECT file FROM subs WHERE task=?", (i,)):
         if s["file"]: rmfile(s["file"])
     t = db.one("SELECT file FROM tasks WHERE id=?", (i,))
-    if t and t["file"]: rmfile(t["file"])
+    if t and t["file"] and not db.one("SELECT 1 FROM tasks WHERE file=? AND id!=?", (t["file"], i)): rmfile(t["file"])
     for tb in ("subs", "marks", "answers"): db.run(f"DELETE FROM {tb} WHERE task=?", (i,))
     db.run("DELETE FROM tasks WHERE id=?", (i,))
 

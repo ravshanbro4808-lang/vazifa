@@ -32,7 +32,7 @@ _db.row_factory = sqlite3.Row
 _lock = threading.Lock()
 _db.executescript(SCHEMA)
 for _t, _c in [("groups", "fmt TEXT DEFAULT 'offline'"), ("groups", "course_id INTEGER"), ("tasks", "link TEXT"),
-               ("tasks", "page TEXT"), ("tasks", "items TEXT"), ("tasks", "file TEXT"), ("tasks", "note TEXT"), ("tasks", "quiz TEXT"), ("lessons", "tm TEXT"), ("lessons", "link TEXT"), ("tasks", "starts TEXT"), ("tasks", "ends TEXT")]:
+               ("tasks", "page TEXT"), ("tasks", "items TEXT"), ("tasks", "file TEXT"), ("tasks", "note TEXT"), ("tasks", "quiz TEXT"), ("lessons", "tm TEXT"), ("lessons", "link TEXT"), ("tasks", "starts TEXT"), ("tasks", "ends TEXT"), ("tasks", "general INTEGER DEFAULT 0")]:
     try:  # eski bazalar uchun xavfsiz yangilash (ma’lumot o’chmaydi)
         _db.execute(f"ALTER TABLE {_t} ADD COLUMN {_c}")
     except sqlite3.OperationalError:
@@ -206,7 +206,25 @@ def clean_quiz(qs, mx):
             raise e("ball kamida 1 bo’lsin")
         f = q.get("fmt")
         o = {"fmt": f, "pts": pts, "q": t("q"), "hint": t("hint")}
-        if f == "mcq":
+        if f == "tf":
+            q = {**q, "opts": ["To’g’ri", "Noto’g’ri"]}
+        if f in ("tf", "odd"):
+            f = o["fmt"] = "mcq"
+        if f == "multi":
+            ops = [str(x).strip() for x in q.get("opts") or []]
+            ok = sorted({"ABCDEF".find(c) for c in t("key").upper() if c.isalpha()})
+            if not o["q"] or len(ops) < 2 or not all(ops) or not ok or ok[0] < 0 or ok[-1] >= len(ops):
+                raise e("savol, variantlar va to’g’ri harflarni (A,C) kiriting")
+            o.update(opts=ops, ok=ok, text=", ".join(ops[j] for j in ok))
+        elif f in ("spell", "listen"):
+            w = t("text")
+            if len(w) < 2 or (f == "spell" and " " in w):
+                raise e("so’zni to’g’ri yozing")
+            if f == "spell":
+                o.update(fmt="order", letters=True, text=w, q=o["q"] or "Harflardan so’z tuzing")
+            else:
+                o.update(fmt="write", say=w, key=w, q=o["q"] or "Eshitganingizni yozing")
+        elif f == "mcq":
             ops = [str(x).strip() for x in (q.get("opts") or [])]
             if not o["q"]:
                 raise e("savolni yozing")
@@ -254,6 +272,14 @@ def pub_quiz(raw):
         p = {"fmt": q["fmt"], "pts": q["pts"], "q": q.get("q", ""), "hint": q.get("hint", "")}
         if q["fmt"] == "mcq":
             p["opts"] = q["opts"]
+        elif q["fmt"] == "multi":
+            p["opts"] = q["opts"]
+        elif q.get("say"):
+            p.update(fmt="listen", say=q["say"])
+        elif q.get("letters"):
+            w = list(q["text"])
+            random.shuffle(w)
+            p["tokens"] = w
         elif q["fmt"] == "match":
             p["left"] = [a for a, _ in q["pairs"]]
             r = [b for _, b in q["pairs"]]
@@ -302,6 +328,10 @@ def grade_quiz(raw, ans):
         elif f == "match":
             a = a if isinstance(a, list) else []
             frac = sum(1 for j, (_, r) in enumerate(q["pairs"]) if j < len(a) and norm(a[j]) == norm(r)) / len(q["pairs"])
+        elif f == "multi":
+            frac = 1.0 if isinstance(a, list) and sorted(map(str, a)) == sorted(map(str, q["ok"])) else 0.0
+        elif q.get("letters"):
+            frac = 1.0 if isinstance(a, list) and norm("".join(map(str, a))) == norm(q["text"]) else 0.0
         elif f == "order":
             frac = 1.0 if isinstance(a, list) and norm(" ".join(map(str, a))) == norm(q["text"]) else 0.0
         elif f == "gap":
