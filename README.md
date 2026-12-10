@@ -21,7 +21,7 @@ Hamma fayllar bitta qatorda (papkasiz). GitHub → New repository → Add file �
 
 ## 3. Ishga tushirish (Railway misolida)
 1. railway.app → New Project → Deploy from GitHub repo.
-2. Variables: `BOT_TOKEN`, `ADMIN_IDS`, `ACADEMY_NAME` (masalan Bit Akademi), `DATA_DIR=/data`, `WEBAPP_URL` (keyingi qadamda).
+2. Variables: `BOT_TOKEN`, `ADMIN_IDS`, `ACADEMY_NAME` (masalan Haeron Academy), `DATA_DIR=/data`, `WEBAPP_URL` (keyingi qadamda).
 3. **Volume** qo’shing va `/data` ga ulang. Baza va rasmlar shu yerda turadi, shuning uchun GitHub’ga yangi kod yuklaganda ma’lumotlar o’chmaydi.
 4. Settings → Networking → Generate Domain. Chiqqan `https://...` manzilni `WEBAPP_URL` ga qo’ying va qayta ishga tushiring.
 
@@ -38,3 +38,10 @@ export BOT_TOKEN=... ADMIN_IDS=... WEBAPP_URL=https://... DATA_DIR=./data
 python bot.py
 ```
 (Mini app faqat Telegram ichida, https orqali ishlaydi.)
+
+## Bo’limlar (xodimlar uchun)
+Tekshirish · Tekshirilgan · O’quvchilar (kurs → guruh → o’quvchi → foizlar) · Davomat · Vazifalar · Testlar · Boshqaruv (kurs, guruh, o’quvchi) · Xodimlar (faqat ega).
+- Vazifa: fayl, havola, bet raqami, mashqlar raqami (hammasi ixtiyoriy). Test: fayl va izoh (ixtiyoriy), eng yuqori va o’tish bali.
+- Topshirdi / topshirmadi va davomat (kirdi / kirmadi) belgilari foizga darhol ta’sir qiladi.
+- O’quvchi paroli: kamida 5 belgi, harf va raqam aralash. Parolni admin o’zi yozadi.
+- Yangilanishdan keyin mavjud xodimlarga yangi ruxsatlar (davomat, topshirdi/topshirmadi) avtomatik berilmaydi: Xodimlar bo’limida yoqing.
