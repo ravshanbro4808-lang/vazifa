@@ -1,5 +1,5 @@
 """Haeron Academy boti: chat qismi + mini app serveri. Ishga tushirish: python -m app.bot"""
-import os, asyncio, logging
+import os, uuid, asyncio, logging
 from aiohttp import web
 from aiogram import Bot, Dispatcher, F, Router
 from aiogram.filters import Command, CommandStart
@@ -76,11 +76,11 @@ async def navbat(m: Message):
         await send_for_review(m.bot, r["id"])
 
 # ---- Chatda tekshirish: ✅ izohsiz, ❌ izoh bilan ----
-async def finish(bot, u, sid, ok, comment="", score=None):
-    s = db.review(sid, u, ok, comment, score)
+async def finish(bot, u, sid, ok, comment="", score=None, photo=""):
+    s = db.review(sid, u, ok, comment, score, photo)
     st = db.one("SELECT tg_id FROM users WHERE id=?", (s["student"],))
-    txt = f"✅ Qabul qilindi: {s['title']}" + (f"\n🏅 Ball: {score}" if score is not None else "") if ok else f"❌ Xato: {s['title']}\n💬 {comment.strip()}"
-    await notify(bot, st and st["tg_id"], txt)
+    txt = f"✅ Qabul qilindi: {s['title']}" + (f"\n🏅 Ball: {score}" if score is not None else "") if ok else f"❌ Xato: {s['title']}\n💬 {comment.strip() or 'Rasmga qarang'}"
+    await notify(bot, st and st["tg_id"], txt[:1000], photo=f"{db.DATA}/uploads/{photo}" if photo else None)
     if ok and s["kind"] == "test": await give_cert(bot, s["task"], s["student"])
 
 @rt.callback_query(F.data.startswith("rv:"))
@@ -95,7 +95,7 @@ async def rv(c: CallbackQuery, state: FSMContext):
     await state.update_data(sid=sid)
     if act == "no":
         await state.set_state(Rv.comment)
-        await c.message.answer("✍️ Xato nimada? Izohni yozing (o’quvchiga yuboriladi):")
+        await c.message.answer("✍️ Xato nimada? Izoh yozing, rasm yuboring yoki rasm tagiga izoh yozib yuboring:")
     elif s["kind"] == "test":
         await state.set_state(Rv.score)
         await c.message.answer(f"🏅 Ballni yozing (0–{s['max_score']}):")
@@ -108,9 +108,13 @@ async def rv(c: CallbackQuery, state: FSMContext):
 @rt.message(Rv.comment)
 async def rv_comment(m: Message, state: FSMContext):
     d = await state.get_data(); u = user_of(m.from_user)
-    try: await finish(m.bot, u, d["sid"], False, m.text or "")
+    photo = ""
+    if m.photo:
+        photo = uuid.uuid4().hex + ".jpg"
+        await m.bot.download(m.photo[-1], destination=f"{db.DATA}/uploads/{photo}")
+    try: await finish(m.bot, u, d["sid"], False, m.text or m.caption or "", photo=photo)
     except (ValueError, PermissionError) as e: return await m.answer(f"⚠️ {e}")
-    await state.clear(); await m.answer("❌ Xato izoh bilan yuborildi.")
+    await state.clear(); await m.answer("❌ Xato o’quvchiga yuborildi.")
 
 @rt.message(Rv.score)
 async def rv_score(m: Message, state: FSMContext):

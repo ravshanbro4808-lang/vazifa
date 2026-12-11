@@ -95,6 +95,11 @@ try:
 except sqlite3.OperationalError:
     pass
 
+try:
+    _db.execute("ALTER TABLE subs ADD COLUMN cphoto TEXT DEFAULT ''"); _db.commit()
+except sqlite3.OperationalError:
+    pass
+
 def active(u):
     """Paroli bor va chiqib ketmagan foydalanuvchi."""
     return u if u and u["pw"] and not u["logged_out"] else None
@@ -206,7 +211,7 @@ def stats(sid, rows=None):
 def pct(sid):
     return stats(sid)["hw"]
 
-def review(sid, u, ok, comment="", score=None):
+def review(sid, u, ok, comment="", score=None, photo=""):
     """Ruxsat shu yerda SERVERDA tekshiriladi: kurator o’z doirasidan chiqa olmaydi."""
     s = one("SELECT s.*,t.title,t.kind,t.max_score,t.pass_score FROM subs s JOIN tasks t ON t.id=s.task WHERE s.id=?", (sid,))
     if not s:
@@ -214,8 +219,8 @@ def review(sid, u, ok, comment="", score=None):
     if not has(u, "review") or not (u["role"] == "owner" or s["curator"] == u["id"]):
         raise PermissionError("Bu ishni tekshirishga ruxsatingiz yo’q")
     comment = (comment or "").strip()
-    if not ok and not comment:
-        raise ValueError("✗ bosilganda izoh yozish shart")
+    if not ok and not comment and not photo:
+        raise ValueError("✗ bosilganda izoh yoki rasm yuboring")
     if score is not None:
         if not has(u, "grade"):
             raise PermissionError("Baho qo’yishga ruxsatingiz yo’q")
@@ -223,6 +228,7 @@ def review(sid, u, ok, comment="", score=None):
             raise ValueError(f"Ball 0 dan {s['max_score'] or 100} gacha bo’lishi kerak")
     if s["kind"] == "test" and ok and score is None:
         raise ValueError("Test uchun ball kiriting")
+    run("UPDATE subs SET cphoto=? WHERE id=?", ("" if ok else photo, sid))
     run("UPDATE subs SET status=?,comment=?,score=?,checked=CURRENT_TIMESTAMP WHERE id=?", ("ok" if ok else "bad", "" if ok else comment, score, sid))
     return s
 

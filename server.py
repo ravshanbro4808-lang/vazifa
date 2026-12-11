@@ -1,5 +1,5 @@
 """Mini app uchun API (aiohttp). Telegram initData imzosi tekshiriladi."""
-import os, hmac, hashlib, json, time, uuid, asyncio, logging
+import base64, os, hmac, hashlib, json, time, uuid, asyncio, logging
 from urllib.parse import parse_qsl
 import aiohttp
 from aiohttp import web
@@ -231,7 +231,7 @@ async def api_reset(r):
 @R.get("/api/tasks")
 async def api_tasks(r):
     u = need(r, student=True)
-    rows = db.q("""SELECT t.*, s.status, s.comment, s.score, m.score AS mscore, (a.task IS NOT NULL) AS answered, a.pending AS qpending
+    rows = db.q("""SELECT t.*, s.status, s.comment, s.cphoto, s.score, m.score AS mscore, (a.task IS NOT NULL) AS answered, a.pending AS qpending
         FROM tasks t LEFT JOIN subs s ON s.task=t.id AND s.student=? LEFT JOIN marks m ON m.task=t.id AND m.student=?
         LEFT JOIN answers a ON a.task=t.id AND a.student=? WHERE t.grp=? ORDER BY t.id DESC""", (u["id"], u["id"], u["id"], u["grp"]))
     rows = [x for x in rows if db.is_open(x)]
@@ -260,7 +260,7 @@ async def api_submit(r):
     with open(f"{db.DATA}/uploads/{name}", "wb") as fh:
         fh.write(ph.file.read())
     if old:
-        db.run("UPDATE subs SET file=?,status='pending',comment='',score=NULL,curator=?,created=CURRENT_TIMESTAMP WHERE id=?", (name, u["curator"], old["id"]))
+        db.run("UPDATE subs SET file=?,status='pending',comment='',cphoto='',score=NULL,curator=?,created=CURRENT_TIMESTAMP WHERE id=?", (name, u["curator"], old["id"]))
         sid = old["id"]
     else:
         sid = db.run("INSERT INTO subs(task,student,curator,file) VALUES(?,?,?,?)", (t["id"], u["id"], u["curator"], name))
@@ -286,7 +286,7 @@ async def api_cred(r):
 async def api_file(r):
     u = need(r)
     n = os.path.basename(r.match_info["name"])
-    s = db.one("SELECT * FROM subs WHERE file=?", (n,))
+    s = db.one("SELECT * FROM subs WHERE file=? OR cphoto=?", (n, n))
     allowed = s and (u["id"] == s["student"] or (u["role"] != "student" and (
         can_see(u, s["student"]) or (db.has(u, "review") and s["curator"] == u["id"]))))
     if not allowed: raise web.HTTPForbidden()
@@ -303,7 +303,7 @@ def staff_scope(u, g=0):
 async def api_queue(r):
     u = need(r, "review")
     w, a = staff_scope(u, gi(r))
-    rows = db.q(f"""SELECT s.id,s.file,s.status,s.comment,s.score,s.created,t.title,t.kind,COALESCE(t.general,0) AS general,t.max_score,
+    rows = db.q(f"""SELECT s.id,s.file,s.status,s.comment,s.cphoto,s.score,s.created,t.title,t.kind,COALESCE(t.general,0) AS general,t.max_score,
         u.id AS student,u.name,gr.code FROM subs s JOIN tasks t ON t.id=s.task JOIN users u ON u.id=s.student
         LEFT JOIN groups gr ON gr.id=u.grp WHERE s.status='pending' AND {w} ORDER BY s.created""", a)
     # kalitsiz yozma javobli testlar: ball qo’yilishini kutadi
@@ -320,7 +320,7 @@ async def api_checked(r):
     w, a = scope(u)
     g = gi(r)
     if g: w, a = w + " AND u.grp=?", a + (g,)
-    subs = db.q(f"""SELECT 'sub' AS src,s.id,s.task,s.student,s.file,s.status,s.comment,s.score,COALESCE(s.checked,s.created) AS ts,s.curator AS cur,
+    subs = db.q(f"""SELECT 'sub' AS src,s.id,s.task,s.student,s.file,s.status,s.comment,s.cphoto,s.score,COALESCE(s.checked,s.created) AS ts,s.curator AS cur,
         t.title,t.kind,COALESCE(t.general,0) AS general,t.max_score,t.pass_score,u.name,gr.code,0 AS quiz
         FROM subs s JOIN tasks t ON t.id=s.task JOIN users u ON u.id=s.student LEFT JOIN groups gr ON gr.id=u.grp
         WHERE s.status!='pending' AND {w} ORDER BY ts DESC LIMIT 150""", a)
@@ -345,14 +345,20 @@ async def api_checked(r):
 @R.post("/api/review")
 async def api_review(r):
     u, d = need(r, "review"), await r.json()
+    photo = ""
     try:
-        s = db.review(int(d["id"]), u, bool(d["ok"]), d.get("comment", ""), d.get("score"))
+        if not d.get("ok") and d.get("photo"):
+            raw = base64.b64decode(str(d["photo"]).split(",")[-1], validate=True)
+            if not raw.startswith(b"\xff\xd8"): return err("Rasm o’qilmadi")
+            photo = uuid.uuid4().hex + ".jpg"
+            with open(f"{db.DATA}/uploads/{photo}", "wb") as fh: fh.write(raw)
+        s = db.review(int(d["id"]), u, bool(d["ok"]), d.get("comment", ""), d.get("score"), photo)
     except PermissionError as e: return err(str(e), 403)
     except (ValueError, KeyError, TypeError) as e: return err(str(e))
     st = db.one("SELECT tg_id FROM users WHERE id=?", (s["student"],))
     again = "♻️ Qayta tekshirildi. " if s["status"] != "pending" else ""
-    txt = again + (f"✅ Qabul qilindi: {s['title']}" if d["ok"] else f"❌ Xato: {s['title']}\n💬 {d.get('comment','').strip()}")
-    await notify(r.app["bot"], st and st["tg_id"], txt)
+    txt = again + (f"✅ Qabul qilindi: {s['title']}" if d["ok"] else f"❌ Xato: {s['title']}\n💬 {d.get('comment','').strip() or 'Rasmga qarang'}")
+    await notify(r.app["bot"], st and st["tg_id"], txt[:1000], photo=f"{db.DATA}/uploads/{photo}" if photo else None)
     if d["ok"] and s["kind"] == "test": await give_cert(r.app["bot"], s["task"], s["student"])
     return ok()
 
