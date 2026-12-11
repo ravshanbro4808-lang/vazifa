@@ -21,6 +21,7 @@ Telegram bot + mini app (ingliz va koreys tili o’quv markazi uchun, onlayn/off
 - Test natijalari: Testlar bo’limida testni bossangiz, har bir o’quvchi necha ball olgani va necha foiz bajargani (o’rtacha foiz, o’tganlar soni bilan) chiqadi; o’quvchini bossangiz uning sahifasi shu test ochilgan holda ochiladi
 - O’quvchilar → o’quvchi: vazifa / haftalik test / oy oxiri bo’yicha saralanadi, testni bossangiz ball, foiz, o’tish bali, rasm va javoblar ko’rinadi
 - Boshqaruv uch qismga bo’lingan: Kurs va guruh · O’quvchilar · Kuratorga taqsimlash
+- Sertifikat: haftalik yoki oy oxiri testidan o’tgan o’quvchiga ball yozilgan rag’batlantirish sertifikati (Haeron Academy muhri bilan) avtomatik chatga yuboriladi; Baholar bo’limida «🏅 Sertifikat» tugmasi bilan qayta ko’rish va chatga yuborish mumkin. Haqiqiy muhr rasmi bo’lsa, `stamp.png` (shaffof fon) nomi bilan yuklang. `requirements.txt` ga `Pillow` qo’shilgan bo’lishi shart
 - Kalitli savollar avtomatik tekshiriladi; kalitsiz yozma javoblarni o’qituvchi «Javoblar» tugmasi orqali ko’rib, umumiy ballni qo’lda qo’yadi
 
 ## 1. Bot yaratish

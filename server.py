@@ -1,9 +1,9 @@
 """Mini app uchun API (aiohttp). Telegram initData imzosi tekshiriladi."""
-import os, hmac, hashlib, json, time, uuid
+import os, hmac, hashlib, json, time, uuid, asyncio, logging
 from urllib.parse import parse_qsl
 from aiohttp import web
 from aiogram.types import FSInputFile, InlineKeyboardMarkup, InlineKeyboardButton, WebAppInfo
-import db
+import db, cert
 
 def env(k, d=""):
     """Qiymat atrofidagi qo’shtirnoq va bo’sh joylarni olib tashlaydi."""
@@ -120,6 +120,54 @@ async def send_for_review(bot, sid):
     else:
         for o in OWNERS:
             await notify(bot, o, cap + "\n⚠️ Kurator biriktirilmagan", review_kb(sid), path)
+
+# ---------- Sertifikat ----------
+def cert_info(tid, sid):
+    """Test va o’quvchi ma’lumoti; o’tgan bo’lsa yakuniy ballni qaytaradi, aks holda None."""
+    t = db.one("""SELECT t.*,u.id AS sid,u.name,u.tg_id,g.code,COALESCE(m.score,s.score) AS sc FROM tasks t JOIN users u ON u.id=? AND u.grp=t.grp
+        LEFT JOIN groups g ON g.id=t.grp LEFT JOIN marks m ON m.task=t.id AND m.student=u.id LEFT JOIN subs s ON s.task=t.id AND s.student=u.id
+        WHERE t.id=? AND t.kind='test'""", (sid, tid))
+    if not t or t["sc"] is None or t["sc"] < (t["pass_score"] or 0): return None
+    if db.one("SELECT 1 FROM answers WHERE task=? AND student=? AND pending=1", (tid, sid)): return None
+    return t
+
+def cert_png(t):
+    os.makedirs(f"{db.DATA}/certs", exist_ok=True)
+    path = f"{db.DATA}/certs/{t['id']}_{t['sid']}_{t['sc']}.png"
+    if not os.path.exists(path):
+        with open(path, "wb") as fh:
+            fh.write(cert.make(t["name"] or "O’quvchi", t["title"], "Oy oxiri testi" if t["general"] else "Haftalik test", t["sc"], t["max_score"], t["code"] or ""))
+    return path
+
+async def give_cert(bot, tid, sid, force=False):
+    """Testdan o’tgan o’quvchiga sertifikatni chatga yuboradi (bir xil ball uchun bir marta)."""
+    try:
+        t = cert_info(tid, sid)
+        if not t: return False
+        old = db.one("SELECT score FROM certs WHERE task=? AND student=?", (tid, sid))
+        if old and old["score"] == t["sc"] and not force: return True
+        path = await asyncio.to_thread(cert_png, t)
+        db.run("INSERT INTO certs(task,student,score) VALUES(?,?,?) ON CONFLICT(task,student) DO UPDATE SET score=excluded.score", (tid, sid, t["sc"]))
+        await notify(bot, t["tg_id"], f"🏅 Tabriklaymiz! «{t['title']}» bo’yicha {t['sc']}/{t['max_score']} ball. Sertifikatingiz tayyor.", photo=path)
+        return True
+    except Exception:
+        logging.exception("sertifikat")
+        return False
+
+@R.get("/api/cert/{tid}")
+async def api_cert(r):
+    u = need(r); tid = int(r.match_info["tid"])
+    sid = u["id"] if u["role"] == "student" else int(r.query.get("s") or 0)
+    if u["role"] != "student" and not can_see(u, sid): raise web.HTTPForbidden()
+    t = cert_info(tid, sid)
+    if not t: return err("Sertifikat faqat testdan o’tganda beriladi", 404)
+    return web.FileResponse(await asyncio.to_thread(cert_png, t))
+
+@R.post("/api/cert/{tid}")
+async def api_cert_send(r):
+    u = need(r, student=True)
+    if not await give_cert(r.app["bot"], int(r.match_info["tid"]), u["id"], force=True): return err("Sertifikat faqat testdan o’tganda beriladi")
+    return ok()
 
 # ---------- Umumiy ----------
 @R.get("/health")
@@ -294,6 +342,7 @@ async def api_review(r):
     again = "♻️ Qayta tekshirildi. " if s["status"] != "pending" else ""
     txt = again + (f"✅ Qabul qilindi: {s['title']}" if d["ok"] else f"❌ Xato: {s['title']}\n💬 {d.get('comment','').strip()}")
     await notify(r.app["bot"], st and st["tg_id"], txt)
+    if d["ok"] and s["kind"] == "test": await give_cert(r.app["bot"], s["task"], s["student"])
     return ok()
 
 # ---------- O’quvchilar (kurs → guruh → o’quvchi) ----------
@@ -372,6 +421,7 @@ async def api_score(r):
     if not 0 <= sc <= (t["max_score"] or 100): return err(f"Ball 0 dan {t['max_score']} gacha bo’lsin")
     db.run("INSERT INTO marks(task,student,done,score,upd) VALUES(?,?,1,?,CURRENT_TIMESTAMP) ON CONFLICT(task,student) DO UPDATE SET score=excluded.score, done=1, upd=CURRENT_TIMESTAMP", (t["id"], sid, sc))
     db.run("UPDATE answers SET pending=0 WHERE task=? AND student=?", (t["id"], sid))
+    await give_cert(r.app["bot"], t["id"], int(sid))
     return ok()
 
 @R.post("/api/task")
@@ -467,7 +517,8 @@ async def api_quiz_submit(r):
     db.run("INSERT INTO answers(task,student,data,auto,pending) VALUES(?,?,?,?,?)", (t["id"], u["id"], json.dumps(ans, ensure_ascii=False), got, 1 if manual else 0))
     # yozma (kalitsiz) savollar bo’lsa ball o’qituvchi baholagach qo’yiladi
     db.run("INSERT INTO marks(task,student,done,score,upd) VALUES(?,?,1,?,CURRENT_TIMESTAMP) ON CONFLICT(task,student) DO UPDATE SET done=1, score=excluded.score, upd=CURRENT_TIMESTAMP", (t["id"], u["id"], None if manual else got))
-    return ok({"score": None if manual else got, "pending": manual})
+    if not manual: await give_cert(r.app["bot"], t["id"], u["id"])
+    return ok({"score": None if manual else got, "pending": manual, "cert": bool(not manual and cert_info(t["id"], u["id"]))})
 
 @R.get("/api/quizans/{tid}/{sid}")
 async def api_quizans(r):

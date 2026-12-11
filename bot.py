@@ -8,7 +8,7 @@ from aiogram.fsm.state import State, StatesGroup
 from aiogram.fsm.storage.memory import MemoryStorage
 from aiogram.types import Message, CallbackQuery, MenuButtonWebApp, WebAppInfo
 import db
-from server import TOKEN, WEBAPP_URL, OWNERS, make_app, open_kb, notify
+from server import TOKEN, WEBAPP_URL, OWNERS, make_app, open_kb, notify, give_cert
 
 rt = Router()
 
@@ -84,6 +84,7 @@ async def finish(bot, u, sid, ok, comment="", score=None):
     st = db.one("SELECT tg_id FROM users WHERE id=?", (s["student"],))
     txt = f"✅ Qabul qilindi: {s['title']}" + (f"\n🏅 Ball: {score}" if score is not None else "") if ok else f"❌ Xato: {s['title']}\n💬 {comment.strip()}"
     await notify(bot, st and st["tg_id"], txt)
+    if ok and s["kind"] == "test": await give_cert(bot, s["task"], s["student"])
 
 @rt.callback_query(F.data.startswith("rv:"))
 async def rv(c: CallbackQuery, state: FSMContext):

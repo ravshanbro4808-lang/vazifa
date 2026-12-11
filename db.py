@@ -25,6 +25,7 @@ CREATE TABLE IF NOT EXISTS subs(id INTEGER PRIMARY KEY, task INTEGER NOT NULL, s
 CREATE TABLE IF NOT EXISTS marks(task INTEGER, student INTEGER, done INTEGER, score INTEGER, PRIMARY KEY(task,student));
 CREATE TABLE IF NOT EXISTS lessons(id INTEGER PRIMARY KEY, grp INTEGER NOT NULL, day TEXT, topic TEXT, created_by INTEGER, tm TEXT, link TEXT);
 CREATE TABLE IF NOT EXISTS attend(lesson INTEGER, student INTEGER, present INTEGER, PRIMARY KEY(lesson,student));
+CREATE TABLE IF NOT EXISTS certs(task INTEGER, student INTEGER, score INTEGER, created TEXT DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY(task,student));
 CREATE TABLE IF NOT EXISTS answers(task INTEGER, student INTEGER, data TEXT, auto INTEGER, pending INTEGER DEFAULT 0, created TEXT DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY(task,student));
 """
 _db = sqlite3.connect(f"{DATA}/academy.db", check_same_thread=False, isolation_level=None)

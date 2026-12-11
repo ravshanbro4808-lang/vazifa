@@ -172,7 +172,9 @@ function quizForm(c){const Q=c.quiz;
   else if(q.fmt=="cats")b=q.items.map((it,k)=>`<div class="mr"><b>${esc(it)}</b><div class="chips" style="margin:0">${q.names.map((n,c)=>`<button class="wd ${a[k]===c?"sel":""}" data-ct="${i}:${k}:${c}">${esc(n)}</button>`).join("")}</div></div>`).join("");
   else b=(q.wrong?`<p class="sent" style="margin-bottom:0"><s style="text-decoration-color:var(--red)">${esc(q.wrong)}</s></p><label>To’g’ri shaklini yozing</label>`:"")+`<textarea data-aw="${i}" rows="${q.wrong?2:3}">${esc(a)}</textarea>`;
   return `<div class="qb"><div class="row"><b>${i+1}. ${esc(q.q)}</b><span class="pill">${q.pts} ball</span></div>${q.hint?`<p class="mute" style="margin:4px 0 0">${esc(q.hint)}</p>`:""}${b}</div>`}).join("")}
-function quizRes(c){return c.qpending?'<p><span class="pill y">Yozma javoblar tekshirilmoqda</span></p>':`<p><span class="pill ${c.mscore>=c.pass_score?"g":"r"}">${c.mscore>=c.pass_score?"O’tdi":"O’tmadi"} · ${c.mscore}/${c.max_score}</span></p>`}
+const CIMG='style="width:100%;border-radius:14px;margin-top:10px;min-height:140px;background:var(--soft);box-shadow:0 10px 24px -14px rgba(0,0,0,.5)"';
+const certBtn=id=>`<button class="sm b" style="margin-top:8px" data-cert="${id}">🏅 Sertifikat${S.cert==id?" ▲":""}</button>`+(S.cert==id?`<img data-c="${id}" alt="Sertifikat" ${CIMG}><button class="btn" data-certs="${id}">📩 Chatga yuborish (saqlab olish uchun)</button>`:"");
+function quizRes(c){return c.qpending?'<p><span class="pill y">Yozma javoblar tekshirilmoqda</span></p>':`<p><span class="pill ${c.mscore>=c.pass_score?"g":"r"}">${c.mscore>=c.pass_score?"O’tdi":"O’tmadi"} · ${c.mscore}/${c.max_score}</span></p>`+(c.mscore>=c.pass_score?certBtn(c.id):"")}
 function vStudentTasks(k){const T=((S.d.t||{}).tasks||[]).filter(x=>x.kind==k&&(k!="test"||!!x.general==!!S.gen));let h=`<h1>${k=="test"?(S.gen?"Oy oxiri testlari":"Haftalik testlar"):"Vazifalar"}</h1>`;
  if(!T.length)h+=empty(k=="test"?"Hozircha test yo’q":"Hozircha vazifa yo’q","Yangisi qo’shilganda chatga xabar keladi.");
  h+=T.map(x=>`<button class="tk ${S.task==x.id?"sel":""}" data-k="${x.id}"><i class="ic ${x.kind}">${x.kind=="test"?"📝":"📚"}</i><div class="grow"><b>${esc(x.title)}</b><div class="meta">${x.quiz?`<span class="chip">🤖 ${x.quiz.length} ta savol</span>`:""}${x.page?`<span class="chip">📖 ${esc(x.page)}-bet</span>`:""}${x.due?`<span class="chip">⏰ ${esc(x.due)}</span>`:""}</div></div>${lang(x.status||"")}</button>`).join("");
@@ -185,7 +187,7 @@ function vStudentTasks(k){const T=((S.d.t||{}).tasks||[]).filter(x=>x.kind==k&&(
   h+="</div>"}return h}
 function vGrades(){const d=S.d.g||{stats:{hw:0,test:0,att:0},items:[]};let h="<h1>Baholarim</h1><div class='card'>"+four(d.stats)+(d.stats.month_n?`<p class="mute" style="margin:12px 0 0">Oy oxiri testi: ${d.stats.month_n[0]}/${d.stats.month_n[1]} topshirilgan</p>`:"")+"</div>";
  d.items.forEach(x=>{const p=x.kind=="test"?(x.score==null?(x.done?'<span class="pill y">Baholanmoqda</span>':lang(x.st)):x.score>=x.pass_score?`<span class="pill g">O’tdi ${x.score}/${x.max_score}</span>`:`<span class="pill r">O’tmadi ${x.score}/${x.max_score}</span>`):(x.done?'<span class="pill g">Topshirdi</span>':lang(x.st));
-  h+=`<div class="card"><div class="row"><b>${esc(x.title)}${x.general?' <span class="pill y">Oy oxiri</span>':""}</b>${p}</div>${x.st=="bad"&&x.comment?`<p class="mute" style="margin:8px 0 0">💬 ${esc(x.comment)}</p>`:""}</div>`});
+  h+=`<div class="card"><div class="row"><b>${esc(x.title)}${x.general?' <span class="pill y">Oy oxiri</span>':""}</b>${p}</div>${x.st=="bad"&&x.comment?`<p class="mute" style="margin:8px 0 0">💬 ${esc(x.comment)}</p>`:""}${x.kind=="test"&&x.score!=null&&x.score>=x.pass_score&&!x.qp?certBtn(x.id):""}</div>`});
  if(!d.items.length)h+=empty("Hali baho yo’q","Birinchi vazifani topshiring.");return h}
 function vSettings(){const m=S.me,it=((S.d.g||{}).items||[]).filter(x=>x.done||x.st);
  return `<h1>Sozlamalar</h1><div class="card"><h2>${esc(m.name)}</h2><div class="mute">Guruh: ${m.group?esc(m.group.course+" · "+m.group.code):"—"}<br>Login: <b>${esc(m.login)}</b></div></div>
@@ -236,6 +238,7 @@ function vStudents(){let h=picker();if(!S.gid)return h+empty("Guruhni tanlang","
    if(x.comment)h+=`<p class="mute" style="margin:6px 0 0">💬 ${esc(x.comment)}</p>`;
    if(x.file)h+=`<img data-f="${esc(x.file)}" alt="Ish rasmi" style="width:100%;border-radius:16px;margin-top:10px;min-height:120px;background:var(--soft)">`;
    if(x.quiz&&x.qp!=null)h+=`<button class="sm b" style="margin-top:10px" data-oqa="${x.id}">Javoblarni ko’rish</button>`;
+   if(okp&&!x.qp)h+=`<p class="mute" style="margin:12px 0 0">🏅 Berilgan sertifikat</p><img data-c="${x.id}" data-cs="${S.sid}" alt="Sertifikat" ${CIMG}>`;
    h+="</div>"});return h}
  const L=(S.d.s||{}).students||[];h+="<h1>O’quvchilar</h1>"+(L.length>5?'<input id="q" placeholder="🔍 Ismni qidiring" style="margin:0 0 4px">':"");if(!L.length)h+=empty("Bu guruhda o’quvchi yo’q");
  return h+L.map(x=>`<button class="task" data-sid="${x.id}"><div class="grow"><b>${esc(x.name)}</b><div class="mute">Vazifa ${x.stats.hw}% · Test ${x.stats.test}% · Oy oxiri ${x.stats.month==null?"—":x.stats.month+"%"} · Davomat ${x.stats.att}%</div><div class="bar"><i style="width:${x.stats.hw}%"></i></div></div><span class="pill ${x.stats.hw<50?"r":x.stats.hw<75?"y":"g"}">${x.stats.hw}%</span></button>`).join("")}
@@ -371,6 +374,7 @@ function view(){const a=$("app"),m=S.me,T=S.tab;let h;
  if(!m){a.innerHTML=hero()+`<div class="card"><h2>Tizimga kirish</h2><label>Login</label><input id="lg" autocapitalize="none" autocomplete="username"><label>Parol</label><input id="pw" type="password" autocomplete="current-password"><button class="btn" id="goin">Kirish</button><p class="mute">Login va parolni admin beradi.</p></div>`;return}
  h=({vz:()=>vStudentTasks("hw"),ts:()=>vStudentTasks("test"),bh:vGrades,sz:vSettings,tk:vQueue,tc:vChecked,os:vStudents,dv:vAttend,sv:()=>vTasks("hw"),st:()=>vTasks("test"),bs:vManage,xd:vStaff}[T]||(()=>""))();
  a.innerHTML=hero()+h;
+ a.querySelectorAll("img[data-c]").forEach(i=>{fetch("/api/cert/"+i.dataset.c+(i.dataset.cs?"?s="+i.dataset.cs:""),{headers:{"X-Init-Data":TG?TG.initData:""}}).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>{i.src=URL.createObjectURL(b)}).catch(()=>{i.remove()})});
  a.querySelectorAll("img[data-f]").forEach(i=>{fetch("/api/file/"+i.dataset.f,{headers:{"X-Init-Data":TG?TG.initData:""}}).then(r=>r.blob()).then(b=>{i.src=URL.createObjectURL(b)})});
  if(S.scroll){S.scroll=0;const f=$("focus");if(f)setTimeout(()=>f.scrollIntoView({behavior:"smooth",block:"start"}),60)}
  const ph=$("ph");if(ph)ph.onchange=()=>{const fl=ph.files[0];if(!fl)return;shrink(fl).then(b=>{S.blob=b;S.img=URL.createObjectURL(b);view()})}}
@@ -382,6 +386,8 @@ document.addEventListener("click",e=>{
  const lk=e.target.closest("a[data-open]");if(lk&&TG){e.preventDefault();const u=lk.dataset.open;try{TG.openLink(u.startsWith("/")?location.origin+u:u)}catch(x){window.open(u)}return}
  const b=e.target.closest("button");if(!b)return;const d=b.dataset,id=b.id;
  if(b.classList.contains("off"))return dodge(b);
+ if(d.cert){S.cert=S.cert==+d.cert?null:+d.cert;return view()}
+ if(d.certs)return post("/api/cert/"+d.certs,{},()=>toast("Sertifikat chatga yuborildi 📩"));
  if(d.bm!==undefined){S.bm=d.bm;S.mdp=null;return view()}
  if(d.okf!==undefined){S.ok=d.okf;S.ot=null;return view()}
  if(d.ot){S.ot=S.ot==+d.ot?null:+d.ot;S.scroll=1;return view()}
