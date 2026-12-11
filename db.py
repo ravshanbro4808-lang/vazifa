@@ -32,7 +32,7 @@ _db.row_factory = sqlite3.Row
 _lock = threading.Lock()
 _db.executescript(SCHEMA)
 for _t, _c in [("groups", "fmt TEXT DEFAULT 'offline'"), ("groups", "course_id INTEGER"), ("tasks", "link TEXT"),
-               ("tasks", "page TEXT"), ("tasks", "items TEXT"), ("tasks", "file TEXT"), ("tasks", "note TEXT"), ("tasks", "quiz TEXT"), ("lessons", "tm TEXT"), ("lessons", "link TEXT"), ("tasks", "starts TEXT"), ("tasks", "ends TEXT"), ("tasks", "general INTEGER DEFAULT 0")]:
+               ("tasks", "page TEXT"), ("tasks", "items TEXT"), ("tasks", "file TEXT"), ("tasks", "note TEXT"), ("tasks", "quiz TEXT"), ("lessons", "tm TEXT"), ("lessons", "link TEXT"), ("tasks", "starts TEXT"), ("tasks", "ends TEXT"), ("tasks", "general INTEGER DEFAULT 0"), ("subs", "checked TEXT"), ("marks", "upd TEXT")]:
     try:  # eski bazalar uchun xavfsiz yangilash (ma’lumot o’chmaydi)
         _db.execute(f"ALTER TABLE {_t} ADD COLUMN {_c}")
     except sqlite3.OperationalError:
@@ -141,22 +141,26 @@ def effective(sid):
     u = one("SELECT grp FROM users WHERE id=?", (sid,))
     if not u or not u["grp"]:
         return []
-    return q("""SELECT t.id,t.title,t.kind,t.max_score,t.pass_score,
+    return q("""SELECT t.id,t.title,t.kind,COALESCE(t.general,0) AS general,t.max_score,t.pass_score,
       CASE WHEN m.done IS NOT NULL THEN m.done WHEN s.status='ok' THEN 1 ELSE 0 END AS done,
       COALESCE(m.score,s.score) AS score, s.status AS st, s.comment
       FROM tasks t LEFT JOIN marks m ON m.task=t.id AND m.student=?
       LEFT JOIN subs s ON s.task=t.id AND s.student=? WHERE t.grp=? ORDER BY t.id DESC""", (sid, sid, u["grp"]))
 
 def stats(sid, rows=None):
+    """Foizlar. Oy oxiri testi (umumiy test) haftalik testdan ham, davomatdan ham ALOHIDA hisoblanadi."""
     rows = effective(sid) if rows is None else rows
     p = lambda a, b: round(100 * a / b) if b else 0
+    avg = lambda L: (lambda sc: round(sum(sc) / len(sc)) if sc else None)(
+        [100 * r["score"] / r["max_score"] for r in L if r["score"] is not None and r["max_score"]])
     hw = [r for r in rows if r["kind"] == "hw"]
-    ts = [r for r in rows if r["kind"] == "test"]
-    sc = [100 * r["score"] / r["max_score"] for r in ts if r["score"] is not None and r["max_score"]]
+    ts = [r for r in rows if r["kind"] == "test" and not r["general"]]  # haftalik testlar
+    mo = [r for r in rows if r["kind"] == "test" and r["general"]]      # oy oxiri testlari
     a = one("SELECT COUNT(*) n, COALESCE(SUM(present),0) p FROM attend WHERE student=?", (sid,))
-    hd, td = sum(r["done"] for r in hw), sum(r["done"] for r in ts)
+    hd, td, md = (sum(r["done"] for r in L) for L in (hw, ts, mo))
     return {"hw": p(hd, len(hw)), "hw_n": [hd, len(hw)], "test": p(td, len(ts)), "test_n": [td, len(ts)],
-            "score": round(sum(sc) / len(sc)) if sc else None, "att": p(a["p"], a["n"]), "att_n": [a["p"], a["n"]]}
+            "score": avg(ts), "month": avg(mo), "month_n": [md, len(mo)], "month_rate": p(md, len(mo)),
+            "att": p(a["p"], a["n"]), "att_n": [a["p"], a["n"]]}
 
 def pct(sid):
     return stats(sid)["hw"]
@@ -178,7 +182,7 @@ def review(sid, u, ok, comment="", score=None):
             raise ValueError(f"Ball 0 dan {s['max_score'] or 100} gacha bo’lishi kerak")
     if s["kind"] == "test" and ok and score is None:
         raise ValueError("Test uchun ball kiriting")
-    run("UPDATE subs SET status=?,comment=?,score=? WHERE id=?", ("ok" if ok else "bad", "" if ok else comment, score, sid))
+    run("UPDATE subs SET status=?,comment=?,score=?,checked=CURRENT_TIMESTAMP WHERE id=?", ("ok" if ok else "bad", "" if ok else comment, score, sid))
     return s
 
 

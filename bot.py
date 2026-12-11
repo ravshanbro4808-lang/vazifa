@@ -61,7 +61,9 @@ async def baho(m: Message):
     u = user_of(m.from_user)
     if not u or u["role"] != "student":
         return await m.answer("Bu buyruq o’quvchilar uchun.")
-    await m.answer(f"📊 Umumiy o’zlashtirishingiz: {db.pct(u['id'])}%", reply_markup=open_kb())
+    s = db.stats(u["id"])
+    mo = "—" if s["month"] is None else f"{s['month']}%"
+    await m.answer(f"📊 Natijalaringiz:\n📚 Vazifa: {s['hw']}%\n📝 Haftalik test: {s['test']}%\n🗓 Oy oxiri testi: {mo}\n✅ Davomat: {s['att']}%", reply_markup=open_kb())
 
 @rt.message(Command("navbat"))
 async def navbat(m: Message):

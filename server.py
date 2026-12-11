@@ -229,25 +229,48 @@ async def api_file(r):
     return web.FileResponse(f"{db.DATA}/uploads/{n}")
 
 # ---------- Tekshirish ----------
+def staff_scope(u, g=0):
+    """Tekshiruvchi ko’radigan o’quvchilar: ega hammasini, boshqalar o’ziga biriktirilganlarni."""
+    w, a = ("1=1", ()) if u["role"] == "owner" else ("u.curator=?", (u["id"],))
+    if g: w, a = w + " AND u.grp=?", a + (g,)
+    return w, a
+
 @R.get("/api/queue")
 async def api_queue(r):
     u = need(r, "review")
-    g = r.query.get("grp")
-    w, a = ("1=1", ()) if u["role"] == "owner" else ("s.curator=?", (u["id"],))
-    if g: w, a = w + " AND u.grp=?", a + (int(g),)
-    rows = db.q(f"""SELECT s.id,s.file,s.status,s.comment,s.score,t.title,t.kind,t.max_score,u.name FROM subs s
-        JOIN tasks t ON t.id=s.task JOIN users u ON u.id=s.student WHERE s.status='pending' AND {w} ORDER BY s.created""", a)
-    return ok({"items": rows})
+    w, a = staff_scope(u, int(r.query.get("grp") or 0))
+    rows = db.q(f"""SELECT s.id,s.file,s.status,s.comment,s.score,s.created,t.title,t.kind,COALESCE(t.general,0) AS general,t.max_score,
+        u.id AS student,u.name,gr.code FROM subs s JOIN tasks t ON t.id=s.task JOIN users u ON u.id=s.student
+        LEFT JOIN groups gr ON gr.id=u.grp WHERE s.status='pending' AND {w} ORDER BY s.created""", a)
+    # kalitsiz yozma javobli testlar: ball qo’yilishini kutadi
+    manual = db.q(f"""SELECT an.task,an.student,t.title,t.max_score,COALESCE(t.general,0) AS general,u.name,gr.code FROM answers an
+        JOIN tasks t ON t.id=an.task JOIN users u ON u.id=an.student AND u.grp=t.grp LEFT JOIN groups gr ON gr.id=u.grp
+        WHERE an.pending=1 AND {w} ORDER BY an.created""", a) if db.has(u, "grade") else []
+    return ok({"items": rows, "manual": manual})
 
 @R.get("/api/checked")
 async def api_checked(r):
+    """Tekshirilgan ishlar: rasm bilan tekshirilgan vazifa/testlar + o’qituvchi belgilagan/ball qo’ygan vazifa va testlar."""
     u = need(r, "review")
-    g = r.query.get("grp")
-    w, a = ("1=1", ()) if u["role"] == "owner" else ("s.curator=?", (u["id"],))
-    if g: w, a = w + " AND u.grp=?", a + (int(g),)
-    rows = db.q(f"""SELECT s.id,s.file,s.status,s.comment,s.score,s.created,t.title,t.kind,t.max_score,u.name FROM subs s
-        JOIN tasks t ON t.id=s.task JOIN users u ON u.id=s.student WHERE s.status!='pending' AND {w} ORDER BY s.created DESC LIMIT 60""", a)
-    return ok({"items": rows})
+    w, a = staff_scope(u, int(r.query.get("grp") or 0))
+    subs = db.q(f"""SELECT 'sub' AS src,s.id,s.task,s.student,s.file,s.status,s.comment,s.score,COALESCE(s.checked,s.created) AS ts,
+        t.title,t.kind,COALESCE(t.general,0) AS general,t.max_score,t.pass_score,u.name,gr.code,0 AS quiz
+        FROM subs s JOIN tasks t ON t.id=s.task JOIN users u ON u.id=s.student LEFT JOIN groups gr ON gr.id=u.grp
+        WHERE s.status!='pending' AND {w} ORDER BY ts DESC LIMIT 150""", a)
+    marks = db.q(f"""SELECT 'mark' AS src,0 AS id,m.task,m.student,NULL AS file,CASE WHEN m.done=0 THEN 'bad' ELSE 'ok' END AS status,'' AS comment,
+        m.score,COALESCE(m.upd,'') AS ts,t.title,t.kind,COALESCE(t.general,0) AS general,t.max_score,t.pass_score,u.name,gr.code,
+        (t.quiz IS NOT NULL) AS quiz,COALESCE(an.pending,0) AS pending
+        FROM marks m JOIN tasks t ON t.id=m.task JOIN users u ON u.id=m.student AND u.grp=t.grp LEFT JOIN groups gr ON gr.id=u.grp
+        LEFT JOIN answers an ON an.task=m.task AND an.student=m.student
+        WHERE (m.done IS NOT NULL OR m.score IS NOT NULL)
+        AND NOT EXISTS(SELECT 1 FROM subs s WHERE s.task=m.task AND s.student=m.student AND s.status!='pending') AND {w}
+        ORDER BY ts DESC, m.task DESC LIMIT 150""", a)
+    # ball kutayotgan yozma testlar hali tekshirilmagan: ular «Tekshirish»da turadi
+    marks = [x for x in marks if not (x["pending"] and x["score"] is None)]
+    items = sorted(subs + marks, key=lambda x: (x["ts"] or "", x["task"]), reverse=True)[:150]
+    for x in items:
+        x["quiz"] = bool(x["quiz"]); x.pop("pending", None)
+    return ok({"items": items})
 
 @R.post("/api/review")
 async def api_review(r):
@@ -322,9 +345,9 @@ async def api_mark(r):
         if not s or s["grp"] != t["grp"] or not can_see(u, sid):
             return err("Bu o’quvchi sizga biriktirilmagan", 403)
         if val is None:
-            db.run("UPDATE marks SET done=NULL WHERE task=? AND student=?", (t["id"], sid))
+            db.run("UPDATE marks SET done=NULL, upd=CURRENT_TIMESTAMP WHERE task=? AND student=?", (t["id"], sid))
         else:
-            db.run("INSERT INTO marks(task,student,done) VALUES(?,?,?) ON CONFLICT(task,student) DO UPDATE SET done=excluded.done", (t["id"], sid, 1 if val else 0))
+            db.run("INSERT INTO marks(task,student,done,upd) VALUES(?,?,?,CURRENT_TIMESTAMP) ON CONFLICT(task,student) DO UPDATE SET done=excluded.done, upd=CURRENT_TIMESTAMP", (t["id"], sid, 1 if val else 0))
     return ok()
 
 @R.post("/api/score")
@@ -336,7 +359,7 @@ async def api_score(r):
     try: sc = int(d["score"])
     except Exception: return err("Ball raqam bo’lsin")
     if not 0 <= sc <= (t["max_score"] or 100): return err(f"Ball 0 dan {t['max_score']} gacha bo’lsin")
-    db.run("INSERT INTO marks(task,student,done,score) VALUES(?,?,1,?) ON CONFLICT(task,student) DO UPDATE SET score=excluded.score, done=1", (t["id"], sid, sc))
+    db.run("INSERT INTO marks(task,student,done,score,upd) VALUES(?,?,1,?,CURRENT_TIMESTAMP) ON CONFLICT(task,student) DO UPDATE SET score=excluded.score, done=1, upd=CURRENT_TIMESTAMP", (t["id"], sid, sc))
     db.run("UPDATE answers SET pending=0 WHERE task=? AND student=?", (t["id"], sid))
     return ok()
 
@@ -432,7 +455,7 @@ async def api_quiz_submit(r):
     got, _, manual = db.grade_quiz(t["quiz"], ans)
     db.run("INSERT INTO answers(task,student,data,auto,pending) VALUES(?,?,?,?,?)", (t["id"], u["id"], json.dumps(ans, ensure_ascii=False), got, 1 if manual else 0))
     # yozma (kalitsiz) savollar bo’lsa ball o’qituvchi baholagach qo’yiladi
-    db.run("INSERT INTO marks(task,student,done,score) VALUES(?,?,1,?) ON CONFLICT(task,student) DO UPDATE SET done=1, score=excluded.score", (t["id"], u["id"], None if manual else got))
+    db.run("INSERT INTO marks(task,student,done,score,upd) VALUES(?,?,1,?,CURRENT_TIMESTAMP) ON CONFLICT(task,student) DO UPDATE SET done=1, score=excluded.score, upd=CURRENT_TIMESTAMP", (t["id"], u["id"], None if manual else got))
     return ok({"score": None if manual else got, "pending": manual})
 
 @R.get("/api/quizans/{tid}/{sid}")
@@ -574,14 +597,60 @@ async def api_resetpw(r):
     if not db.one("SELECT 1 FROM users WHERE id=? AND role='student'", (d.get("student"),)): return err("O’quvchi topilmadi")
     db.run("UPDATE users SET pw=? WHERE id=?", (db.hpw(pw), d["student"])); return ok()
 
+def ints(x):
+    out = []
+    for i in x if isinstance(x, list) else []:
+        try: out.append(int(i))
+        except (TypeError, ValueError): pass
+    return list(dict.fromkeys(out))[:3000]
+
+async def move_students(bot, ids, cur):
+    """O’quvchilarni kuratorga biriktiradi. Ularning tekshirilmagan ishlari ham shu kuratorga o’tadi va unga yuboriladi."""
+    moved, pend = 0, []
+    for sid in ids:
+        s = db.one("SELECT id,curator FROM users WHERE id=? AND role='student'", (sid,))
+        if not s or s["curator"] == cur: continue
+        db.run("UPDATE users SET curator=? WHERE id=?", (cur, sid))
+        db.run("UPDATE subs SET curator=? WHERE student=?", (cur, sid))
+        moved += 1
+        pend += [x["id"] for x in db.q("SELECT id FROM subs WHERE student=? AND status='pending' ORDER BY created", (sid,))]
+    if cur and moved:
+        c = db.one("SELECT tg_id FROM users WHERE id=?", (cur,))
+        tg = c and c["tg_id"]
+        await notify(bot, tg, f"👥 Sizga {moved} ta o’quvchi biriktirildi." + (f"\n📥 Tekshirilmagan ishlar: {len(pend)} ta." if pend else ""))
+        for p in pend[:10]: await send_for_review(bot, p)
+        if len(pend) > 10: await notify(bot, tg, f"… yana {len(pend) - 10} ta ish ilovada «Tekshirish» bo’limida kutmoqda.")
+    return moved
+
 @R.post("/api/assign")
 async def api_assign(r):
+    """Bitta yoki bir nechta o’quvchini kuratorga biriktiradi (curator=null — biriktirishni olib tashlaydi)."""
     need(r, "assign"); d = await r.json()
-    c = db.one("SELECT * FROM users WHERE id=? AND role IN ('admin','curator')", (d.get("curator"),)) if d.get("curator") else None
-    if d.get("curator") and not c: return err("Kurator topilmadi")
-    db.run("UPDATE users SET curator=? WHERE id=? AND role='student'", (d.get("curator"), d.get("student")))
-    db.run("UPDATE subs SET curator=? WHERE student=?", (d.get("curator"), d.get("student")))
-    return ok()
+    cur = d.get("curator") or None
+    if cur and not db.one("SELECT 1 FROM users WHERE id=? AND role IN ('admin','curator')", (cur,)): return err("Kurator topilmadi")
+    ids = ints(d.get("students") if "students" in d else [d.get("student")])
+    if not ids: return err("O’quvchini tanlang")
+    return ok({"moved": await move_students(r.app["bot"], ids, cur)})
+
+@R.post("/api/assign_auto")
+async def api_assign_auto(r):
+    """Tanlangan kuratorlar o’rtasida o’quvchilarni teng taqsimlaydi."""
+    need(r, "assign"); d = await r.json()
+    cs = [c for c in (db.one("SELECT id FROM users WHERE id=? AND role IN ('admin','curator')", (i,)) for i in ints(d.get("curators"))) if c]
+    if len(cs) < 2: return err("Kamida 2 ta kurator tanlang")
+    grp = int(d.get("grp") or 0)
+    allst = db.q("SELECT id,curator,grp FROM users WHERE role='student' ORDER BY name")
+    scope_ = [s for s in allst if not grp or s["grp"] == grp]
+    targets = [s for s in scope_ if not s["curator"]] if d.get("only_free", True) else scope_
+    if not targets: return err("Taqsimlanadigan o’quvchi yo’q")
+    tid = {s["id"] for s in targets}
+    load = {c["id"]: sum(1 for s in allst if s["curator"] == c["id"] and s["id"] not in tid) for c in cs}
+    plan = {c["id"]: [] for c in cs}
+    for s in targets:
+        k = min(load, key=lambda x: load[x])  # eng kam o’quvchisi bor kurator
+        plan[k].append(s["id"]); load[k] += 1
+    for k, ids in plan.items(): await move_students(r.app["bot"], ids, k)
+    return ok({"assigned": {sid: k for k, ids in plan.items() for sid in ids}, "counts": {k: len(v) for k, v in plan.items()}})
 
 @R.get("/api/staff")
 async def api_staff(r):
