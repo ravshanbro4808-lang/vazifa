@@ -8,16 +8,16 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Noto+Sans+KR:wght@800&display=swap">
 <style>
 @property --v{syntax:"<number>";inherits:false;initial-value:0}
-:root{--bg:#EEF4F2;--c:#FFFFFF;--c2:#F4F8F7;--fg:#0E2421;--mu:#5E7671;--bd:#D7E4E0;--soft:#E6EFEC;--a1:#0F766E;--a2:#16A394;--gold:#E9A93A;--gold2:#F6C766;--ok:#14915F;--no:#E0475A;--warn:#B7700B;--g1:#0F766E;--tile:#FFFFFF;--nav:rgba(255,255,255,.94);--inv:#0E2421}
-:root[data-theme="dark"]{--bg:#081517;--c:#0F2326;--c2:#132B2F;--fg:#ECF6F3;--mu:#8FA9A4;--bd:#1E3A3E;--soft:#17333A;--ok:#3DD39A;--no:#FF6B7D;--warn:#F2B65A;--g1:#2CC4B2;--tile:#E8F4F1;--nav:rgba(15,35,38,.96)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#081517;--c:#0F2326;--c2:#132B2F;--fg:#ECF6F3;--mu:#8FA9A4;--bd:#1E3A3E;--soft:#17333A;--ok:#3DD39A;--no:#FF6B7D;--warn:#F2B65A;--g1:#2CC4B2;--tile:#E8F4F1;--nav:rgba(15,35,38,.96)}}
+:root{--bg:#EEF4F2;--c:#FFFFFF;--c2:#F4F4F8;--fg:#0E0F24;--mu:#5E6076;--bd:#D7D8E4;--soft:#E6E7EF;--a1:#0F1676;--a2:#161FA3;--gold:#E9A93A;--gold2:#F6C766;--ok:#14915F;--no:#E0475A;--warn:#B7700B;--g1:#0F1676;--tile:#FFFFFF;--nav:rgba(255,255,255,.94);--inv:#0E0F24}
+:root[data-theme="dark"]{--bg:#080917;--c:#0F1126;--c2:#13152F;--fg:#ECEDF6;--mu:#8F91A9;--bd:#1E203E;--soft:#17193A;--ok:#3DD39A;--no:#FF6B7D;--warn:#F2B65A;--g1:#2C36C4;--tile:#E8E9F4;--nav:rgba(15,17,38,.96)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#080917;--c:#0F1126;--c2:#13152F;--fg:#ECEDF6;--mu:#8F91A9;--bd:#1E203E;--soft:#17193A;--ok:#3DD39A;--no:#FF6B7D;--warn:#F2B65A;--g1:#2C36C4;--tile:#E8E9F4;--nav:rgba(15,17,38,.96)}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0}
 body{background:var(--bg);color:var(--fg);font:500 15px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;min-height:100vh;overflow-x:hidden}
 .app{max-width:560px;margin:0 auto;padding:0 14px 120px}
 h1,h2,h3{font-weight:800;letter-spacing:-.02em}h1{font-size:23px;margin:22px 4px 10px}h2{font-size:21px;margin:0 0 8px}h3{font-size:17px;margin:0 0 8px}
 .mute{color:var(--mu);font-size:13.5px}.grow{flex:1;min-width:0}.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
 /* bosh qism: tepaga yopishgan, pasti yumaloq */
-.hero{position:relative;overflow:hidden;color:#fff;margin:0 -14px;padding:calc(22px + env(safe-area-inset-top,0px)) 22px 24px;border-radius:0 0 30px 30px;background:radial-gradient(120% 140% at 100% 0%,#2BB3A0 0%,transparent 55%),linear-gradient(140deg,#0B4F4A 0%,#0F766E 55%,#1A8F7F 100%)}
+.hero{position:relative;overflow:hidden;color:#fff;margin:0 -14px;padding:calc(22px + env(safe-area-inset-top,0px)) 22px 24px;border-radius:0 0 30px 30px;background:radial-gradient(120% 140% at 100% 0%,#2B34B3 0%,transparent 55%),linear-gradient(140deg,#0B104F 0%,#0F1676 55%,#1A228F 100%)}
 .hero::after{content:"";position:absolute;width:240px;height:240px;border-radius:50%;right:-90px;bottom:-130px;background:rgba(246,199,102,.16)}
 .hero>*{position:relative;z-index:1}
 .hrow{display:flex;align-items:center;gap:14px}
@@ -67,7 +67,7 @@ nav{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-b
 nav div{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}nav div::-webkit-scrollbar{display:none}
 nav button{flex:1 0 72px;border:0;background:none;color:var(--mu);font:800 11px "Plus Jakarta Sans",sans-serif;padding:10px 6px 8px;border-radius:22px;cursor:pointer;white-space:nowrap;display:flex;flex-direction:column;align-items:center;gap:4px;transition:background .2s,color .2s}
 nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-nav button[aria-pressed="true"]{background:linear-gradient(140deg,#14A394,#0F766E);color:#fff;box-shadow:0 8px 18px -8px #0F766E}
+nav button[aria-pressed="true"]{background:linear-gradient(140deg,#141EA3,#0F1676);color:#fff;box-shadow:0 8px 18px -8px #0F1676}
 .stamp{position:fixed;inset:0;display:none;place-items:center;pointer-events:none;z-index:40}.stamp.on{display:grid}
 .stamp div{font:800 26px "Plus Jakarta Sans",sans-serif;color:#2A1A00;background:linear-gradient(135deg,var(--gold2),var(--gold));border-radius:24px;padding:16px 28px;animation:st .45s cubic-bezier(.2,1.5,.4,1)}
 @keyframes st{from{transform:scale(2.2);opacity:0}to{transform:scale(1);opacity:1}}
@@ -120,9 +120,9 @@ function tabs(){const m=S.me;if(!m)return[];
  if(anyp("tasks_add","mark"))t.push(["sv","Vazifalar"]);
  if(anyp("tests_manage","mark","grade"))t.push(["st","Testlar"]);
  if(anyp("students_manage","assign"))t.push(["bs","Boshqaruv"]);
- if(m.role=="owner")t.push(["xd","O’qituvchilar"]);return t}
+ if(m.role=="owner")t.push(["xd","O’qituvchilar"]);t.push(["sz","Sozlamalar"]);return t}
 function go(t){S.fs="";S.fk="";S.gen=t=="us"||t=="ug"?1:0;t=t=="us"?"ts":t=="ug"?"st":t;S.tab=t;S.qa=null;S.nt=null;S.task=null;S.img=null;S.blob=null;S.sid=null;S.tid=null;S.lid=null;S.ot=null;S.ok="";S.rc=null;load()}
-function boot(){api("/api/me").then(d=>{S.me=d.user;S.labels=d.labels||{};S.academy=d.academy||"";
+function boot(){api("/api/me").then(d=>{S.me=d.user;S.labels=d.labels||{};S.academy=d.academy||"";S.setup=d.setup;
  return S.me&&S.me.role!="student"?api("/api/meta").then(m=>{S.meta=m}):0}).then(()=>{const t=tabs();if(S.me&&has("students_manage")&&!S.meta.courses.length)S.tab="bs";S.tab=S.tab||(t[0]&&t[0][0])||"";load()})
  .catch(e=>{$("app").innerHTML='<div class="card"><h2>Telegram ichida oching</h2><p class="mute">'+esc(e.message)+'</p></div>'})}
 const IC={us:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 2.6 15.4 0 18M12 3c-2.6 2.6-2.6 15.4 0 18"/>',ug:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 2.6 15.4 0 18M12 3c-2.6 2.6-2.6 15.4 0 18"/>',vz:'<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M8 9h7M8 13h5"/>',ts:'<path d="M6 3h9l4 4v14H6z"/><path d="M9 14l2 2 4-4"/>',bh:'<path d="M5 20V11M12 20V4M19 20v-7"/>',sz:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',tk:'<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>',tc:'<path d="M4 7h16M6 7v13h12V7M9 12l2 2 4-4"/>',os:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.2-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M16 5a3.5 3.5 0 0 1 0 7M18 14.8c2 .7 3.2 2.6 3.7 5.2"/>',dv:'<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/>',sv:'<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M8 9h7M8 13h5"/>',st:'<path d="M6 3h9l4 4v14H6z"/><path d="M9 14l2 2 4-4"/>',bs:'<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',xd:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>'},ROLE={owner:"Ega",admin:"Admin",curator:"O’qituvchi (kurator)",student:"O’quvchi"};
@@ -190,9 +190,9 @@ function vGrades(){const d=S.d.g||{stats:{hw:0,test:0,att:0},items:[]};let h="<h
   h+=`<div class="card"><div class="row"><b>${esc(x.title)}${x.general?' <span class="pill y">Oy oxiri</span>':""}</b>${p}</div>${x.st=="bad"&&x.comment?`<p class="mute" style="margin:8px 0 0">💬 ${esc(x.comment)}</p>`:""}${x.kind=="test"&&x.score!=null&&x.score>=x.pass_score&&!x.qp?certBtn(x.id):""}</div>`});
  if(!d.items.length)h+=empty("Hali baho yo’q","Birinchi vazifani topshiring.");return h}
 function vSettings(){const m=S.me,it=((S.d.g||{}).items||[]).filter(x=>x.done||x.st);
- return `<h1>Sozlamalar</h1><div class="card"><h2>${esc(m.name)}</h2><div class="mute">Guruh: ${m.group?esc(m.group.course+" · "+m.group.code):"—"}<br>Login: <b>${esc(m.login)}</b></div></div>
- <div class="card"><h3>Topshirgan vazifalarim (${it.length})</h3>${it.map(x=>`<div class="row" style="padding:6px 0"><span>${esc(x.title)}</span>${lang(x.done?"ok":x.st)}</div>`).join("")||'<p class="mute">Hali yo’q</p>'}</div>
- <div class="card"><h3>Login va parolni o’zgartirish</h3><label>Joriy parol</label><input id="o" type="password"><label>Yangi login (ixtiyoriy)</label><input id="nl" autocapitalize="none"><label>Yangi parol (ixtiyoriy)</label><input id="np" type="password"><p class="mute">Parol kamida 5 belgi, harf va raqam aralash. Ishlatilgan login qayta olinmaydi.</p><button class="btn" id="cred">Saqlash</button></div>`}
+ return `<h1>Sozlamalar</h1><div class="card"><h2>${esc(m.name)}</h2><div class="mute">${m.role=="student"?"Guruh: "+(m.group?esc(m.group.course+" · "+m.group.code):"—")+"<br>":""}Login: <b>${esc(m.login)}</b></div></div>
+ <div class="card" ${m.role=="student"?"":"hidden"}><h3>Topshirgan vazifalarim (${it.length})</h3>${it.map(x=>`<div class="row" style="padding:6px 0"><span>${esc(x.title)}</span>${lang(x.done?"ok":x.st)}</div>`).join("")||'<p class="mute">Hali yo’q</p>'}</div>
+ <div class="card"><h3>Login va parolni o’zgartirish</h3><label>Joriy parol</label><input id="o" type="password"><label>Yangi login (ixtiyoriy)</label><input id="nl" autocapitalize="none"><label>Yangi parol (ixtiyoriy)</label><input id="np" type="password"><p class="mute">Parol kamida 5 belgi, harf va raqam aralash. Ishlatilgan login qayta olinmaydi.</p><button class="btn" id="cred">Saqlash</button></div><button class="btn" id="lo" style="background:#E0475A">🚪 Chiqish</button>`}
 const tAsh=w=>{if(!w)return"";const d=new Date(new Date(String(w).replace(" ","T")+"Z").getTime()+5*36e5);if(isNaN(d))return"";const p=n=>String(n).padStart(2,"0");return p(d.getUTCDate())+"."+p(d.getUTCMonth()+1)+" "+p(d.getUTCHours())+":"+p(d.getUTCMinutes())};
 const pc=(a,b)=>b?Math.round(100*a/b):0;
 const kl=x=>x.kind=="test"?(x.general?"Oy oxiri testi":"Haftalik test"):"Vazifa";
@@ -368,10 +368,13 @@ function vManage(){const M=S.meta,sm=has("students_manage"),gl=g=>`${esc(g.cours
    h+=`<div class="card"><h3>O’quvchi qo’shish</h3><label>Guruh</label><select id="sg">${M.groups.map(g=>`<option value="${g.id}" ${S.mg==g.id?"selected":""}>${gl(g)}</option>`).join("")}</select><label>Ism familiya</label><input id="sn"><label>Login (bo’sh qoldirsangiz o’zi yaratiladi)</label><input id="sl" autocapitalize="none"><label>Parol (siz yozasiz)</label><input id="sp" type="text" autocomplete="off"><p class="mute">Kamida 5 belgi, harf va raqam aralash bo’lsin.</p><button class="btn" id="adds">O’quvchini qo’shish</button></div>
    <div class="card"><h3>Guruhdagi o’quvchilar (${ms.length})</h3><select id="mg">${M.groups.map(g=>`<option value="${g.id}" ${S.mg==g.id?"selected":""}>${gl(g)}</option>`).join("")}</select>${ms.map(x=>`<div style="padding:10px 0;border-bottom:1px solid var(--bd)"><div class="row"><div><b>${esc(x.name)}</b><div class="mute">Login: ${esc(x.login)}</div></div><div style="display:flex;gap:6px"><button class="sm b" data-rp="${x.id}">Parol</button><button class="sm" data-del="student:${x.id}">O’chirish</button></div></div>${S.rp==x.id?`<input id="rpw" placeholder="Yangi parol (harf + raqam)" autocomplete="off"><button class="btn" id="rpsave">Parolni saqlash</button>`:""}</div>`).join("")||'<p class="mute">Bu guruhda o’quvchi yo’q.</p>'}</div>`}}
  if(B=="kt")h+=vAssign();return h}
-function vStaff(){let h=`<h1>Xodimlar va ruxsatlar</h1><div class="card"><h3>Xodim qo’shish</h3><label>Telegram ID</label><input id="xi" inputmode="numeric"><label>Ismi</label><input id="xn"><label>Roli</label><select id="xr"><option value="curator">O’qituvchi (kurator)</option><option value="admin">Admin</option></select><button class="btn" id="addx">Qo’shish</button><p class="mute">Xodim avval botga kirib /start bosishi kerak. ID ni @userinfobot dan bilib oladi.</p></div>`;
+function vStaff(){let h=`<h1>Xodimlar va ruxsatlar</h1><div class="card"><h3>Xodim qo’shish</h3><label>Telegram ID</label><input id="xi" inputmode="numeric"><label>Ismi</label><input id="xn"><label>Login</label><input id="xl" autocapitalize="none"><label>Parol</label><input id="xp"><label>Roli</label><select id="xr"><option value="curator">O’qituvchi (kurator)</option><option value="admin">Admin</option></select><button class="btn" id="addx">Qo’shish</button><p class="mute">Xodim avval botga kirib /start bosishi kerak. ID ni @userinfobot dan bilib oladi.</p></div>`;
+ const us=[...((S.d.x||{}).staff||[]),...((S.meta||{}).students||[])];
+ h+=`<div class="card"><h3>Login / parol qo’yish</h3><select id="ru">${us.map(x=>`<option value="${x.id}">${esc(x.name)} (${esc(x.login||"parol yo’q")})</option>`).join("")}</select><label>Yangi login (ixtiyoriy)</label><input id="rl" autocapitalize="none"><label>Yangi parol</label><input id="rp"><button class="btn" id="rs">Saqlash</button></div>`;
  ((S.d.x||{}).staff||[]).forEach(x=>{h+=`<div class="card"><div class="row"><b>${esc(x.name)}</b><span class="pill">${x.role=="admin"?"Admin":"O’qituvchi"}</span></div>`+Object.keys(S.labels).map(k=>`<div class="tg"><div><b>${esc(S.labels[k][0])}</b><div class="mute">${esc(S.labels[k][1])}</div></div><input type="checkbox" class="sw" data-u="${x.id}" data-p="${k}" ${x.perms.indexOf(k)>-1?"checked":""} aria-label="${esc(S.labels[k][0])}"></div>`).join("")+"</div>"});return h}
 function view(){const a=$("app"),m=S.me,T=S.tab;let h;
- if(!m){a.innerHTML=hero()+`<div class="card"><h2>Tizimga kirish</h2><label>Login</label><input id="lg" autocapitalize="none" autocomplete="username"><label>Parol</label><input id="pw" type="password" autocomplete="current-password"><button class="btn" id="goin">Kirish</button><p class="mute">Login va parolni admin beradi.</p></div>`;return}
+ if(!m&&S.setup){a.innerHTML=hero()+`<div class="card"><h2>Parol qo’ying</h2><label>Login</label><input id="lg" autocapitalize="none"><label>Parol</label><input id="pw" type="password"><p class="mute">Parol kamida 5 belgi, harf va raqam aralash.</p><button class="btn" id="setup">Saqlash</button></div>`;return}
+ if(!m){a.innerHTML=hero()+`<div class="card"><h2>Tizimga kirish</h2><label>Login</label><input id="lg" autocapitalize="none" autocomplete="username"><label>Parol</label><input id="pw" type="password" autocomplete="current-password"><button class="btn" id="goin">Kirish</button><p class="mute">Login va parolni admin beradi. Parol esdan chiqsa, adminga ayting.</p></div>`;return}
  h=({vz:()=>vStudentTasks("hw"),ts:()=>vStudentTasks("test"),bh:vGrades,sz:vSettings,tk:vQueue,tc:vChecked,os:vStudents,dv:vAttend,sv:()=>vTasks("hw"),st:()=>vTasks("test"),bs:vManage,xd:vStaff}[T]||(()=>""))();
  a.innerHTML=hero()+h;
  a.querySelectorAll("img[data-c]").forEach(i=>{fetch("/api/cert/"+i.dataset.c+(i.dataset.cs?"?s="+i.dataset.cs:""),{headers:{"X-Init-Data":TG?TG.initData:""}}).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>{i.src=URL.createObjectURL(b)}).catch(()=>{i.remove()})});
@@ -450,6 +453,9 @@ document.addEventListener("click",e=>{
  if(id=="retake"){S.img=null;S.blob=null;return view()}
  if(id=="send"){S.busy=true;b.classList.add("off");const f=new FormData();f.append("task_id",S.task);f.append("photo",S.blob,"w.jpg");
   return api("/api/submit",{method:"POST",body:f}).then(()=>{buzz("success");const s=$("stamp");s.classList.add("on");setTimeout(()=>{s.classList.remove("on");S.busy=false;S.task=null;S.img=null;S.blob=null;load()},1100)}).catch(x=>{S.busy=false;fail(x);view()})}
+ if(id=="setup")return post("/api/setup",{login:val("lg"),password:val("pw")},boot);
+ if(id=="lo")return post("/api/logout",{},()=>{S.me=null;S.tab="";S.meta=null;boot()});
+ if(id=="rs")return post("/api/reset",{user:+val("ru"),login:val("rl"),password:val("rp")},()=>{toast("Saqlandi");load();meta()});
  if(id=="cred")return post("/api/credentials",{old:val("o"),login:val("nl"),password:val("np")},()=>{toast("Saqlandi");api("/api/me").then(r=>{S.me=r.user;load()})});
  if(d.ok){const sc=$("sc"+d.ok);return post("/api/review",{id:+d.ok,ok:true,score:sc&&sc.value!==""?+sc.value:null},()=>{S.rc=null;load()})}
  if(d.no){S.task=+d.no;return view()}
@@ -462,7 +468,7 @@ document.addEventListener("click",e=>{
  if(id=="addc")return post("/api/course",{lang:val("cl").trim(),name:val("cn")},()=>{toast("Kurs qo’shildi");meta()});
  if(id=="addg")return post("/api/group",{course_id:+val("gc"),code:val("gk"),fmt:val("gf")},()=>{toast("Guruh qo’shildi");meta()});
  if(id=="adds")return post("/api/student",{grp:+val("sg"),name:val("sn"),login:val("sl"),password:val("sp")},r=>{S.cred={name:val("sn"),login:r.login,password:val("sp")};S.scroll=1;meta()});
- if(id=="addx")return post("/api/staff",{tg_id:val("xi"),name:val("xn"),role:val("xr")},()=>{toast("Xodim qo’shildi");load();meta()})});
+ if(id=="addx")return post("/api/staff",{tg_id:val("xi"),name:val("xn"),login:val("xl"),password:val("xp"),role:val("xr")},()=>{toast("Xodim qo’shildi");load();meta()})});
 document.addEventListener("input",e=>{const t=e.target;
  if(t.dataset.b&&S.nt&&S.nt.d){const k=t.dataset.b.split(".");let x=S.nt.d;for(let i=0;i<k.length-1;i++)x=x[k[i]];x[k[k.length-1]]=t.value;
   if(k[2]=="bankw"){const bf=$("bf"+k[1]),q=S.nt.d.qs[+k[1]];if(bf)bf.innerHTML=bankSel(q,+k[1],bankW(q))}

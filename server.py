@@ -30,11 +30,14 @@ def tg_user(req):
         raise web.HTTPUnauthorized(text="Seans eskirgan, ilovani qayta oching")
     return json.loads(p["user"])
 
-def me(req):
+def raw_me(req):
     t = tg_user(req)
     if t["id"] in OWNERS:
         return db.get_or_make_owner(t["id"], t.get("first_name"))
     return db.one("SELECT * FROM users WHERE tg_id=?", (t["id"],))
+
+def me(req):
+    return db.active(raw_me(req))
 
 def need(req, perm=None, owner=False, student=False):
     u = me(req)
@@ -185,7 +188,9 @@ async def public_file(r):
 
 @R.get("/api/me")
 async def api_me(r):
-    u = me(r)
+    u = raw_me(r)
+    if u and u["role"] == "owner" and not u["pw"]: return ok({"user": None, "setup": True, "academy": NAME})
+    u = db.active(u)
     if not u: return ok({"user": None, "academy": NAME})
     g = db.one("SELECT * FROM groups WHERE id=?", (u["grp"],)) if u["grp"] else None
     return ok({"user": {"id": u["id"], "name": u["name"], "role": u["role"], "login": u["login"], "group": g,
@@ -194,14 +199,32 @@ async def api_me(r):
 @R.post("/api/login")
 async def api_login(r):
     t, d = tg_user(r), await r.json()
-    u = db.one("SELECT * FROM users WHERE login=? AND role='student'", (str(d.get("login", "")).strip().lower(),))
-    if not u or not u["pw"] or not db.vpw(str(d.get("password", "")), u["pw"]):
-        return err("Login yoki parol noto’g’ri", 401)
-    other = db.one("SELECT * FROM users WHERE tg_id=?", (t["id"],))
-    if other and other["id"] != u["id"] and other["role"] != "student":
-        return err("Bu Telegram akkaunt xodim sifatida band")
-    db.run("UPDATE users SET tg_id=NULL WHERE tg_id=? AND id!=?", (t["id"], u["id"]))
-    db.run("UPDATE users SET tg_id=? WHERE id=?", (t["id"], u["id"]))
+    try: db.sign_in(t["id"], str(d.get("login", "")), str(d.get("password", "")))
+    except ValueError as e: return err(str(e), 401)
+    return ok()
+
+@R.post("/api/setup")
+async def api_setup(r):
+    u, d = raw_me(r), await r.json()
+    if not u or u["role"] != "owner" or u["pw"]: return err("Ruxsat yo’q", 403)
+    try: db.set_cred(u, str(d.get("login", "")), str(d.get("password", "")))
+    except ValueError as e: return err(str(e))
+    return ok()
+
+@R.post("/api/logout")
+async def api_logout(r):
+    u = need(r)
+    db.run("UPDATE users SET logged_out=1 WHERE id=?", (u["id"],))
+    if u["role"] == "student": db.run("UPDATE users SET tg_id=NULL WHERE id=?", (u["id"],))
+    return ok()
+
+@R.post("/api/reset")
+async def api_reset(r):
+    need(r, owner=True); d = await r.json()
+    t = db.one("SELECT * FROM users WHERE id=? AND role!='owner'", (d.get("user"),))
+    if not t: return err("Foydalanuvchi topilmadi")
+    try: db.set_cred(t, str(d.get("login", "")), str(d.get("password", "")))
+    except ValueError as e: return err(str(e))
     return ok()
 
 # ---------- O’quvchi ----------
@@ -252,24 +275,11 @@ async def api_grades(r):
 
 @R.post("/api/credentials")
 async def api_cred(r):
-    u, d = need(r, student=True), await r.json()
+    u, d = need(r), await r.json()
     if not db.vpw(str(d.get("old", "")), u["pw"]):
         return err("Joriy parol noto’g’ri", 401)
-    nl, npw = str(d.get("login", "")).strip().lower(), str(d.get("password", ""))
-    try:
-        if nl and nl != u["login"]:
-            nl = db.check_login(nl)
-        else:
-            nl = None
-        if npw and not db.pw_ok(npw):
-            return err(db.PW_MSG)
-    except ValueError as e:
-        return err(str(e))
-    if nl:
-        db.run("INSERT INTO used_logins VALUES(?)", (nl,))
-        db.run("UPDATE users SET login=? WHERE id=?", (nl, u["id"]))
-    if npw:
-        db.run("UPDATE users SET pw=? WHERE id=?", (db.hpw(npw), u["id"]))
+    try: db.set_cred(u, str(d.get("login", "")), str(d.get("password", "")))
+    except ValueError as e: return err(str(e))
     return ok()
 
 @R.get("/api/file/{name}")
@@ -630,7 +640,7 @@ async def api_meta(r):
     staff(r)
     return ok({"courses": db.q("SELECT id,lang,name,CASE WHEN lang='' THEN name ELSE lang||' · '||name END AS label,(SELECT COUNT(*) FROM groups g WHERE g.course_id=courses.id) AS gn FROM courses ORDER BY lang,name"),
                "groups": db.q("SELECT id,course,code,fmt,course_id,(SELECT COUNT(*) FROM users u WHERE u.role='student' AND u.grp=groups.id) AS n FROM groups ORDER BY course,code"),
-               "staff": db.q("SELECT id,name,role,tg_id FROM users WHERE role IN ('admin','curator') ORDER BY name"),
+               "staff": db.q("SELECT id,name,role,tg_id,login FROM users WHERE role IN ('admin','curator') ORDER BY name"),
                "students": db.q("SELECT id,name,grp,curator,login FROM users WHERE role='student' ORDER BY name")})
 
 @R.post("/api/course")
@@ -763,7 +773,7 @@ async def api_assign_auto(r):
 @R.get("/api/staff")
 async def api_staff(r):
     need(r, owner=True)
-    rows = db.q("SELECT id,name,role,tg_id FROM users WHERE role IN ('admin','curator') ORDER BY name")
+    rows = db.q("SELECT id,name,role,tg_id,login FROM users WHERE role IN ('admin','curator') ORDER BY name")
     for x in rows: x["perms"] = db.perms_of(x)
     return ok({"staff": rows})
 
@@ -775,11 +785,19 @@ async def api_staff_add(r):
     except Exception: return err("Telegram ID raqam bo’lsin")
     ex = db.one("SELECT * FROM users WHERE tg_id=?", (tg,))
     if ex and ex["role"] == "student": return err("Bu akkaunt o’quvchi sifatida ulangan")
+    login, pw = str(d.get("login", "")).strip().lower(), str(d.get("password", ""))
+    if not (ex and ex["pw"]):  # yangi xodimga login va parol shart
+        try:
+            if not login or not db.pw_ok(pw): return err("Login va parolni yozing. " + db.PW_MSG)
+            db.check_login(login)
+        except ValueError as e: return err(str(e))
     if ex:
         db.run("UPDATE users SET role=?,name=? WHERE id=?", (role, d.get("name") or ex["name"], ex["id"]))
     else:
         uid = db.run("INSERT INTO users(tg_id,role,name) VALUES(?,?,?)", (tg, role, str(d.get("name", "")).strip() or "Xodim"))
         db.set_perms(uid, db.DEFAULTS[role])
+    try: db.set_cred(db.one("SELECT * FROM users WHERE tg_id=?", (tg,)), login, pw)
+    except ValueError as e: return err(str(e))
     return ok()
 
 @R.post("/api/perms")

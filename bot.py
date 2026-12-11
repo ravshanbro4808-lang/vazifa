@@ -20,8 +20,8 @@ class Rv(StatesGroup):
 
 def user_of(tg):
     if tg.id in OWNERS:
-        return db.get_or_make_owner(tg.id, tg.first_name)
-    return db.one("SELECT * FROM users WHERE tg_id=?", (tg.id,))
+        return db.active(db.get_or_make_owner(tg.id, tg.first_name))
+    return db.active(db.one("SELECT * FROM users WHERE tg_id=?", (tg.id,)))
 
 ROLE = {"owner": "Ega", "admin": "Admin", "curator": "O’qituvchi (kurator)", "student": "O’quvchi"}
 
@@ -49,11 +49,8 @@ async def login_p(m: Message, state: FSMContext):
     d = await state.get_data(); await state.clear()
     try: await m.delete()
     except Exception: pass
-    u = db.one("SELECT * FROM users WHERE login=? AND role='student'", (d.get("l"),))
-    if not u or not db.vpw(m.text or "", u["pw"]):
-        return await m.answer("❌ Login yoki parol noto’g’ri. Qayta urinish: /login")
-    db.run("UPDATE users SET tg_id=NULL WHERE tg_id=? AND id!=?", (m.from_user.id, u["id"]))
-    db.run("UPDATE users SET tg_id=? WHERE id=?", (m.from_user.id, u["id"]))
+    try: u = db.sign_in(m.from_user.id, d.get("l") or "", m.text or "")
+    except ValueError as e: return await m.answer(f"❌ {e}. Qayta urinish: /login")
     await m.answer(f"✅ Xush kelibsiz, {u['name']}!", reply_markup=open_kb())
 
 @rt.message(Command("baho"))

@@ -90,6 +90,44 @@ def set_perms(uid, plist):
         if p in PERMS:
             run("INSERT OR IGNORE INTO perms VALUES(?,?)", (uid, p))
 
+try:
+    _db.execute("ALTER TABLE users ADD COLUMN logged_out INTEGER DEFAULT 0"); _db.commit()
+except sqlite3.OperationalError:
+    pass
+
+def active(u):
+    """Paroli bor va chiqib ketmagan foydalanuvchi."""
+    return u if u and u["pw"] and not u["logged_out"] else None
+
+def sign_in(tg_id, login, pw):
+    u = one("SELECT * FROM users WHERE login=?", (login.strip().lower(),))
+    if not u or not u["pw"] or not vpw(pw, u["pw"]):
+        raise ValueError("Login yoki parol noto’g’ri")
+    if u["role"] == "student":
+        if one("SELECT 1 FROM users WHERE tg_id=? AND role!='student'", (tg_id,)):
+            raise ValueError("Bu Telegram akkaunt xodim sifatida band")
+        run("UPDATE users SET tg_id=NULL WHERE tg_id=? AND id!=?", (tg_id, u["id"]))
+        run("UPDATE users SET tg_id=? WHERE id=?", (tg_id, u["id"]))
+    elif u["tg_id"] != tg_id:
+        raise ValueError("Bu login boshqa Telegram akkauntga tegishli")
+    run("UPDATE users SET logged_out=0 WHERE id=?", (u["id"],))
+    return u
+
+def set_cred(u, login, pw):
+    """Login/parolni qo’yadi yoki almashtiradi. Bo’sh qiymat o’zgarmaydi."""
+    login = (login or "").strip().lower()
+    new = login if login and login != u["login"] else None
+    if not u["pw"] and not (pw and (new or u["login"])):
+        raise ValueError("Login va parolni yozing")
+    if pw and not pw_ok(pw):
+        raise ValueError(PW_MSG)
+    if new:
+        check_login(new)
+        run("INSERT INTO used_logins VALUES(?)", (new,))
+        run("UPDATE users SET login=? WHERE id=?", (new, u["id"]))
+    if pw:
+        run("UPDATE users SET pw=? WHERE id=?", (hpw(pw), u["id"]))
+
 # ---- Parol va login ----
 PW_MSG = "Parol kamida 5 belgi bo’lsin, ichida harf ham, raqam ham bo’lsin"
 
