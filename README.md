@@ -18,6 +18,9 @@ Telegram bot + mini app (ingliz va koreys tili o’quv markazi uchun, onlayn/off
 - Oy oxiri testi: vazifa, haftalik test va davomatdan ALOHIDA foiz bilan hisoblanadi (o’quvchi ilovasida «Oy oxiri testi» halqasi, «Oy oxiri testlari» bo’limida guruh bo’yicha foizlar)
 - Tekshirilgan: rasm bilan tekshirilgan vazifa/testlar va o’qituvchi belgilagan yoki ball qo’ygan vazifa/testlar birga ko’rinadi; o’quvchi va tur (vazifa / haftalik test / oy oxiri) bo’yicha saralanadi. Kalitsiz yozma javobli testlar «Tekshirish»da ball kutadi
 - Kuratorga taqsimlash (Boshqaruv): 1) kurator(lar)ni tanlab o’quvchilarni belgilash yoki bir nechta kurator o’rtasida teng taqsimlash; 2) qo’lda: o’quvchini tanlab, kuratorlar ro’yxatidan belgilash. O’quvchi yuborgan ishlar (tekshirilmaganlari ham) o’z kuratoriga o’tadi
+- Test natijalari: Testlar bo’limida testni bossangiz, har bir o’quvchi necha ball olgani va necha foiz bajargani (o’rtacha foiz, o’tganlar soni bilan) chiqadi; o’quvchini bossangiz uning sahifasi shu test ochilgan holda ochiladi
+- O’quvchilar → o’quvchi: vazifa / haftalik test / oy oxiri bo’yicha saralanadi, testni bossangiz ball, foiz, o’tish bali, rasm va javoblar ko’rinadi
+- Boshqaruv uch qismga bo’lingan: Kurs va guruh · O’quvchilar · Kuratorga taqsimlash
 - Kalitli savollar avtomatik tekshiriladi; kalitsiz yozma javoblarni o’qituvchi «Javoblar» tugmasi orqali ko’rib, umumiy ballni qo’lda qo’yadi
 
 ## 1. Bot yaratish

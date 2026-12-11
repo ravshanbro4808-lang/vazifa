@@ -143,9 +143,11 @@ def effective(sid):
         return []
     return q("""SELECT t.id,t.title,t.kind,COALESCE(t.general,0) AS general,t.max_score,t.pass_score,
       CASE WHEN m.done IS NOT NULL THEN m.done WHEN s.status='ok' THEN 1 ELSE 0 END AS done,
-      COALESCE(m.score,s.score) AS score, s.status AS st, s.comment
+      COALESCE(m.score,s.score) AS score, s.status AS st, s.comment, s.file, (t.quiz IS NOT NULL) AS quiz,
+      (SELECT pending FROM answers an WHERE an.task=t.id AND an.student=?) AS qp,
+      COALESCE(s.checked,m.upd,s.created) AS ts
       FROM tasks t LEFT JOIN marks m ON m.task=t.id AND m.student=?
-      LEFT JOIN subs s ON s.task=t.id AND s.student=? WHERE t.grp=? ORDER BY t.id DESC""", (sid, sid, u["grp"]))
+      LEFT JOIN subs s ON s.task=t.id AND s.student=? WHERE t.grp=? ORDER BY t.id DESC""", (sid, sid, sid, u["grp"]))
 
 def stats(sid, rows=None):
     """Foizlar. Oy oxiri testi (umumiy test) haftalik testdan ham, davomatdan ham ALOHIDA hisoblanadi."""

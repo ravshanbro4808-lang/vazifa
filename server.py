@@ -68,6 +68,11 @@ def can_see(u, sid):
     s = db.one("SELECT curator FROM users WHERE id=? AND role='student'", (sid,))
     return bool(s) and (sees_all(u) or s["curator"] == u["id"])
 
+def gi(r, k="grp"):
+    """So’rovdagi raqamni xavfsiz o’qiydi («undefined», bo’sh qiymat → 0)."""
+    try: return int(r.query.get(k) or 0)
+    except (TypeError, ValueError): return 0
+
 def ok(d=None):
     return web.json_response(d if d is not None else {"ok": True})
 
@@ -223,8 +228,8 @@ async def api_file(r):
     u = need(r)
     n = os.path.basename(r.match_info["name"])
     s = db.one("SELECT * FROM subs WHERE file=?", (n,))
-    allowed = s and (u["id"] == s["student"] or u["role"] == "owner" or
-                     (db.has(u, "review") and s["curator"] == u["id"]) or db.has(u, "analytics"))
+    allowed = s and (u["id"] == s["student"] or (u["role"] != "student" and (
+        can_see(u, s["student"]) or (db.has(u, "review") and s["curator"] == u["id"]))))
     if not allowed: raise web.HTTPForbidden()
     return web.FileResponse(f"{db.DATA}/uploads/{n}")
 
@@ -238,7 +243,7 @@ def staff_scope(u, g=0):
 @R.get("/api/queue")
 async def api_queue(r):
     u = need(r, "review")
-    w, a = staff_scope(u, int(r.query.get("grp") or 0))
+    w, a = staff_scope(u, gi(r))
     rows = db.q(f"""SELECT s.id,s.file,s.status,s.comment,s.score,s.created,t.title,t.kind,COALESCE(t.general,0) AS general,t.max_score,
         u.id AS student,u.name,gr.code FROM subs s JOIN tasks t ON t.id=s.task JOIN users u ON u.id=s.student
         LEFT JOIN groups gr ON gr.id=u.grp WHERE s.status='pending' AND {w} ORDER BY s.created""", a)
@@ -251,9 +256,12 @@ async def api_queue(r):
 @R.get("/api/checked")
 async def api_checked(r):
     """Tekshirilgan ishlar: rasm bilan tekshirilgan vazifa/testlar + o’qituvchi belgilagan/ball qo’ygan vazifa va testlar."""
-    u = need(r, "review")
-    w, a = staff_scope(u, int(r.query.get("grp") or 0))
-    subs = db.q(f"""SELECT 'sub' AS src,s.id,s.task,s.student,s.file,s.status,s.comment,s.score,COALESCE(s.checked,s.created) AS ts,
+    # ko’rish: ega va umumiy ruxsatli adminlar hammasini, kurator o’ziga biriktirilgan o’quvchilarnikini ko’radi
+    u = staff(r, "review", "mark", "grade")
+    w, a = scope(u)
+    g = gi(r)
+    if g: w, a = w + " AND u.grp=?", a + (g,)
+    subs = db.q(f"""SELECT 'sub' AS src,s.id,s.task,s.student,s.file,s.status,s.comment,s.score,COALESCE(s.checked,s.created) AS ts,s.curator AS cur,
         t.title,t.kind,COALESCE(t.general,0) AS general,t.max_score,t.pass_score,u.name,gr.code,0 AS quiz
         FROM subs s JOIN tasks t ON t.id=s.task JOIN users u ON u.id=s.student LEFT JOIN groups gr ON gr.id=u.grp
         WHERE s.status!='pending' AND {w} ORDER BY ts DESC LIMIT 150""", a)
@@ -268,8 +276,11 @@ async def api_checked(r):
     # ball kutayotgan yozma testlar hali tekshirilmagan: ular «Tekshirish»da turadi
     marks = [x for x in marks if not (x["pending"] and x["score"] is None)]
     items = sorted(subs + marks, key=lambda x: (x["ts"] or "", x["task"]), reverse=True)[:150]
+    rv = db.has(u, "review")
     for x in items:
         x["quiz"] = bool(x["quiz"]); x.pop("pending", None)
+        cur = x.pop("cur", None)  # qayta tekshirish: ega yoki shu ishning kuratori
+        x["can"] = x["src"] == "sub" and rv and (u["role"] == "owner" or cur == u["id"])
     return ok({"items": items})
 
 @R.post("/api/review")
@@ -290,7 +301,7 @@ async def api_review(r):
 async def api_students(r):
     u = staff(r, "review", "analytics", "mark", "attendance", "assign", "students_manage", "grade")
     w, a = scope(u)
-    g = int(r.query.get("grp") or 0)
+    g = gi(r)
     rows = db.q(f"SELECT u.id,u.name,u.grp,u.curator FROM users u WHERE u.role='student' AND u.grp=? AND {w} ORDER BY u.name", (g,) + a)
     for x in rows: x["stats"] = db.stats(x["id"])
     return ok({"students": rows})
@@ -309,7 +320,7 @@ async def api_student_detail(r):
 async def api_tasklist(r):
     staff(r, "tasks_add", "tests_manage", "mark", "grade", "review")
     kind = "test" if r.query.get("kind") == "test" else "hw"
-    gen, grp = int(kind == "test" and r.query.get("gen") == "1"), int(r.query.get("grp") or 0)
+    gen, grp = int(kind == "test" and r.query.get("gen") == "1"), gi(r)
     cond, args = "t.kind=? AND COALESCE(t.general,0)=?", [kind, gen]
     if grp or not gen:  # umumiy testlarni guruh tanlamasdan ham ko’rish mumkin
         cond += " AND t.grp=?"; args.append(grp)
@@ -477,7 +488,7 @@ async def api_quizans(r):
 async def api_lessons(r):
     staff(r, "attendance")
     rows = db.q("""SELECT l.*, (SELECT COUNT(*) FROM attend a WHERE a.lesson=l.id AND a.present=1) yes,
-      (SELECT COUNT(*) FROM attend a WHERE a.lesson=l.id AND a.present=0) no FROM lessons l WHERE l.grp=? ORDER BY l.day DESC, l.id DESC LIMIT 40""", (int(r.query.get("grp") or 0),))
+      (SELECT COUNT(*) FROM attend a WHERE a.lesson=l.id AND a.present=0) no FROM lessons l WHERE l.grp=? ORDER BY l.day DESC, l.id DESC LIMIT 40""", (gi(r),))
     return ok({"lessons": rows})
 
 @R.post("/api/lesson")
