@@ -1,6 +1,7 @@
 """Mini app uchun API (aiohttp). Telegram initData imzosi tekshiriladi."""
 import os, hmac, hashlib, json, time, uuid, asyncio, logging
 from urllib.parse import parse_qsl
+import aiohttp
 from aiohttp import web
 from aiogram.types import FSInputFile, InlineKeyboardMarkup, InlineKeyboardButton, WebAppInfo
 import db, cert
@@ -505,6 +506,51 @@ async def public_audio(r):
     n = os.path.basename(r.match_info["name"])  # nomi tasodifiy, taxmin qilib bo’lmaydi
     if os.path.splitext(n)[1].lower() not in AUDIO or not os.path.exists(f"{db.DATA}/uploads/{n}"): raise web.HTTPNotFound()
     return web.FileResponse(f"{db.DATA}/uploads/{n}")
+
+# ---------- Eshitish mashqi: matnni server o’qib beradi (Telegram ichida telefon ovozi ishlamaydi) ----------
+TTS_HOSTS = ("https://translate.google.com/translate_tts?client=tw-ob",
+             "https://translate.googleapis.com/translate_tts?client=gtx")
+
+def tts_parts(text, n=180):
+    parts, cur = [], ""
+    for w in text.split():
+        for i in range(0, len(w), n):
+            x = w[i:i + n]
+            if cur and len(cur) + len(x) + 1 > n:
+                parts.append(cur); cur = x
+            else:
+                cur = (cur + " " + x).strip()
+    return parts + [cur] if cur else parts
+
+async def tts_fetch(s, text, lang):
+    for host in TTS_HOSTS:
+        try:
+            async with s.get(host, params={"ie": "UTF-8", "tl": lang, "q": text}) as res:
+                b = await res.read()
+                if res.status == 200 and len(b) > 500 and res.content_type.startswith("audio"):
+                    return b
+                logging.warning("TTS %s: %s", res.status, host)
+        except (aiohttp.ClientError, asyncio.TimeoutError) as e:
+            logging.warning("TTS xato: %r", e)
+    raise web.HTTPBadGateway(text="Ovoz tayyorlanmadi")
+
+@R.get("/tts/{key}")
+async def public_tts(r):
+    k = r.match_info["key"]
+    base = f"{db.DATA}/tts/{k}"
+    if len(k) != 40 or set(k) - set("0123456789abcdef") or not os.path.exists(base + ".txt"):
+        raise web.HTTPNotFound()
+    if not os.path.exists(base + ".mp3"):
+        with open(base + ".txt", encoding="utf-8") as f:
+            text = f.read().split("|")[0].strip()  # bir nechta to’g’ri yozilishdan birinchisi
+        lang = "ko" if any("가" <= c <= "힣" for c in text) else "en"
+        async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=10), headers={"User-Agent": "Mozilla/5.0"}) as s:
+            data = b"".join([await tts_fetch(s, p, lang) for p in tts_parts(text)])
+        tmp = f"{base}.{uuid.uuid4().hex}.tmp"
+        with open(tmp, "wb") as f:
+            f.write(data)
+        os.replace(tmp, base + ".mp3")
+    return web.FileResponse(base + ".mp3")
 
 @R.post("/api/quiz/submit")
 async def api_quiz_submit(r):

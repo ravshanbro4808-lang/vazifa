@@ -333,6 +333,16 @@ def gap_parts(tx):
         pos = m.end()
     return parts + [tx[pos:]]
 
+def say_id(text):
+    """Eshitish matnini serverda saqlaydi, o’quvchiga faqat kodi boradi (javob ko’rinmaydi)."""
+    k = hashlib.sha1(text.encode()).hexdigest()
+    os.makedirs(f"{DATA}/tts", exist_ok=True)
+    p = f"{DATA}/tts/{k}.txt"
+    if not os.path.exists(p):
+        with open(p, "w", encoding="utf-8") as f:
+            f.write(text)
+    return k
+
 def pub_quiz(raw):
     """O’quvchiga ko’rinadigan variant: to’g’ri javoblarsiz, aralashtirilgan."""
     if not raw:
@@ -343,7 +353,7 @@ def pub_quiz(raw):
         if q["fmt"] == "mcq":
             p["opts"] = q["opts"]
             if q.get("say"):
-                p.update(say=q["say"], audio=q.get("audio", ""))
+                p.update(say=say_id(q["say"]), audio=q.get("audio", ""))
         elif q["fmt"] == "gapopt":
             p["parts"] = gap_parts(q["text"])
             p["opts"] = random.sample(q["opts"], len(q["opts"]))
@@ -369,7 +379,7 @@ def pub_quiz(raw):
         elif q["fmt"] == "multi":
             p["opts"] = q["opts"]
         elif q.get("say"):
-            p.update(fmt="listen", say=q["say"], audio=q.get("audio", ""))
+            p.update(fmt="listen", say=say_id(q["say"]), audio=q.get("audio", ""))
         elif q.get("letters"):
             w = list(q["text"])
             random.shuffle(w)

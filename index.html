@@ -267,7 +267,7 @@ function qerr(d){const mx=+d.max;let s=0;for(let i=0;i<d.qs.length;i++){const q=
  else{if(!nBl(q.text))return n+"gapga bo’sh joy qo’ying";if(blankMiss(q))return n+"bo’sh joyning to’g’ri javobini yozing"}}
  return s!=mx?`Ballar yig’indisi ${s}, ${mx} bo’lishi kerak`:""}
 const BL=/_{3,}/g,nBl=t=>(t.match(BL)||[]).length+(t.match(GAPRX)||[]).length;
-function audioEd(q,i){return `<label>Ovoz</label><div class="row"><span class="mute grow">${q.audio?"🎙 O’z ovozingiz yuklangan":"Telefon yozilgan matnni o’zi o’qib beradi. Xohlasangiz o’z ovozingizni yuklang."}</span>${q.audio?`<button class="sm" data-qau="${i}">O’chirish</button>`:`<label class="sm b" style="margin:0;cursor:pointer">🎙 Yuklash<input type="file" accept="audio/*" data-qup="${i}" hidden></label>`}</div>`}
+function audioEd(q,i){return `<label>Ovoz</label><div class="row"><span class="mute grow">${q.audio?"🎙 O’z ovozingiz yuklangan":"Yozilgan matn o’quvchiga avtomatik o’qib beriladi. Xohlasangiz o’z ovozingizni yuklang."}</span>${q.audio?`<button class="sm" data-qau="${i}">O’chirish</button>`:`<label class="sm b" style="margin:0;cursor:pointer">🎙 Yuklash<input type="file" accept="audio/*" data-qup="${i}" hidden></label>`}</div>`}
 const bankW=q=>q.bankw.split(",").map(x=>x.trim()).filter(Boolean);
 function bankSel(q,i,W){const n=(q.text.match(BL)||[]).length;while(q.blanks.length<n)q.blanks.push("");if(!n)return'<p class="mute">Gaplarni yozib, har biriga bo’sh joy qo’ying.</p>';if(!W.length)return'<p class="mute">Avval so’zlar bankini to’ldiring.</p>';
  return `<label>3. Har bo’sh joy uchun bankdan to’g’ri so’zni tanlang</label>`+[...Array(n)].map((_,j)=>`<div class="row" style="margin-top:6px"><span class="mute" style="flex:none">${j+1}-joy</span><select data-b="qs.${i}.blanks.${j}" class="grow" style="margin:0"><option value="">tanlang</option>${W.map(w=>`<option ${q.blanks[j]==w?"selected":""}>${esc(w)}</option>`).join("")}</select></div>`).join("")}
@@ -489,8 +489,7 @@ document.addEventListener("change",e=>{const t=e.target,d=t.dataset;
   return api(att?"/api/attend":"/api/mark",{json:att?{lesson:S.lid,students:ids,present:v}:{task:S.tid,students:ids,done:v}}).then(()=>{buzz("success");load()}).catch(x=>{fail(x);load()})}});
 boot();
 addEventListener("click",e=>{const b=e.target.closest("[data-mu],[data-say]");if(!b)return;
- if(b.dataset.au){try{speechSynthesis.cancel()}catch(x){}new Audio("/a/"+b.dataset.au).play().catch(()=>toast("Ovozni ochib bo’lmadi"));return}
- if(b.dataset.say){const u=new SpeechSynthesisUtterance(b.dataset.say);u.lang=/[가-힣]/.test(u.text)?"ko-KR":"en-US";u.rate=.85;speechSynthesis.cancel();speechSynthesis.speak(u);return}
+ if(b.dataset.say){const p=new Audio(b.dataset.au?"/a/"+b.dataset.au:"/tts/"+b.dataset.say);if(window.PL)PL.pause();window.PL=p;p.play().catch(()=>toast("Ovozni ochib bo’lmadi, yana bir bosing"));return}
  const[i,j]=b.dataset.mu.split(":").map(Number),a=S.ans[i],k=a.indexOf(j);k<0?a.push(j):a.splice(k,1);view()});
 let DG=null;
 addEventListener("pointerdown",e=>{const b=e.target.closest(".drag");if(b){DG={b,x:e.clientX,y:e.clientY};b.setPointerCapture(e.pointerId)}});
