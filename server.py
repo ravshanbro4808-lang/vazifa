@@ -245,7 +245,7 @@ async def api_checked(r):
     g = r.query.get("grp")
     w, a = ("1=1", ()) if u["role"] == "owner" else ("s.curator=?", (u["id"],))
     if g: w, a = w + " AND u.grp=?", a + (int(g),)
-    rows = db.q(f"""SELECT s.id,s.status,s.comment,s.score,s.created,t.title,t.kind,t.max_score,u.name FROM subs s
+    rows = db.q(f"""SELECT s.id,s.file,s.status,s.comment,s.score,s.created,t.title,t.kind,t.max_score,u.name FROM subs s
         JOIN tasks t ON t.id=s.task JOIN users u ON u.id=s.student WHERE s.status!='pending' AND {w} ORDER BY s.created DESC LIMIT 60""", a)
     return ok({"items": rows})
 
@@ -257,7 +257,8 @@ async def api_review(r):
     except PermissionError as e: return err(str(e), 403)
     except (ValueError, KeyError, TypeError) as e: return err(str(e))
     st = db.one("SELECT tg_id FROM users WHERE id=?", (s["student"],))
-    txt = f"✅ Qabul qilindi: {s['title']}" if d["ok"] else f"❌ Xato: {s['title']}\n💬 {d.get('comment','').strip()}"
+    again = "♻️ Qayta tekshirildi. " if s["status"] != "pending" else ""
+    txt = again + (f"✅ Qabul qilindi: {s['title']}" if d["ok"] else f"❌ Xato: {s['title']}\n💬 {d.get('comment','').strip()}")
     await notify(r.app["bot"], st and st["tg_id"], txt)
     return ok()
 
@@ -347,8 +348,8 @@ async def api_task(r):
     title, grp = str(f.get("title", "")).strip(), int(f.get("grp") or 0)
     gen = kind == "test" and str(f.get("general", "")) == "1"
     if not title: return err("Sarlavhani kiriting")
-    targets = [x["id"] for x in db.q("SELECT id FROM groups")] if gen else [grp] if db.one("SELECT 1 FROM groups WHERE id=?", (grp,)) else []
-    if not targets: return err("Avval guruh oching" if gen else "Guruhni tanlang")
+    targets = pick_groups(str(f.get("groups") or "").split(",")) if gen else [grp] if db.one("SELECT 1 FROM groups WHERE id=?", (grp,)) else []
+    if not targets: return err("Kamida bitta guruhni belgilang" if gen else "Guruhni tanlang")
     mx = ps = None
     if kind == "test":
         try: mx, ps = int(f["max_score"]), int(f["pass_score"])
@@ -361,13 +362,25 @@ async def api_task(r):
     if kind == "test" and f.get("mode") == "file" and not hf: return err("Faylni tanlang")
     if g("starts") and g("ends") and g("ends") <= g("starts"): return err("Tugash vaqti boshlanishdan keyin bo’lsin")
     fn = save_upload(fl) if hf else None
-    head = "🌐 Yangi umumiy test: " if gen else "📝 Yangi haftalik test: " if kind == "test" else "📚 Yangi vazifa: "
+    head = "🗓 Yangi oy oxiri testi: " if gen else "📝 Yangi haftalik test: " if kind == "test" else "📚 Yangi vazifa: "
     for grp in targets:
         db.run("""INSERT INTO tasks(grp,kind,title,body,due,max_score,pass_score,created_by,link,page,items,file,note,starts,ends,general)
           VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""", (grp, kind, title, g("body"), g("due"), mx, ps, u["id"], url(g("link")), g("page"), g("items"), fn, g("note"), g("starts"), g("ends"), int(gen)))
         for st in db.q("SELECT tg_id FROM users WHERE role='student' AND grp=? AND tg_id IS NOT NULL", (grp,)):
             await notify(r.app["bot"], st["tg_id"], head + title)
     return ok()
+
+def pick_groups(ids):
+    """Oy oxiri testi uchun tanlangan guruhlar (faqat mavjudlari)."""
+    out = []
+    for x in ids if isinstance(ids, list) else []:
+        try:
+            x = int(x)
+        except (TypeError, ValueError):
+            continue
+        if x not in out and db.one("SELECT 1 FROM groups WHERE id=?", (x,)):
+            out.append(x)
+    return out
 
 # ---------- Bot ichidagi testlar ----------
 @R.post("/api/quiz")
@@ -376,8 +389,8 @@ async def api_quiz(r):
     try:
         title, grp, gen = str(d.get("title", "")).strip(), int(d.get("grp") or 0), bool(d.get("general"))
         if not title: return err("Test nomini kiriting")
-        targets = [x["id"] for x in db.q("SELECT id FROM groups")] if gen else [grp] if db.one("SELECT 1 FROM groups WHERE id=?", (grp,)) else []
-        if not targets: return err("Avval guruh oching" if gen else "Guruhni tanlang")
+        targets = pick_groups(d.get("groups") or []) if gen else [grp] if db.one("SELECT 1 FROM groups WHERE id=?", (grp,)) else []
+        if not targets: return err("Kamida bitta guruhni belgilang" if gen else "Guruhni tanlang")
         mx, ps = int(d["max_score"]), int(d["pass_score"])
         if mx < 1 or not 0 <= ps <= mx: return err("O’tish bali 0 dan eng yuqori ballgacha bo’lsin")
         qs = db.clean_quiz(d.get("qs"), mx)
@@ -389,8 +402,25 @@ async def api_quiz(r):
         db.run("INSERT INTO tasks(grp,kind,title,due,max_score,pass_score,created_by,note,quiz,starts,ends,general) VALUES(?,'test',?,?,?,?,?,?,?,?,?,?)",
                (grp, title, str(d.get("due") or "").strip(), mx, ps, u["id"], str(d.get("note") or "").strip(), json.dumps(qs, ensure_ascii=False), st_, en, int(gen)))
         for st in db.q("SELECT tg_id FROM users WHERE role='student' AND grp=? AND tg_id IS NOT NULL", (grp,)):
-            await notify(r.app["bot"], st["tg_id"], ("🌐 Yangi umumiy test: " if gen else "📝 Yangi haftalik test: ") + title)
+            await notify(r.app["bot"], st["tg_id"], ("🗓 Yangi oy oxiri testi: " if gen else "📝 Yangi haftalik test: ") + title)
     return ok()
+
+AUDIO = (".mp3", ".m4a", ".ogg", ".oga", ".wav", ".webm", ".aac", ".opus", ".mp4")
+
+@R.post("/api/audio")
+async def api_audio(r):
+    need(r, "tests_manage")
+    fl = (await r.post()).get("file")
+    if fl is None or not hasattr(fl, "file"): return err("Audio faylni tanlang")
+    ext = os.path.splitext(getattr(fl, "filename", "") or "")[1].lower()
+    if ext not in AUDIO: return err("Faqat audio fayl (mp3, m4a, ogg, wav)")
+    return ok({"name": save_upload(fl)})
+
+@R.get("/a/{name}")
+async def public_audio(r):
+    n = os.path.basename(r.match_info["name"])  # nomi tasodifiy, taxmin qilib bo’lmaydi
+    if os.path.splitext(n)[1].lower() not in AUDIO or not os.path.exists(f"{db.DATA}/uploads/{n}"): raise web.HTTPNotFound()
+    return web.FileResponse(f"{db.DATA}/uploads/{n}")
 
 @R.post("/api/quiz/submit")
 async def api_quiz_submit(r):
