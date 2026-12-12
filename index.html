@@ -94,6 +94,36 @@ a.lnk{color:var(--g1);font-weight:800;word-break:break-all}
 .mode .btn{text-align:left}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ---- 3D va interaktiv ko’rinish ---- */
+body{perspective:1100px}
+.card{--rx:0deg;--ry:0deg;transform:perspective(900px) rotateX(var(--rx)) rotateY(var(--ry));transform-style:preserve-3d;transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s;
+ box-shadow:0 1px 0 rgba(255,255,255,.07) inset,0 2px 0 rgba(0,0,0,.18),0 14px 28px -14px rgba(10,14,80,.55),0 34px 50px -34px rgba(10,14,80,.5);animation:rise .6s cubic-bezier(.2,.8,.2,1) both}
+.card.tl{transition:transform .08s linear,box-shadow .2s}
+.card::before{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:radial-gradient(260px circle at var(--mx,50%) var(--my,0%),rgba(255,255,255,.13),transparent 60%);opacity:var(--gl,0);transition:opacity .3s}
+@keyframes rise{from{opacity:0;transform:perspective(900px) translateY(22px) rotateX(-12deg)}to{opacity:1}}
+.card:nth-child(2){animation-delay:.05s}.card:nth-child(3){animation-delay:.1s}.card:nth-child(4){animation-delay:.15s}.card:nth-child(n+5){animation-delay:.2s}
+.btn{position:relative;overflow:hidden;box-shadow:0 5px 0 #B07A12,0 14px 22px -8px rgba(176,122,18,.6),0 1px 0 rgba(255,255,255,.5) inset;transform:translateY(0)}
+.btn:active{transform:translateY(4px) scale(.99);box-shadow:0 1px 0 #B07A12,0 4px 8px -4px rgba(176,122,18,.6)}
+#lo{box-shadow:0 5px 0 #A12A3B,0 14px 22px -8px rgba(224,71,90,.6);color:#fff}
+#lo:active{box-shadow:0 1px 0 #A12A3B}
+.sm{box-shadow:0 3px 0 rgba(0,0,0,.18);transition:transform .12s,box-shadow .12s}.sm:active{transform:translateY(3px);box-shadow:none}
+.pill{box-shadow:0 2px 0 rgba(0,0,0,.14)}
+input,textarea,select{transition:transform .2s,box-shadow .2s,border-color .2s;box-shadow:0 2px 0 rgba(0,0,0,.12) inset}
+input:focus,textarea:focus,select:focus{transform:translateY(-2px);box-shadow:0 10px 20px -10px rgba(40,50,220,.55)}
+nav{transform:translateZ(0);box-shadow:0 18px 40px -12px rgba(5,8,50,.7),0 1px 0 rgba(255,255,255,.08) inset}
+nav button{transition:transform .25s cubic-bezier(.2,.8,.2,1),background .25s,box-shadow .25s}
+nav button:active{transform:scale(.9)}
+nav button[aria-pressed="true"]{transform:translateY(-5px) scale(1.06);box-shadow:0 14px 22px -8px #0F1676,0 2px 0 rgba(255,255,255,.25) inset}
+.ring{box-shadow:0 10px 18px -8px rgba(20,30,160,.6);transition:transform .3s}.ring:active{transform:scale(1.12) rotate(8deg)}
+.hero{transform-style:preserve-3d}
+.hero::before{content:"";position:absolute;width:150px;height:150px;left:-50px;top:30%;border-radius:38%;background:linear-gradient(135deg,rgba(255,255,255,.22),rgba(255,255,255,0));transform:translate(var(--px,0),var(--py,0)) rotate(24deg);transition:transform .2s;animation:fl 7s ease-in-out infinite}
+.hero::after{transform:translate(calc(var(--px,0px)*-1.6),calc(var(--py,0px)*-1.6));transition:transform .2s;animation:fl 9s ease-in-out infinite reverse}
+.hero .kr{box-shadow:0 12px 20px -8px rgba(0,0,0,.45);transform:translateZ(30px) rotateY(var(--px,0deg));animation:fl 5s ease-in-out infinite}
+@keyframes fl{50%{translate:0 -10px}}
+.rp{position:absolute;border-radius:50%;background:rgba(255,255,255,.45);transform:scale(0);animation:rp .6s ease-out forwards;pointer-events:none}
+@keyframes rp{to{transform:scale(1);opacity:0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -497,6 +527,20 @@ document.addEventListener("change",e=>{const t=e.target,d=t.dataset;
   return api(att?"/api/attend":"/api/mark",{json:att?{lesson:S.lid,students:ids,present:v}:{task:S.tid,students:ids,done:v}}).then(()=>{buzz("success");load()}).catch(x=>{fail(x);load()})}});
 document.addEventListener("change",e=>{if(e.target.id=="cp"){const b=$("svno");if(b)b.classList.remove("off")}});
 new MutationObserver(()=>document.querySelectorAll('input[type=password]:not([data-eye])').forEach(i=>{i.dataset.eye=1;const b=document.createElement("button");b.type="button";b.className="sm";b.textContent="👁 Ko’rsatish";b.onclick=()=>{const h=i.type=="password";i.type=h?"text":"password";b.textContent=h?"🙈 Yashirish":"👁 Ko’rsatish"};i.after(b)})).observe($("app"),{childList:true,subtree:true});
+
+(()=>{const hp=t=>{try{Telegram.WebApp.HapticFeedback.impactOccurred(t||"light")}catch(e){}},rm=matchMedia("(prefers-reduced-motion:reduce)").matches;
+ document.addEventListener("pointerdown",e=>{const b=e.target.closest(".btn,.sm,nav button");if(!b)return;hp(b.matches("nav button")?"soft":"medium");if(rm||!b.matches(".btn,.sm"))return;
+  const r=b.getBoundingClientRect(),d=Math.max(r.width,r.height)*2,p=document.createElement("span");p.className="rp";p.style.cssText=`width:${d}px;height:${d}px;left:${e.clientX-r.left-d/2}px;top:${e.clientY-r.top-d/2}px`;b.appendChild(p);setTimeout(()=>p.remove(),600)});
+ let raf=0;const mv=e=>{if(rm||(e.pointerType=="mouse"&&!e.buttons&&0))return;const c=e.target.closest&&e.target.closest(".card"),h=e.target.closest&&e.target.closest(".hero");
+  cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{
+   document.querySelectorAll(".card.tl").forEach(x=>{if(x!==c)rs(x)});
+   if(c&&!c.querySelector("input,textarea,select")&&!e.target.closest("input,textarea,select,button")){const r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+    c.classList.add("tl");c.style.setProperty("--ry",((x-.5)*8).toFixed(2)+"deg");c.style.setProperty("--rx",((.5-y)*6).toFixed(2)+"deg");c.style.setProperty("--mx",x*100+"%");c.style.setProperty("--my",y*100+"%");c.style.setProperty("--gl",1)}
+   if(h){const r=h.getBoundingClientRect();h.style.setProperty("--px",((e.clientX-r.left)/r.width-.5)*22+"px");h.style.setProperty("--py",((e.clientY-r.top)/r.height-.5)*22+"px")}})},
+ rs=x=>{x.classList.remove("tl");["--rx","--ry"].forEach(k=>x.style.setProperty(k,"0deg"));x.style.setProperty("--gl",0)},
+ end=()=>document.querySelectorAll(".card.tl").forEach(rs);
+ document.addEventListener("pointermove",mv,{passive:true});document.addEventListener("pointerdown",mv,{passive:true});["pointerup","pointercancel","pointerleave"].forEach(n=>document.addEventListener(n,end,{passive:true}));
+})();
 boot();
 addEventListener("click",e=>{const b=e.target.closest("[data-mu],[data-say]");if(!b)return;
  if(b.dataset.say){const p=new Audio(b.dataset.au?"/a/"+b.dataset.au:"/tts/"+b.dataset.say);if(window.PL&&!PL.paused){PL.pause();if(PL.k==b.dataset.say)return}p.k=b.dataset.say;window.PL=p;p.play().catch(()=>toast("Ovozni ochib bo’lmadi, yana bir bosing"));return}
