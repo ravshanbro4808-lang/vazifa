@@ -832,6 +832,43 @@ async def ticker(app):
     yield
     task.cancel()
 
+# ---------- Muddati o’tgan testlar ----------
+def now_tk():
+    return time.strftime("%Y-%m-%dT%H:%M", time.gmtime(time.time() + 5 * 3600))
+
+def old_test(tid):
+    t = db.one("SELECT * FROM tasks WHERE id=? AND kind='test' AND COALESCE(ends,'')!='' AND ends<=?", (tid, now_tk()))
+    if not t: raise web.HTTPNotFound(text="Test topilmadi")
+    return t
+
+@R.get("/api/expired")
+async def api_expired(r):
+    staff(r, "tests_manage")
+    return ok({"tests": db.q("SELECT t.id,t.title,t.ends,COALESCE(t.general,0) AS general,g.code FROM tasks t JOIN groups g ON g.id=t.grp WHERE t.kind='test' AND COALESCE(t.ends,'')!='' AND t.ends<=? ORDER BY t.ends DESC", (now_tk(),))})
+
+@R.get("/api/expired/{tid}")
+async def api_expired_one(r):
+    u = staff(r, "tests_manage")
+    t = old_test(int(r.match_info["tid"]))
+    w, a = scope(u)
+    rows = db.q(f"""SELECT u.id,u.name,COALESCE(m.score,s.score) AS score,s.file,(an.task IS NOT NULL) AS quiz FROM users u
+      LEFT JOIN marks m ON m.task=? AND m.student=u.id LEFT JOIN subs s ON s.task=? AND s.student=u.id
+      LEFT JOIN answers an ON an.task=? AND an.student=u.id WHERE u.role='student' AND u.grp=? AND {w} ORDER BY u.name""", (t["id"], t["id"], t["id"], t["grp"]) + a)
+    return ok({"id": t["id"], "title": t["title"], "max": t["max_score"], "pass": t["pass_score"], "rows": rows})
+
+@R.post("/api/expired/again")
+async def api_again(r):
+    u, d = staff(r, "tests_manage"), await r.json()
+    t = old_test(int(d.get("id") or 0))
+    st, en = str(d.get("starts") or ""), str(d.get("ends") or "")
+    if not en or en <= now_tk() or (st and en <= st): return err("Tugash vaqti hozirdan va boshlanishdan keyin bo’lsin")
+    if d.get("reset"):  # hamma boshidan ishlaydi: eski natijalar o’chadi
+        if u["role"] != "owner": return err("Natijalarni faqat ega o’chira oladi", 403)
+        for tb in ("subs", "marks", "answers", "certs"): db.run(f"DELETE FROM {tb} WHERE task=?", (t["id"],))
+    db.run("UPDATE tasks SET starts=?, ends=?, announced=0 WHERE id=?", (st, en, t["id"]))
+    await announce(r.app["bot"])
+    return ok()
+
 def make_app(bot):
     import pay  # to'lov yo'llari
     app_ticker = ticker

@@ -34,10 +34,10 @@ async def done(r):
     u = staff(r)
     w, a = scope(u)
     # tasdiqlangan cheklar va qo'lda «to'ladi» belgilanganlar
-    rows = db.q(f"""SELECT q.id,q.ym,q.payer,u.name AS sname,q.card,q.by,q.created FROM payreq q
+    rows = db.q(f"""SELECT q.id,q.ym,q.payer,u.name AS sname,q.card,q.by,q.created,q.student FROM payreq q
         JOIN users u ON u.id=q.student JOIN payments p ON p.student=q.student AND p.ym=q.ym AND p.paid=1
         WHERE q.status='ok' AND {w}
-        UNION ALL SELECT 0,p.ym,'',u.name,'',p.by,'' FROM payments p JOIN users u ON u.id=p.student
+        UNION ALL SELECT 0,p.ym,'',u.name,'',p.by,'',p.student FROM payments p JOIN users u ON u.id=p.student
         WHERE p.paid=1 AND {w} AND NOT EXISTS(SELECT 1 FROM payreq q WHERE q.student=p.student AND q.ym=p.ym AND q.status='ok')
         ORDER BY 7 DESC, 2 DESC""", a + a)
     pend = db.q("SELECT * FROM payreq WHERE status='pending' ORDER BY id") if u["role"] == "owner" else []
@@ -74,7 +74,7 @@ async def request_(r):
     with open(f"{db.DATA}/uploads/{fn}", "wb") as fh: fh.write(raw)
     db.run("INSERT INTO payreq(student,ym,payer,sname,file,card) VALUES(?,?,?,?,?,?)", (u["id"], ym, payer, name, fn, f"•••• {c['number'][-4:]} · {c['holder']}"))
     for tg in OWNERS:
-        await notify(r.app["bot"], tg, f"💳 To’lov so’rovi ({ym})\nKarta: •••• {c['number'][-4:]}\nO’quvchi: {name}\nTo’lovchi: {payer}\nIlovada «To’langanlar» bo’limida tekshiring.")
+        await notify(r.app["bot"], tg, f"💳 To’lov so’rovi ({ym})\nKarta: •••• {c['number'][-4:]}\nO’quvchi: {u['name']}\nTo’lovchi: {payer}\nIlovada «To’langanlar» bo’limida tekshiring.")
     await notify(r.app["bot"], u["tg_id"], "📨 To’lov yuborildi. Tasdiqlanishi kutilmoqda.")
     return ok()
 
@@ -86,7 +86,8 @@ async def decide(r):
     paid = lambda s, m: db.one("SELECT 1 FROM payments WHERE student=? AND ym=? AND paid=1", (s, m))
     sid, ym, yes = q["student"], q["ym"], bool(d.get("ok"))
     if yes:
-        sid, ym = int(d.get("student") or 0), str(d.get("ym", ""))
+        if int(d.get("student") or 0) != sid or str(d.get("ym", "")) != ym:
+            return err("Chek tanlangan o’quvchi va oyga mos emas")
         if not db.one("SELECT 1 FROM users WHERE id=? AND role='student'", (sid,)) or not YM.fullmatch(ym):
             return err("Avval kim uchun va qaysi oy uchunligini belgilang")
         if paid(sid, ym): return err("Bu o’quvchining shu oyi allaqachon to’langan")
