@@ -164,6 +164,44 @@ nav div svg{width:19px;height:19px}nav .arr{height:52px;align-self:flex-start;ma
 #topbar i{font-style:normal;font-weight:800;font-size:20px;width:40px;height:40px;border-radius:13px;background:rgba(255,255,255,.2);display:grid;place-items:center}
 #topbar b{display:block}#topbar span{font-size:12.5px;opacity:.85}
 #topbar{display:block;padding:0;background:none;box-shadow:none}#topbar .hero{margin:0;box-shadow:0 8px 0 #2A0827,0 18px 28px -12px #000}
+
+/* ---- Dancheong: koreys klassik bo'yoqlari (bir nechta rang) ---- */
+:root{--lazur:#264A8F;--qizil:#AE3B2C;--yashil:#2C725C;--oltin:#D59B28;--gilos:#773A69;--feruza:#1D7686;
+ --bg:#F4F1E8;--c:#FFFDF8;--c2:#F1EDE1;--fg:#1C2030;--mu:#656879;--bd:#DCD5C2;--soft:#EAE4D3;--nav:#FFFDF8;--edge:#C9BFA6;--g1:var(--lazur);--a1:var(--lazur);--a2:var(--feruza);
+ --saek:linear-gradient(90deg,#AE3B2C 0 16.6%,#D59B28 0 33.3%,#2C725C 0 50%,#F4F1E8 0 66.6%,#1D7686 0 83.3%,#773A69 0)}
+:root[data-theme="dark"]{--lazur:#4C74C4;--qizil:#CC5441;--yashil:#3B9478;--gilos:#A85C96;--feruza:#2C98AA;--bg:#10131F;--c:#1A1E2E;--c2:#222739;--fg:#EEEAE0;--mu:#A3A5B5;--bd:#333950;--soft:#2A3045;--nav:#1A1E2E;--edge:#05070D}
+.card{--k:var(--lazur);--edge:#C9BFA6;border-top:6px solid var(--k);--g1:var(--k)}
+:root[data-theme="dark"] .card{--edge:#05070D}
+.card:nth-child(5n+2){--k:var(--qizil)}.card:nth-child(5n+3){--k:var(--yashil)}.card:nth-child(5n+4){--k:var(--gilos)}.card:nth-child(5n){--k:var(--oltin)}
+.card:nth-child(5n) .btn,.card:nth-child(5n) .sel{color:#241800}
+h1{border-left:8px solid var(--qizil);padding-left:10px;box-shadow:inset 4px 0 0 var(--oltin)}
+.hero,#topbar .hero{background:var(--lazur);padding-bottom:34px;box-shadow:0 7px 0 var(--qizil),0 16px 24px -14px #000}
+:root[data-theme="dark"] .hero{background:#1F3566}
+.hero::before{display:none}
+.hero::after{left:0;right:0;bottom:0;top:auto;width:auto;height:12px;border-radius:0;background:var(--saek);transform:none;animation:none;z-index:2}
+.hero .kr{background:var(--qizil);border:3px solid var(--oltin);animation:none}
+.av{background:var(--oltin);color:#241800}
+.mini div{border:0;background:var(--yashil)}.mini div:nth-child(2){background:var(--qizil)}.mini div:nth-child(3){background:var(--oltin);color:#241800}.mini div:nth-child(4){background:var(--gilos)}
+.btn{background:var(--qizil);color:#fff;box-shadow:0 6px 0 #6E2318}
+.btn.ghost{background:var(--yashil);color:#fff;box-shadow:0 6px 0 #17463A}
+.btn:active,.sm:active,.mo:active{box-shadow:0 1px 0 #0006}
+.tk,.task{border-left:7px solid var(--yashil)}.tk:nth-of-type(4n+2),.task:nth-of-type(4n+2){border-left-color:var(--qizil)}.tk:nth-of-type(4n+3),.task:nth-of-type(4n+3){border-left-color:var(--oltin)}.tk:nth-of-type(4n),.task:nth-of-type(4n){border-left-color:var(--gilos)}
+.ic{background:#DCE7F6}.ic.test{background:#F8E6BC}
+.chip:nth-child(3n+1){background:#DCEBE4;color:#1F5443}.chip:nth-child(3n+2){background:#F6E8C4;color:#6D4C08}.chip:nth-child(3n){background:#F3DDD8;color:#83291D}
+.sbig div{color:#fff;background:var(--lazur)}.sbig div:nth-child(2){background:var(--yashil)}.sbig div:nth-child(3){background:var(--gilos)}.sbig small{color:#fff}
+.stats>:nth-child(2) .ring:not(.r):not(.y){--c1:var(--yashil)}.stats>:nth-child(3) .ring:not(.r):not(.y){--c1:var(--gilos)}.stats>:nth-child(4) .ring:not(.r):not(.y){--c1:var(--feruza)}
+.bar i{background:var(--g1)}
+.opt:nth-of-type(4n+1) i{background:var(--lazur);color:#fff}.opt:nth-of-type(4n+2) i{background:var(--qizil);color:#fff}.opt:nth-of-type(4n+3) i{background:var(--yashil);color:#fff}.opt:nth-of-type(4n) i{background:var(--gilos);color:#fff}
+.opt.sel{border-width:3px}
+.mo:nth-child(4n+1){border-top:5px solid var(--lazur)}.mo:nth-child(4n+2){border-top:5px solid var(--qizil)}.mo:nth-child(4n+3){border-top:5px solid var(--yashil)}.mo:nth-child(4n){border-top:5px solid var(--oltin)}
+.mo[aria-pressed="true"]{background:var(--gilos);box-shadow:0 4px 0 #43203B}
+nav{border-top:5px solid var(--oltin)}
+nav div button{--k:var(--lazur);border-bottom:4px solid var(--k)}
+nav div button:nth-child(5n+2){--k:var(--qizil)}nav div button:nth-child(5n+3){--k:var(--yashil)}nav div button:nth-child(5n+4){--k:var(--gilos)}nav div button:nth-child(5n){--k:var(--feruza)}
+nav div button svg{color:var(--k)}
+nav div button[aria-pressed="true"]{background:var(--k);color:#fff;box-shadow:0 4px 0 #0006}nav div button[aria-pressed="true"] svg{color:#fff}
+.yn .yes{background:var(--yashil)!important;box-shadow:0 7px 0 #17463A!important;text-shadow:none}.yn .no{background:var(--qizil)!important;box-shadow:0 7px 0 #6E2318!important;text-shadow:none}
+.stamp div{background:var(--oltin)}
 </style>
 </head>
 <body>
