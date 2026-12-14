@@ -163,6 +163,7 @@ nav div svg{width:19px;height:19px}nav .arr{height:52px;align-self:flex-start;ma
 #topbar.on{transform:none;visibility:visible;transition:transform .5s cubic-bezier(.2,.8,.2,1)}
 #topbar i{font-style:normal;font-weight:800;font-size:20px;width:40px;height:40px;border-radius:13px;background:rgba(255,255,255,.2);display:grid;place-items:center}
 #topbar b{display:block}#topbar span{font-size:12.5px;opacity:.85}
+#topbar{display:block;padding:0;background:none;box-shadow:none}#topbar .hero{margin:0;box-shadow:0 8px 0 #2A0827,0 18px 28px -12px #000}
 </style>
 </head>
 <body>
@@ -213,7 +214,7 @@ function load(){const nav=$("nav");if(!S.me){nav.hidden=true;return view()}
   if(T=="xd")g("x","/api/staff")}
  Promise.all(J).then(()=>{if(seq!==SEQ)return;CACHE[key]=D;S.d=D;if(!old||JSON.stringify(old)!==JSON.stringify(D))view()}).catch(fail)}
 const CACHE={};let SEQ=0,LAST="";
-const hero=()=>{const m=S.me,st=m&&m.role=="student"&&S.d.g?S.d.g.stats:null,n=(m&&m.name||"").trim(),ini=n?n.split(/\s+/).map(w=>w[0]).slice(0,2).join("").toUpperCase():"H";
+const hero=()=>{const m=S.me,st=m&&m.role=="student"&&S.d.g?S.d.g.stats:null,n=(m&&m.name||"").trim(),ini=n?n.split(/\s+/).map(w=>Array.from(w)[0]).slice(0,2).join("").toUpperCase():"H";
  return `<header class="hero"><div class="hrow"><div class="grow"><h2>${esc(S.academy||"Haeron Academy").replace(" ","<br>")}</h2><div class="sub">Koreys va ingliz tili · vazifa va testlar</div></div><i class="kr">한</i></div>${m?`<div class="who"><div class="av">${esc(ini)}</div><div class="grow"><div class="hi">${esc(n)}</div><div class="rl">${ROLE[m.role]||""}${m.group?" · "+esc(m.group.code):""}</div></div></div>`:""}${st?`<div class="mini"><div><b>${st.hw}%</b><span>Vazifa</span></div><div><b>${st.test}%</b><span>Test</span></div><div><b>${st.month==null?"—":st.month+"%"}</b><span>Oy oxiri</span></div><div><b>${st.att}%</b><span>Davomat</span></div></div>`:""}</header>`};
 const ring=(v,l)=>v==null?`<div class="stat"><div class="ring"><b>—</b></div><small>${l}</small></div>`:`<div class="stat"><div class="ring ${v<50?"r":v<75?"y":""}" style="--v:${v}"><b>${v}%</b></div><small>${l}</small></div>`;
 const four=s=>`<div class="stats">${ring(s.hw,"Vazifa")}${ring(s.test,"Test topshirish")}${ring(s.score,"Test ball")}${ring(s.month,"Oy oxiri testi")}${ring(s.att,"Davomat")}</div>`;
@@ -492,8 +493,10 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
 
 new MutationObserver(()=>{const b=document.querySelector('.mo[aria-pressed="true"]');if(b)b.parentNode.scrollLeft=b.offsetLeft-b.parentNode.firstElementChild.offsetLeft}).observe(document.getElementById("app"),{childList:true});
 const TB=document.createElement("div");TB.id="topbar";document.body.appendChild(TB);let lastY=0;
-addEventListener("scroll",()=>{const y=scrollY;if(Math.abs(y-lastY)<8)return;const up=y<lastY;lastY=y;
- if(up&&y>180&&S.me){TB.innerHTML=`<i>한</i><div><b>${esc(S.academy||"Haeron Academy")}</b><span>${esc(S.me.name)}</span></div>`;TB.classList.add("on")}else TB.classList.remove("on")},{passive:true});
+addEventListener("scroll",()=>{const y=scrollY;
+ if(y<=4){TB.style.transition="none";TB.classList.remove("on");lastY=y;return}
+ if(Math.abs(y-lastY)<8)return;const up=y<lastY;lastY=y;TB.style.transition="";
+ if(!up)TB.classList.remove("on");else if(y>260&&S.me&&!TB.classList.contains("on")){TB.innerHTML=hero();TB.classList.add("on")}},{passive:true});
 function view(){const a=$("app"),m=S.me,T=S.tab;let h;
  if(!m&&S.setup){a.innerHTML=hero()+`<div class="card"><h2>Parol qo’ying</h2><label>Login</label><input id="lg" autocapitalize="none"><label>Parol</label><input id="pw" type="password"><p class="mute">Parol kamida 5 belgi, harf va raqam aralash.</p><button class="btn" id="setup">Saqlash</button></div>`;return}
  if(!m){a.innerHTML=hero()+`<div class="card"><h2>Tizimga kirish</h2><label>Login</label><input id="lg" autocapitalize="none" autocomplete="username"><label>Parol</label><input id="pw" type="password" autocomplete="current-password"><button class="btn" id="goin">Kirish</button><p class="mute">Login va parolni admin beradi. Parol esdan chiqsa, adminga ayting.</p></div>`;return}
