@@ -146,6 +146,8 @@ nav .arr{flex:0 0 26px;padding:0;font-size:20px;justify-content:center}
 .months{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:8px;padding-bottom:8px}
 .mo{flex:0 0 calc((100% - 16px)/3);scroll-snap-align:start}
 .card+*:not(.card){margin-top:24px!important}.fm{display:flex;flex-wrap:wrap;gap:12px 8px;position:relative;z-index:1}
+body{perspective:none!important}
+nav div{padding:4px 0 2px}nav div button,nav div button[aria-pressed="true"]{transform:none!important;animation:none!important}
 </style>
 </head>
 <body>
@@ -448,8 +450,8 @@ const pp=(p,j)=>api(p,{json:j}).then(load).catch(fail);
 document.addEventListener("change",e=>{const t=e.target,d=t.dataset;if("pcf" in d){PY.c=t.value;view()}if("pys" in d){PY.y=+t.value;load()}if(d.pmark)pp("/api/pay/mark",{student:+d.pmark,ym:ym(),paid:+d.v})});
 document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
  if(d.nv){const n=$("navin");n.scrollBy({left:d.nv*(n.clientWidth+6),behavior:"smooth"})}
- if(d.pm){PY.m=+d.pm;load()}if(d.padd)pp("/api/pay/card",{number:$("cn").value,holder:$("ch").value});if(d.pdel&&confirm("Karta o’chirilsinmi?"))pp("/api/pay/card",{del:+d.pdel});
- if(d.pno&&confirm("To’lov rad etilsinmi?"))pp("/api/pay/decide",{id:+d.pno,ok:false});
+ if(d.pm){PY.m=+d.pm;load()}if(d.padd)pp("/api/pay/card",{number:$("cn").value,holder:$("ch").value});if(d.pdel)armed(b,()=>pp("/api/pay/card",{del:+d.pdel}));
+ if(d.pno)armed(b,()=>pp("/api/pay/decide",{id:+d.pno,ok:false}));
  if(d.pok){const i=d.pok,s=$("ps"+i).value,m=$("pm"+i).value;if(!s||!m)return toast("Avval o’quvchi va oyni tanlang");pp("/api/pay/decide",{id:+i,ok:true,student:+s,ym:$("py"+i).value+"-"+m})}
  if(d.pimg)fetch("/api/pay/file/"+d.pimg,{headers:{"X-Init-Data":TG?TG.initData:""}}).then(r=>r.blob()).then(x=>{const i=new Image();i.src=URL.createObjectURL(x);i.style.cssText="width:100%;border-radius:14px;margin-top:8px";b.replaceWith(i)});
  if(d.psend){const f=new FormData(),fl=$("pf").files[0];f.append("ym",ym());f.append("payer",$("pp").value);f.append("sname",$("ps").value);if(fl)f.append("file",fl);f.append("card",$("pk").value);b.disabled=true;api("/api/pay/request",{method:"POST",body:f}).then(()=>{toast("To’lov yuborildi");load()}).catch(x=>{b.disabled=false;fail(x)})}});
