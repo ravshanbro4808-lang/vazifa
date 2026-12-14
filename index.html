@@ -138,11 +138,18 @@ nav button[aria-pressed="true"]{background:#D93660;color:#fff;box-shadow:0 4px 0
 .mo{border:0;padding:10px 2px;border-radius:12px;background:var(--c2);color:var(--fg);font:800 12.5px inherit;font-family:inherit;box-shadow:0 4px 0 var(--edge)}
 .mo[aria-pressed="true"]{background:#8E1F63;color:#fff;box-shadow:0 4px 0 #3D0F3A}
 .pr{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--bd)}.sm.ok{color:var(--ok)}
+nav{display:flex;align-items:stretch;gap:4px;padding:8px 4px}
+nav div{display:flex;flex:1;min-width:0;gap:6px;overflow-x:auto;scroll-snap-type:x mandatory}
+nav div button{flex:0 0 calc((100% - 18px)/4);scroll-snap-align:start}
+nav .arr{flex:0 0 26px;padding:0;font-size:20px;justify-content:center}
+.app{padding-bottom:140px}.toast{bottom:110px}
+.months{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:8px;padding-bottom:8px}
+.mo{flex:0 0 calc((100% - 16px)/3);scroll-snap-align:start}
 </style>
 </head>
 <body>
 <div class="app" id="app"><p class="mute">Yuklanmoqda…</p></div>
-<nav id="nav" hidden><div id="navin"></div></nav>
+<nav id="nav" hidden><button class="arr" data-nv="-1" aria-label="Oldingi">‹</button><div id="navin"></div><button class="arr" data-nv="1" aria-label="Keyingi">›</button></nav>
 <div class="stamp" id="stamp"><div>YUBORILDI ✓</div></div>
 <script>
 var TG=window.Telegram&&Telegram.WebApp;if(TG){TG.ready();TG.expand();document.documentElement.dataset.theme=TG.colorScheme}
@@ -158,11 +165,12 @@ const fail=e=>{toast(e.message);buzz("error")};
 const has=p=>S.me&&S.me.perms.indexOf(p)>-1, anyp=(...a)=>a.some(has);
 function tabs(){const m=S.me;if(!m)return[];
  if(m.role=="student")return[["vz","Vazifalar"],["ts","Testlar"],["us","Oy oxiri testi"],["bh","Baholar"],["sz","Sozlamalar"],["tl","To’lovlar"]];
- const t=[["tl","To’lovlar"]];if(has("review"))t.push(["tk","Tekshirish"]);if(anyp("review","mark","grade"))t.push(["tc","Tekshirilgan"]);
+ const t=[];if(has("review"))t.push(["tk","Tekshirish"]);if(anyp("review","mark","grade"))t.push(["tc","Tekshirilgan"]);
  if(anyp("review","analytics","mark","attendance","assign","students_manage","grade"))t.push(["os","O’quvchilar"]);
  if(has("attendance"))t.push(["dv","Davomat"]);
  if(anyp("tasks_add","mark"))t.push(["sv","Vazifalar"]);
  if(anyp("tests_manage","mark","grade"))t.push(["st","Testlar"]);
+ t.push(["tl","To’lovlar"],["tp","To’langanlar"]);
  if(anyp("students_manage","assign"))t.push(["bs","Boshqaruv"]);
  if(m.role=="owner")t.push(["xd","O’qituvchilar"]);t.push(["sz","Sozlamalar"]);return t}
 function go(t){S.fs="";S.fk="";S.gen=t=="us"||t=="ug"?1:0;t=t=="us"?"ts":t=="ug"?"st":t;S.tab=t;S.qa=null;S.nt=null;S.task=null;S.img=null;S.blob=null;S.sid=null;S.tid=null;S.lid=null;S.ot=null;S.ok="";S.rc=null;load()}
@@ -173,7 +181,9 @@ const IC={us:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 2.6 
 const meta=()=>api("/api/meta").then(m=>{S.meta=m;load()});
 function load(){const nav=$("nav");if(!S.me){nav.hidden=true;return view()}
  const t=tabs();const si=t.findIndex(x=>x[0]=="st");if(si>=0)t.splice(si+1,0,["ug","Oy oxiri testi"]);nav.hidden=false;$("navin").innerHTML=t.map(x=>`<button data-t="${x[0]}" aria-pressed="${(S.gen?(S.tab=="ts"?"us":"ug"):S.tab)==x[0]}"><svg viewBox="0 0 24 24">${IC[x[0]]||IC[x[0]=="us"?"ts":"st"]}</svg><span>${x[1]}</span></button>`).join("");
+ const on=$("navin").querySelector('[aria-pressed="true"]');if(on)$("navin").scrollLeft=on.offsetLeft-$("navin").offsetLeft;
  S.d={};const J=[],g=(k,p)=>J.push(api(p).then(d=>{S.d[k]=d})),T=S.tab,G=S.gid;
+ if(T=="tp")g("done","/api/pay/done");
  if(T=="tl"||T=="bs")g("p",`/api/pay?grp=${G||0}&ym=${ym()}`);
  if(S.me.role=="student"){g("g","/api/grades");if(T=="vz"||T=="ts")g("t","/api/tasks")}
  else{if(T=="tk")g("q","/api/queue?grp="+G);if(T=="tc")g("c","/api/checked?grp="+G);if((T=="tk"||T=="tc")&&S.tid&&S.qa)g("qa","/api/quizans/"+S.tid+"/"+S.qa);
@@ -423,25 +433,29 @@ function ym(){return PY.y+"-"+String(PY.m).padStart(2,"0")}
 function periodBox(){return `<div class="card"><label style="margin-top:0">Yil</label><select data-pys>${[-2,-1,0,1].map(i=>new Date().getFullYear()+i).map(y=>`<option ${y==PY.y?"selected":""}>${y}</option>`).join("")}</select><div class="months">${MN.map((n,i)=>`<button class="mo" data-pm="${i+1}" aria-pressed="${PY.m==i+1}">${n}</button>`).join("")}</div></div>`}
 function cardList(del){return ((S.d.p||{}).cards||[]).map(c=>`<div class="pr"><div class="grow"><b>${c.number.replace(/(.{4})/g,"$1 ")}</b><div class="mute">${esc(c.holder)}</div></div>${del?`<button class="sm" data-pdel="${c.id}">O’chirish</button>`:""}</div>`).join("")||'<p class="mute">Hali karta qo’shilmagan.</p>'}
 function cardBox(){return `<div class="card"><h3>To’lov kartalari</h3>${cardList(1)}<label>Karta raqami</label><input id="cn" inputmode="numeric"><label>Karta egasi</label><input id="ch"><button class="btn" data-padd="1">Karta qo’shish</button></div>`}
-function reqRow(q,st){return `<div class="pr"><div class="grow"><b>${esc(q.sname)}</b><div class="mute">To’lovchi: ${esc(q.payer)} · ${q.ym}</div><button class="sm b" data-pimg="${q.id}">Chekni ko’rish</button></div>${st?`<button class="sm ok" data-pok="${q.id}">Tasdiqlash</button><button class="sm" data-pno="${q.id}">Rad etish</button>`:`<span class="mute">${{pending:"Tekshirilmoqda",ok:"Tasdiqlandi",no:"Rad etildi"}[q.status]}</span>`}</div>`}
+function reqRow(q,st){return `<div class="pr"><div class="grow"><b>${esc(q.sname)}</b><div class="mute">To’lovchi: ${esc(q.payer)} · ${q.ym}</div><div class="mute">Karta: ${esc(q.card||"—")}</div><button class="sm b" data-pimg="${q.id}">Chekni ko’rish</button></div>${st?`<button class="sm ok" data-pok="${q.id}">Tasdiqlash</button><button class="sm" data-pno="${q.id}">Rad etish</button>`:`<span class="mute">${{pending:"Tekshirilmoqda",ok:"Tasdiqlandi",no:"Rad etildi"}[q.status]}</span>`}</div>`}
 function vPay(){const d=S.d.p||{};let h="<h1>To’lovlar</h1>";
- if(S.me.role=="student")return h+`<div class="card"><h3>Karta</h3>${cardList()}</div>`+periodBox()+`<div class="card">${(d.paid||[]).includes(ym())?"<h3>✔️ Bu oy uchun to’langan</h3>":`<label style="margin-top:0">To’lovchining ism-familiyasi</label><input id="pp"><label>Qaysi o’quvchi uchun</label><input id="ps" value="${esc(S.me.name)}"><label>Skrinshot</label><input id="pf" type="file" accept="image/*"><button class="btn" data-psend="1">To’lov qildim</button>`}</div><div class="card"><h3>So’rovlarim</h3>${(d.reqs||[]).map(q=>reqRow(q)).join("")||'<p class="mute">Hali yo’q.</p>'}</div>`;
+ if(S.me.role=="student")return h+`<div class="card"><h3>Karta</h3>${cardList()}</div>`+periodBox()+`<div class="card">${(d.paid||[]).includes(ym())?"<h3>✔️ Bu oy uchun to’langan</h3>":`<label style="margin-top:0">To’lovchining ism-familiyasi</label><input id="pp"><label>Qaysi o’quvchi uchun</label><input id="ps" value="${esc(S.me.name)}"><label>Qaysi kartaga tushirdingiz</label><select id="pk">${(d.cards||[]).map(c=>`<option value="${c.id}">•••• ${c.number.slice(-4)} · ${esc(c.holder)}</option>`).join("")}</select><label>Skrinshot</label><input id="pf" type="file" accept="image/*"><button class="btn" data-psend="1">To’lov qildim</button>`}</div><div class="card"><h3>So’rovlarim</h3>${(d.reqs||[]).map(q=>reqRow(q)).join("")||'<p class="mute">Hali yo’q.</p>'}</div>`;
  const L=d.students||[],n=L.filter(x=>x.paid==1).length,p=L.length?Math.round(100*n/L.length):0,can=has("payments");
  if((d.reqs||[]).length)h+=`<div class="card"><h3>Yangi so’rovlar</h3>${d.reqs.map(q=>reqRow(q,can)).join("")}</div>`;
  h+=picker()+periodBox();if(!S.gid)return h+empty("Guruhni tanlang");
  return h+`<div class="card"><h3>${MN[PY.m-1]} ${PY.y}</h3><p>To’lagan: <b>${n}</b> (${p}%) · To’lamagan: <b>${L.length-n}</b> (${L.length?100-p:0}%)</p><div class="bar"><i style="width:${p}%"></i></div>${L.map(x=>`<div class="pr"><b class="grow">${esc(x.name)}</b>${[1,0].map(v=>`<label class="cl"><input type="checkbox" data-pmark="${x.id}" data-v="${v}" ${x.paid===v?"checked":""} ${can?"":"disabled"}><i>${v?"To’ladi":"To’lamadi"}</i></label>`).join("")}</div>`).join("")}</div>`}
+function vPaid(){const all=(S.d.done||{}).rows||[],cs=[...new Set(all.map(x=>x.card).filter(Boolean))],L=all.filter(x=>!PY.c||x.card==PY.c);
+ return `<h1>To’langanlar</h1><div class="card"><label style="margin-top:0">Karta</label><select data-pcf><option value="">Barcha to’lovlar</option>${cs.map(c=>`<option value="${esc(c)}" ${PY.c==c?"selected":""}>${esc(c)} (${all.filter(x=>x.card==c).length} ta)</option>`).join("")}</select><p>Jami: <b>${L.length}</b> ta to’lov</p></div>`+(L.map(x=>`<div class="card"><h3>${esc(x.sname)}</h3><div class="mute">${MN[+x.ym.slice(5)-1]} ${x.ym.slice(0,4)} uchun</div><p>Kim tushirdi: <b>${esc(x.payer||"—")}</b><br>Qaysi kartaga: <b>${esc(x.card||"Qo’lda belgilangan")}</b><br>Tasdiqladi: ${esc(x.by||"—")}${x.created?"<br>Yuborilgan sana: "+x.created.slice(0,10):""}</p>${x.id?`<button class="sm b" data-pimg="${x.id}">Chekni ko’rish</button>`:""}</div>`).join("")||empty("Hali to’lov yo’q"))}
 const pp=(p,j)=>api(p,{json:j}).then(load).catch(fail);
-document.addEventListener("change",e=>{const t=e.target,d=t.dataset;if("pys" in d){PY.y=+t.value;load()}if(d.pmark)pp("/api/pay/mark",{student:+d.pmark,ym:ym(),paid:+d.v})});
+document.addEventListener("change",e=>{const t=e.target,d=t.dataset;if("pcf" in d){PY.c=t.value;view()}if("pys" in d){PY.y=+t.value;load()}if(d.pmark)pp("/api/pay/mark",{student:+d.pmark,ym:ym(),paid:+d.v})});
 document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+ if(d.nv){const n=$("navin");n.scrollBy({left:d.nv*(n.clientWidth+6),behavior:"smooth"})}
  if(d.pm){PY.m=+d.pm;load()}if(d.padd)pp("/api/pay/card",{number:$("cn").value,holder:$("ch").value});if(d.pdel&&confirm("Karta o’chirilsinmi?"))pp("/api/pay/card",{del:+d.pdel});
  if(d.pok||d.pno)pp("/api/pay/decide",{id:+(d.pok||d.pno),ok:!!d.pok});
  if(d.pimg)fetch("/api/pay/file/"+d.pimg,{headers:{"X-Init-Data":TG?TG.initData:""}}).then(r=>r.blob()).then(x=>{const i=new Image();i.src=URL.createObjectURL(x);i.style.cssText="width:100%;border-radius:14px;margin-top:8px";b.replaceWith(i)});
- if(d.psend){const f=new FormData(),fl=$("pf").files[0];f.append("ym",ym());f.append("payer",$("pp").value);f.append("sname",$("ps").value);if(fl)f.append("file",fl);b.disabled=true;api("/api/pay/request",{method:"POST",body:f}).then(()=>{toast("Yuborildi");load()}).catch(x=>{b.disabled=false;fail(x)})}});
+ if(d.psend){const f=new FormData(),fl=$("pf").files[0];f.append("ym",ym());f.append("payer",$("pp").value);f.append("sname",$("ps").value);if(fl)f.append("file",fl);f.append("card",$("pk").value);b.disabled=true;api("/api/pay/request",{method:"POST",body:f}).then(()=>{toast("Yuborildi");load()}).catch(x=>{b.disabled=false;fail(x)})}});
 
+new MutationObserver(()=>{const b=document.querySelector('.mo[aria-pressed="true"]');if(b)b.parentNode.scrollLeft=b.offsetLeft-b.parentNode.firstElementChild.offsetLeft}).observe(document.getElementById("app"),{childList:true});
 function view(){const a=$("app"),m=S.me,T=S.tab;let h;
  if(!m&&S.setup){a.innerHTML=hero()+`<div class="card"><h2>Parol qo’ying</h2><label>Login</label><input id="lg" autocapitalize="none"><label>Parol</label><input id="pw" type="password"><p class="mute">Parol kamida 5 belgi, harf va raqam aralash.</p><button class="btn" id="setup">Saqlash</button></div>`;return}
  if(!m){a.innerHTML=hero()+`<div class="card"><h2>Tizimga kirish</h2><label>Login</label><input id="lg" autocapitalize="none" autocomplete="username"><label>Parol</label><input id="pw" type="password" autocomplete="current-password"><button class="btn" id="goin">Kirish</button><p class="mute">Login va parolni admin beradi. Parol esdan chiqsa, adminga ayting.</p></div>`;return}
- h=({vz:()=>vStudentTasks("hw"),ts:()=>vStudentTasks("test"),bh:vGrades,sz:vSettings,tk:vQueue,tc:vChecked,os:vStudents,dv:vAttend,sv:()=>vTasks("hw"),st:()=>vTasks("test"),bs:vManage,xd:vStaff,tl:vPay}[T]||(()=>""))();if(T=="bs"&&m.role=="owner")h+=cardBox();
+ h=({vz:()=>vStudentTasks("hw"),ts:()=>vStudentTasks("test"),bh:vGrades,sz:vSettings,tk:vQueue,tc:vChecked,os:vStudents,dv:vAttend,sv:()=>vTasks("hw"),st:()=>vTasks("test"),bs:vManage,xd:vStaff,tl:vPay,tp:vPaid}[T]||(()=>""))();if(T=="bs"&&m.role=="owner")h+=cardBox();
  a.innerHTML=hero()+h;
  a.querySelectorAll("img[data-c]").forEach(i=>{fetch("/api/cert/"+i.dataset.c+(i.dataset.cs?"?s="+i.dataset.cs:""),{headers:{"X-Init-Data":TG?TG.initData:""}}).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>{i.src=URL.createObjectURL(b)}).catch(()=>{i.remove()})});
  a.querySelectorAll("img[data-f]").forEach(i=>{fetch("/api/file/"+i.dataset.f,{headers:{"X-Init-Data":TG?TG.initData:""}}).then(r=>r.blob()).then(b=>{i.src=URL.createObjectURL(b)})});

@@ -9,8 +9,11 @@ CREATE TABLE IF NOT EXISTS cards(id INTEGER PRIMARY KEY, number TEXT, holder TEX
 CREATE TABLE IF NOT EXISTS payments(student INTEGER, ym TEXT, paid INTEGER, PRIMARY KEY(student,ym));
 CREATE TABLE IF NOT EXISTS payreq(id INTEGER PRIMARY KEY, student INTEGER, ym TEXT, payer TEXT, sname TEXT, file TEXT, status TEXT DEFAULT 'pending', created TEXT DEFAULT CURRENT_TIMESTAMP);
 """)
+for c in ("payreq ADD COLUMN card TEXT", "payreq ADD COLUMN by TEXT", "payments ADD COLUMN by TEXT"):
+    try: db._db.execute("ALTER TABLE " + c)
+    except Exception: pass
 YM = re.compile(r"20\d\d-(0[1-9]|1[0-2])")
-MARK = "INSERT INTO payments VALUES(?,?,?) ON CONFLICT(student,ym) DO UPDATE SET paid=excluded.paid"
+MARK = "INSERT INTO payments(student,ym,paid,by) VALUES(?,?,?,?) ON CONFLICT(student,ym) DO UPDATE SET paid=excluded.paid, by=excluded.by"
 
 def cards(): return db.q("SELECT * FROM cards ORDER BY id")
 
@@ -26,6 +29,19 @@ async def view(r):
         "students": db.q(f"SELECT u.id,u.name,p.paid FROM users u LEFT JOIN payments p ON p.student=u.id AND p.ym=? WHERE u.role='student' AND u.grp=? AND {w} ORDER BY u.name", (ym, grp) + a),
         "reqs": db.q(f"SELECT q.* FROM payreq q JOIN users u ON u.id=q.student WHERE q.status='pending' AND {w} ORDER BY q.id", a)})
 
+@R.get("/api/pay/done")
+async def done(r):
+    u = staff(r)
+    w, a = scope(u)
+    # tasdiqlangan cheklar va qo'lda «to'ladi» belgilanganlar
+    rows = db.q(f"""SELECT q.id,q.ym,q.payer,u.name AS sname,q.card,q.by,q.created FROM payreq q
+        JOIN users u ON u.id=q.student JOIN payments p ON p.student=q.student AND p.ym=q.ym AND p.paid=1
+        WHERE q.status='ok' AND {w}
+        UNION ALL SELECT 0,p.ym,'',u.name,'',p.by,'' FROM payments p JOIN users u ON u.id=p.student
+        WHERE p.paid=1 AND {w} AND NOT EXISTS(SELECT 1 FROM payreq q WHERE q.student=p.student AND q.ym=p.ym AND q.status='ok')
+        ORDER BY 7 DESC, 2 DESC""", a + a)
+    return ok({"rows": rows})
+
 @R.post("/api/pay/card")
 async def card(r):
     need(r, owner=True); d = await r.json()
@@ -40,7 +56,7 @@ async def mark(r):
     u, d = staff(r, "payments"), await r.json()
     sid, ym = int(d.get("student") or 0), str(d.get("ym", ""))
     if not can_see(u, sid) or not YM.fullmatch(ym): return err("Ruxsat yo’q", 403)
-    db.run(MARK, (sid, ym, 1 if d.get("paid") else 0)); return ok()
+    db.run(MARK, (sid, ym, 1 if d.get("paid") else 0, u["name"])); return ok()
 
 @R.post("/api/pay/request")
 async def request_(r):
@@ -48,15 +64,17 @@ async def request_(r):
     ym, payer, name, fl = str(f.get("ym", "")), str(f.get("payer", "")).strip()[:80], str(f.get("sname", "")).strip()[:80], f.get("file")
     if not YM.fullmatch(ym) or not payer or not name or not hasattr(fl, "file"):
         return err("Oy, to’lovchi, o’quvchi ismi va skrinshotni kiriting")
+    c = db.one("SELECT * FROM cards WHERE id=?", (str(f.get("card", "")),))
+    if not c: return err("Pul tushirilgan kartani tanlang")
     raw = fl.file.read()
     if len(raw) > 8_000_000 or not raw.startswith((b"\xff\xd8", b"\x89PNG")): return err("8 MB gacha JPG yoki PNG rasm yuboring")
     if db.one("SELECT 1 FROM payreq WHERE student=? AND ym=? AND status='pending'", (u["id"], ym)): return err("Bu oy uchun so’rov tekshirilmoqda")
     fn = uuid.uuid4().hex + ".jpg"
     with open(f"{db.DATA}/uploads/{fn}", "wb") as fh: fh.write(raw)
-    db.run("INSERT INTO payreq(student,ym,payer,sname,file) VALUES(?,?,?,?,?)", (u["id"], ym, payer, name, fn))
+    db.run("INSERT INTO payreq(student,ym,payer,sname,file,card) VALUES(?,?,?,?,?,?)", (u["id"], ym, payer, name, fn, f"•••• {c['number'][-4:]} · {c['holder']}"))
     tgs = set(OWNERS) | {x["tg_id"] for x in db.q("SELECT u.tg_id FROM users u JOIN perms p ON p.user_id=u.id AND p.perm='payments' WHERE u.role='admin'")}
     for tg in tgs:
-        await notify(r.app["bot"], tg, f"💳 To’lov so’rovi ({ym})\nO’quvchi: {name}\nTo’lovchi: {payer}\nIlovada «To’lovlar» bo’limida tekshiring.")
+        await notify(r.app["bot"], tg, f"💳 To’lov so’rovi ({ym})\nKarta: •••• {c['number'][-4:]}\nO’quvchi: {name}\nTo’lovchi: {payer}\nIlovada «To’lovlar» bo’limida tekshiring.")
     return ok()
 
 @R.post("/api/pay/decide")
@@ -65,8 +83,8 @@ async def decide(r):
     q = db.one("SELECT * FROM payreq WHERE id=? AND status='pending'", (d.get("id"),))
     if not q or not can_see(u, q["student"]): return err("So’rov topilmadi")
     yes = bool(d.get("ok"))
-    db.run("UPDATE payreq SET status=? WHERE id=?", ("ok" if yes else "no", q["id"]))
-    if yes: db.run(MARK, (q["student"], q["ym"], 1))
+    db.run("UPDATE payreq SET status=?, by=? WHERE id=?", ("ok" if yes else "no", u["name"], q["id"]))
+    if yes: db.run(MARK, (q["student"], q["ym"], 1, u["name"]))
     st = db.one("SELECT tg_id FROM users WHERE id=?", (q["student"],))
     await notify(r.app["bot"], st and st["tg_id"], f"✅ {q['ym']} oyi to’lovi tasdiqlandi." if yes else f"❌ {q['ym']} oyi to’lovi tasdiqlanmadi. Chekni tekshirib, qayta yuboring.")
     return ok()
