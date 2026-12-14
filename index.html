@@ -149,6 +149,20 @@ nav .arr{flex:0 0 26px;padding:0;font-size:20px;justify-content:center}
 body{perspective:none!important}
 nav div{padding:4px 0 2px}nav div button,nav div button[aria-pressed="true"]{transform:none!important;animation:none!important}
 .st2[hidden],.yn[hidden]{display:none}.yn{display:flex;gap:10px;margin-top:16px;padding-bottom:6px}.yn button{flex:1 1 0;min-width:0;border:0;border-radius:18px;padding:15px 6px;font:800 15px/1.3 "Plus Jakarta Sans",system-ui,sans-serif!important;color:#fff;cursor:pointer}.yn .yes{background:#1F9D63;box-shadow:0 5px 0 #126B41}.yn .no{background:#C9354F!important;color:#fff!important;box-shadow:0 5px 0 #7E1C30}
+button,select,label{touch-action:manipulation}
+nav{padding:6px 4px}nav div{align-items:flex-start}
+nav div button{height:52px;padding:4px 2px;gap:2px;justify-content:center;transition:background .1s!important}
+nav div svg{width:19px;height:19px}nav .arr{height:52px;align-self:flex-start;margin-top:4px}
+.app{padding-bottom:110px}.toast{bottom:92px}
+.yn{gap:12px;padding-bottom:9px}
+.yn .yes,.yn .no{height:56px;border:1px solid rgba(255,255,255,.35)!important;text-shadow:0 2px 2px rgba(0,0,0,.3)}
+.yn .yes{background:linear-gradient(180deg,#5BB4FF,#1D63D8)!important;box-shadow:inset 0 2px 0 rgba(255,255,255,.45),0 7px 0 #0F3C8F,0 14px 18px -6px #0F3C8F!important}
+.yn .no{background:linear-gradient(180deg,#FFB84D,#E8650C)!important;box-shadow:inset 0 2px 0 rgba(255,255,255,.45),0 7px 0 #95400A,0 14px 18px -6px #95400A!important}
+.yn button:active{transform:translateY(5px)}
+#topbar{position:fixed;left:0;right:0;top:0;z-index:20;display:flex;align-items:center;gap:12px;max-width:560px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top,0px)) 18px 14px;border-radius:0 0 24px 24px;color:#fff;background:linear-gradient(145deg,#3D0F3A,#8E1F63 65%,#C83468);box-shadow:0 6px 0 #2A0827,0 16px 24px -12px #000;transform:translateY(-130%);visibility:hidden;transition:transform .5s cubic-bezier(.2,.8,.2,1),visibility 0s .5s}
+#topbar.on{transform:none;visibility:visible;transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+#topbar i{font-style:normal;font-weight:800;font-size:20px;width:40px;height:40px;border-radius:13px;background:rgba(255,255,255,.2);display:grid;place-items:center}
+#topbar b{display:block}#topbar span{font-size:12.5px;opacity:.85}
 </style>
 </head>
 <body>
@@ -186,7 +200,8 @@ const meta=()=>api("/api/meta").then(m=>{S.meta=m;load()});
 function load(){const nav=$("nav");if(!S.me){nav.hidden=true;return view()}
  const t=tabs();const si=t.findIndex(x=>x[0]=="st");if(si>=0)t.splice(si+1,0,["ug","Oy oxiri testi"]);nav.hidden=false;$("navin").innerHTML=t.map(x=>`<button data-t="${x[0]}" aria-pressed="${(S.gen?(S.tab=="ts"?"us":"ug"):S.tab)==x[0]}"><svg viewBox="0 0 24 24">${IC[x[0]]||IC[x[0]=="us"?"ts":"st"]}</svg><span>${x[1]}</span></button>`).join("");
  const on=$("navin").querySelector('[aria-pressed="true"]');if(on)$("navin").scrollLeft=on.offsetLeft-$("navin").offsetLeft;
- S.d={};const J=[],g=(k,p)=>J.push(api(p).then(d=>{S.d[k]=d})),T=S.tab,G=S.gid;
+ const T=S.tab,G=S.gid,key=[T,G,S.sid,S.tid,S.lid,S.qa,S.gen,ym()].join("|"),D={},J=[],g=(k,p)=>J.push(api(p).then(d=>{D[k]=d})),seq=++SEQ,old=CACHE[key];
+ S.d=old||{};if(old)view();else if(key!==LAST)$("app").innerHTML=hero()+'<div class="card"><p class="mute">Yuklanmoqda…</p></div>';LAST=key;
  if(T=="mo")g("old","/api/expired");
  if(T=="tp")g("done","/api/pay/done");
  if(T=="tl"||T=="bs")g("p",`/api/pay?grp=${G||0}&ym=${ym()}`);
@@ -194,9 +209,10 @@ function load(){const nav=$("nav");if(!S.me){nav.hidden=true;return view()}
  else{if(T=="tk")g("q","/api/queue?grp="+G);if(T=="tc")g("c","/api/checked?grp="+G);if((T=="tk"||T=="tc")&&S.tid&&S.qa)g("qa","/api/quizans/"+S.tid+"/"+S.qa);
   if(T=="os"&&G){g("s","/api/students?grp="+G);if(S.sid){g("sd","/api/student/"+S.sid);if(S.tid&&S.qa)g("qa","/api/quizans/"+S.tid+"/"+S.qa)}}
   if((T=="sv"||T=="st")&&(G||(T=="st"&&S.gen))){g("tl","/api/tasklist?grp="+G+"&kind="+(T=="st"?"test":"hw")+"&gen="+(S.gen||0));if(S.tid){g("tm","/api/taskmarks/"+S.tid);if(S.qa)g("qa","/api/quizans/"+S.tid+"/"+S.qa)}}
-  if(T=="st"&&S.gen&&G)J.push(api("/api/students?grp="+G).then(d=>{S.d.s=d}).catch(()=>{}));if(T=="dv"&&G){g("ls","/api/lessons?grp="+G);if(S.lid)g("ld","/api/lesson/"+S.lid)}
+  if(T=="st"&&S.gen&&G)J.push(api("/api/students?grp="+G).then(d=>{D.s=d}).catch(()=>{}));if(T=="dv"&&G){g("ls","/api/lessons?grp="+G);if(S.lid)g("ld","/api/lesson/"+S.lid)}
   if(T=="xd")g("x","/api/staff")}
- Promise.all(J).then(view).catch(fail)}
+ Promise.all(J).then(()=>{if(seq!==SEQ)return;CACHE[key]=D;S.d=D;if(!old||JSON.stringify(old)!==JSON.stringify(D))view()}).catch(fail)}
+const CACHE={};let SEQ=0,LAST="";
 const hero=()=>{const m=S.me,st=m&&m.role=="student"&&S.d.g?S.d.g.stats:null,n=(m&&m.name||"").trim(),ini=n?n.split(/\s+/).map(w=>w[0]).slice(0,2).join("").toUpperCase():"H";
  return `<header class="hero"><div class="hrow"><div class="grow"><h2>${esc(S.academy||"Haeron Academy").replace(" ","<br>")}</h2><div class="sub">Koreys va ingliz tili · vazifa va testlar</div></div><i class="kr">한</i></div>${m?`<div class="who"><div class="av">${esc(ini)}</div><div class="grow"><div class="hi">${esc(n)}</div><div class="rl">${ROLE[m.role]||""}${m.group?" · "+esc(m.group.code):""}</div></div></div>`:""}${st?`<div class="mini"><div><b>${st.hw}%</b><span>Vazifa</span></div><div><b>${st.test}%</b><span>Test</span></div><div><b>${st.month==null?"—":st.month+"%"}</b><span>Oy oxiri</span></div><div><b>${st.att}%</b><span>Davomat</span></div></div>`:""}</header>`};
 const ring=(v,l)=>v==null?`<div class="stat"><div class="ring"><b>—</b></div><small>${l}</small></div>`:`<div class="stat"><div class="ring ${v<50?"r":v<75?"y":""}" style="--v:${v}"><b>${v}%</b></div><small>${l}</small></div>`;
@@ -475,6 +491,9 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
  if(d.psend){const f=new FormData(),fl=$("pf").files[0];f.append("ym",ym());f.append("payer",$("pp").value);f.append("sname",$("ps").value);if(fl)f.append("file",fl);f.append("card",$("pk").value);b.disabled=true;api("/api/pay/request",{method:"POST",body:f}).then(()=>{toast("To’lov yuborildi");load()}).catch(x=>{b.disabled=false;fail(x)})}});
 
 new MutationObserver(()=>{const b=document.querySelector('.mo[aria-pressed="true"]');if(b)b.parentNode.scrollLeft=b.offsetLeft-b.parentNode.firstElementChild.offsetLeft}).observe(document.getElementById("app"),{childList:true});
+const TB=document.createElement("div");TB.id="topbar";document.body.appendChild(TB);let lastY=0;
+addEventListener("scroll",()=>{const y=scrollY;if(Math.abs(y-lastY)<8)return;const up=y<lastY;lastY=y;
+ if(up&&y>180&&S.me){TB.innerHTML=`<i>한</i><div><b>${esc(S.academy||"Haeron Academy")}</b><span>${esc(S.me.name)}</span></div>`;TB.classList.add("on")}else TB.classList.remove("on")},{passive:true});
 function view(){const a=$("app"),m=S.me,T=S.tab;let h;
  if(!m&&S.setup){a.innerHTML=hero()+`<div class="card"><h2>Parol qo’ying</h2><label>Login</label><input id="lg" autocapitalize="none"><label>Parol</label><input id="pw" type="password"><p class="mute">Parol kamida 5 belgi, harf va raqam aralash.</p><button class="btn" id="setup">Saqlash</button></div>`;return}
  if(!m){a.innerHTML=hero()+`<div class="card"><h2>Tizimga kirish</h2><label>Login</label><input id="lg" autocapitalize="none" autocomplete="username"><label>Parol</label><input id="pw" type="password" autocomplete="current-password"><button class="btn" id="goin">Kirish</button><p class="mute">Login va parolni admin beradi. Parol esdan chiqsa, adminga ayting.</p></div>`;return}
