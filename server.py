@@ -320,6 +320,8 @@ async def api_checked(r):
     w, a = scope(u)
     g = gi(r)
     if g: w, a = w + " AND u.grp=?", a + (g,)
+    sid = gi(r, "sid")
+    if sid: w, a = w + " AND u.id=?", a + (sid,)
     subs = db.q(f"""SELECT 'sub' AS src,s.id,s.task,s.student,s.file,s.status,s.comment,s.cphoto,s.score,COALESCE(s.checked,s.created) AS ts,s.curator AS cur,
         t.title,t.kind,COALESCE(t.general,0) AS general,t.max_score,t.pass_score,u.name,gr.code,0 AS quiz
         FROM subs s JOIN tasks t ON t.id=s.task JOIN users u ON u.id=s.student LEFT JOIN groups gr ON gr.id=u.grp
