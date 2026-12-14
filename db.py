@@ -42,6 +42,12 @@ for _t, _c in [("groups", "fmt TEXT DEFAULT 'offline'"), ("groups", "course_id I
 # eski ishlarni o’quvchining hozirgi kuratoriga o’tkazish
 _db.execute("UPDATE subs SET curator=(SELECT curator FROM users WHERE users.id=subs.student)")
 
+try:
+    _db.execute("ALTER TABLE tasks ADD COLUMN announced INTEGER DEFAULT 0")
+    _db.execute("UPDATE tasks SET announced=1 WHERE COALESCE(starts,'')<=strftime('%Y-%m-%dT%H:%M','now','+5 hours')")
+except sqlite3.OperationalError:
+    pass
+
 def is_open(t):
     """Vaqt Toshkent bo’yicha (UTC+5)."""
     now = time.strftime("%Y-%m-%dT%H:%M", time.gmtime(time.time() + 5 * 3600))
@@ -69,10 +75,11 @@ PERMS = {
     "attendance": ("Davomat belgilash", "Dars ochadi va kirdi / kirmadi belgilaydi"),
     "students_manage": ("Kurs, guruh va o’quvchi qo’shish", "Kurs va guruh ochadi, o’quvchiga login va parol yaratadi"),
     "assign": ("O’quvchilarni kuratorga taqsimlash", "Kim kimning ishini tekshirishini belgilaydi"),
+    "payments": ("To’lovlarni tasdiqlash", "Chekni tekshiradi va to’lov qildi / qilmadi belgilaydi"),
     "analytics": ("Barcha o’quvchilar tahlilini ko’rish", "Hamma guruhlar bo’yicha foiz va natijalar"),
 }
 DEFAULTS = {"curator": ["review", "mark", "attendance"],
-            "admin": ["tasks_add", "review", "mark", "attendance", "students_manage", "assign", "analytics"]}
+            "admin": ["tasks_add", "review", "mark", "attendance", "students_manage", "assign", "analytics", "payments"]}
 
 def perms_of(u):
     if u["role"] == "owner":

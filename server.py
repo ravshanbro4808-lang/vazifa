@@ -467,8 +467,7 @@ async def api_task(r):
     for grp in targets:
         db.run("""INSERT INTO tasks(grp,kind,title,body,due,max_score,pass_score,created_by,link,page,items,file,note,starts,ends,general)
           VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""", (grp, kind, title, g("body"), g("due"), mx, ps, u["id"], url(g("link")), g("page"), g("items"), fn, g("note"), g("starts"), g("ends"), int(gen)))
-        for st in db.q("SELECT tg_id FROM users WHERE role='student' AND grp=? AND tg_id IS NOT NULL", (grp,)):
-            await notify(r.app["bot"], st["tg_id"], head + title)
+    await announce(r.app["bot"])
     return ok()
 
 def pick_groups(ids):
@@ -502,8 +501,7 @@ async def api_quiz(r):
     for grp in targets:
         db.run("INSERT INTO tasks(grp,kind,title,due,max_score,pass_score,created_by,note,quiz,starts,ends,general) VALUES(?,'test',?,?,?,?,?,?,?,?,?,?)",
                (grp, title, str(d.get("due") or "").strip(), mx, ps, u["id"], str(d.get("note") or "").strip(), json.dumps(qs, ensure_ascii=False), st_, en, int(gen)))
-        for st in db.q("SELECT tg_id FROM users WHERE role='student' AND grp=? AND tg_id IS NOT NULL", (grp,)):
-            await notify(r.app["bot"], st["tg_id"], ("🗓 Yangi oy oxiri testi: " if gen else "📝 Yangi haftalik test: ") + title)
+    await announce(r.app["bot"])
     return ok()
 
 AUDIO = (".mp3", ".m4a", ".ogg", ".oga", ".wav", ".webm", ".aac", ".opus", ".mp4")
@@ -813,8 +811,32 @@ async def api_perms(r):
     if not t: return err("Xodim topilmadi")
     db.set_perms(t["id"], [p for p in d.get("perms", []) if p in db.PERMS]); return ok()
 
+async def announce(bot):
+    """Xabar faqat boshlanish vaqti kelganda, bir marta yuboriladi."""
+    for t in db.q("SELECT * FROM tasks WHERE announced=0"):
+        if not db.is_open(t):
+            continue
+        db.run("UPDATE tasks SET announced=1 WHERE id=?", (t["id"],))
+        what = "Vazifa" if t["kind"] == "hw" else "Oy oxiri testi" if t["general"] else "Haftalik test"
+        head = f"🔔 {what} boshlandi: " if t["starts"] else f"📌 Yangi {what.lower()}: "
+        for st in db.q("SELECT tg_id FROM users WHERE role='student' AND grp=? AND tg_id IS NOT NULL", (t["grp"],)):
+            await notify(bot, st["tg_id"], head + t["title"])
+
+async def ticker(app):
+    async def loop():
+        while True:
+            try: await announce(app["bot"])
+            except Exception: logging.exception("announce")
+            await asyncio.sleep(20)
+    task = asyncio.create_task(loop())
+    yield
+    task.cancel()
+
 def make_app(bot):
+    import pay  # to'lov yo'llari
+    app_ticker = ticker
     app = web.Application(client_max_size=25 * 1024 * 1024)
     app["bot"] = bot
+    app.cleanup_ctx.append(app_ticker)
     app.add_routes(R)
     return app
