@@ -303,7 +303,7 @@ def staff_scope(u, g=0):
 async def api_queue(r):
     u = need(r, "review")
     w, a = staff_scope(u, gi(r))
-    rows = db.q(f"""SELECT s.id,s.file,s.status,s.comment,s.cphoto,s.score,s.created,t.title,t.kind,COALESCE(t.general,0) AS general,t.max_score,
+    rows = db.q(f"""SELECT s.id,s.task,s.file,s.status,s.comment,s.cphoto,s.score,s.created,t.title,t.kind,COALESCE(t.general,0) AS general,t.max_score,
         u.id AS student,u.name,gr.code FROM subs s JOIN tasks t ON t.id=s.task JOIN users u ON u.id=s.student
         LEFT JOIN groups gr ON gr.id=u.grp WHERE s.status='pending' AND {w} ORDER BY s.created""", a)
     # kalitsiz yozma javobli testlar: ball qo’yilishini kutadi

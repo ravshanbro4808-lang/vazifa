@@ -227,7 +227,7 @@ function load(){const nav=$("nav");if(!S.me){nav.hidden=true;return view()}
  if(T=="tp")g("done","/api/pay/done");
  if(T=="tl"||T=="bs")g("p",`/api/pay?grp=${G||0}&ym=${ym()}`);
  if(S.me.role=="student"){g("g","/api/grades");if(T=="vz"||T=="ts")g("t","/api/tasks")}
- else{if(T=="tk")g("q","/api/queue?grp="+G);if(T=="tc")g("c",`/api/checked?grp=${G||0}&sid=${S.fs||0}`);if(T=="tc"&&S.fs)J.push(api("/api/student/"+S.fs).then(d=>{D.st=d}).catch(()=>{}));if((T=="tk"||T=="tc")&&S.tid&&S.qa)g("qa","/api/quizans/"+S.tid+"/"+S.qa);
+ else{if(T=="tk")g("q","/api/queue?grp="+G);if(T=="tc")g("c",`/api/checked?grp=${G||0}&sid=${S.fs||0}`);if((T=="tc"||T=="tk")&&S.fs)J.push(api("/api/student/"+S.fs).then(d=>{D.st=d}).catch(()=>{}));if((T=="tk"||T=="tc")&&S.tid&&S.qa)g("qa","/api/quizans/"+S.tid+"/"+S.qa);
   if(T=="os"&&G){g("s","/api/students?grp="+G);if(S.sid){g("sd","/api/student/"+S.sid);if(S.tid&&S.qa)g("qa","/api/quizans/"+S.tid+"/"+S.qa)}}
   if((T=="sv"||T=="st")&&(G||(T=="st"&&S.gen))){g("tl","/api/tasklist?grp="+G+"&kind="+(T=="st"?"test":"hw")+"&gen="+(S.gen||0));if(S.tid){g("tm","/api/taskmarks/"+S.tid);if(S.qa)g("qa","/api/quizans/"+S.tid+"/"+S.qa)}}
   if(T=="st"&&S.gen&&G)J.push(api("/api/students?grp="+G).then(d=>{D.s=d}).catch(()=>{}));if(T=="dv"&&G){g("ls","/api/lessons?grp="+G);if(S.lid)g("ld","/api/lesson/"+S.lid)}
@@ -298,9 +298,13 @@ function stuSel(){if(!S.cid||!S.gid)return"";const L=S.meta.students.filter(x=>x
  return `<div class="card"><label style="margin-top:0">O’quvchi</label><select id="fs"><option value="">O’quvchini tanlang</option>${L.map(x=>`<option value="${x.id}" ${S.fs==x.id?"selected":""}>${esc(x.name)}</option>`).join("")}</select></div>`}
 const picked=()=>S.cid&&S.gid&&S.fs;
 const need3=()=>empty("Avval tanlang","Kurs, guruh kodi va o’quvchini tanlang.");
+function taskSel(){const T=(S.d.st||{}).items||[];
+ const C=[["Vazifa",x=>x.kind=="hw"],["Haftalik test",x=>x.kind=="test"&&!x.general],["Oy oxiri testi",x=>x.kind=="test"&&x.general]];
+ return `<div class="card">${C.map(([n,f],i)=>{const L=T.filter(f);return `<label ${i?"":'style="margin-top:0"'}>${n} (ixtiyoriy)</label><select class="ft" ${L.length?"":"disabled"}><option value="">${L.length?"Tanlang":"Hali berilmagan"}</option>${L.map(t=>`<option value="${t.id}" ${S.ft==t.id?"selected":""}>${esc(t.title)}</option>`).join("")}</select>`}).join("")}</div>`}
 function vQueue(){let Q=(S.d.q||{}).items||[],M=(S.d.q||{}).manual||[];let h=picker()+"<h1>Tekshirish</h1>"+stuSel();
  if(!picked())return h+need3();
- Q=Q.filter(x=>x.student==S.fs);M=M.filter(x=>x.student==S.fs);
+ h+=taskSel();
+ const mine=x=>x.student==S.fs&&(!S.ft||x.task==S.ft);Q=Q.filter(mine);M=M.filter(mine);
  if(!Q.length&&!M.length)h+=empty("Bu o’quvchining tekshirilmagan ishi yo’q");
  if(S.qa&&S.d.qa)h+=qaView();
  h+=M.map(x=>`<div class="card"><div class="row"><b>${esc(x.name)}</b><span class="pill y">Yozma javob</span></div><div class="mute">${esc(x.title)}${x.general?" · Oy oxiri testi":""}${x.code?" · "+esc(x.code):""}</div><div class="row" style="margin-top:10px"><input class="sc" type="number" id="ms${x.task}_${x.student}" min="0" max="${x.max_score}" placeholder="ball /${x.max_score}"><button class="sm b" data-qaq="${x.task}:${x.student}">Javoblarni ko’rish</button></div><button class="btn" data-qsv="${x.task}:${x.student}">Ballni saqlash</button></div>`).join("");
@@ -318,7 +322,7 @@ function chkCard(x){const sub=x.src=="sub",o=sub&&S.rc==x.id,pass=x.pass_score||
 function vChecked(){let C=(S.d.c||{}).items||[];let h=picker()+"<h1>Tekshirilgan</h1>"+stuSel();
  if(!picked())return h+need3();
  const T=(S.d.st||{}).items||[];
- h+=`<div class="card"><label style="margin-top:0">Vazifa (ixtiyoriy)</label><select id="ft"><option value="">Vazifani tanlang</option>${T.map(t=>`<option value="${t.id}" ${S.ft==t.id?"selected":""}>${esc(t.title)} · ${kl(t)}</option>`).join("")}</select></div>`;
+ h+=taskSel();
  C=C.filter(x=>x.student==S.fs&&(!S.ft||x.task==S.ft));
  if(S.qa&&S.d.qa)h+=qaView();
  if(C.length)return h+C.map(chkCard).join("");
@@ -638,7 +642,7 @@ document.addEventListener("change",e=>{const t=e.target,d=t.dataset;
  if(d.am!==undefined){const[i,j]=d.am.split(":").map(Number);S.ans[i][j]=t.value;return}
  if(t.id=="mg"){S.mg=+t.value;S.rp=null;return view()}
  if(t.id=="sg"){S.mg=+t.value;return}
- if(t.id=="ft"){S.ft=t.value;return view()}if(t.id=="fs"){S.fs=t.value;S.ft="";S.qa=null;return load()}
+ if(t.classList.contains("ft")){S.ft=t.value;return view()}if(t.id=="fs"){S.fs=t.value;S.ft="";S.qa=null;return load()}
  if(t.id=="mdg"){S.mdg=t.value;S.mdp=null;return view()}
  if(d.mds!==undefined){const cid=S.mdc[0];if(!cid)return;return setCur([+d.mds],t.checked?cid:null).then(k=>{if(k)toast(t.checked?"Biriktirildi":"Olib tashlandi");view()})}
  if(t.id=="pc"){S.cid=t.value;S.gid="";S.fs=S.ft="";S.sid=S.tid=S.lid=S.qa=null;return load()}
