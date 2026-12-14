@@ -264,11 +264,18 @@ def clean_quiz(qs, mx):
         f = q.get("fmt")
         o = {"fmt": f, "pts": pts, "q": t("q"), "hint": t("hint")}
         au = os.path.basename(t("audio"))
-        if f in ("lmcq", "listen") and au and os.path.exists(f"{DATA}/uploads/{au}"):
+        if f in ("lmcq", "listen", "lgap", "lorder") and au and os.path.exists(f"{DATA}/uploads/{au}"):
             o["audio"] = au
         if f == "tf":
             q = {**q, "opts": ["To’g’ri", "Noto’g’ri"]}
         if f in ("tf", "odd"):
+            f = o["fmt"] = "mcq"
+        lines_ = lambda k: [x.strip() for x in str(q.get(k) or "").splitlines() if x.strip()]
+        if f in ("read", "tfn"):
+            if not t("text"):
+                raise e("o’qish uchun matn yozing")
+            o["passage"] = t("text")
+        if f == "read":
             f = o["fmt"] = "mcq"
         if f == "lmcq":  # eshitib tanlash
             if not t("text"):
@@ -276,7 +283,42 @@ def clean_quiz(qs, mx):
             o.update(say=t("text"), q=o["q"] or "Eshitib, to’g’ri javobni tanlang")
             f = o["fmt"] = "mcq"
         words = lambda k: [x.strip() for x in t(k).replace("،", ",").split(",") if x.strip()]
-        if f == "multi":
+        if f == "tfn":  # matn bo’yicha to’g’ri / noto’g’ri / berilmagan
+            cs = [{"n": c.get("n", ""), "it": [x.strip() for x in str(c.get("it") or "").splitlines() if x.strip()]} for c in (q.get("cats") or [])[:3]]
+            its = [norm(x) for c in cs for x in c["it"]]
+            if len(cs) != 3 or not 2 <= len(its) <= 20 or len(set(its)) != len(its) or any("|" in x for x in its):
+                raise e("2–20 ta har xil gap yozing, har biri yangi qatorda")
+            o.update(fmt="cats", tfn=True, cats=cs, q=o["q"] or "Matnga qarab belgilang")
+        elif f == "pick":  # gap ichidan tanlash: [to’g’ri|xato]
+            ks = [k.split("|") for k in GAP.findall(t("text"))]
+            if not 1 <= len(ks) <= 12 or any(len(k) < 2 or not all(x.strip() for x in k) for k in ks):
+                raise e("har qavsda avval to’g’ri, keyin xato variantni yozing: [goes|go]")
+            o.update(text=t("text"), q=o["q"] or "To’g’ri variantni tanlang")
+        elif f == "extra":  # ortiqcha so’z
+            w = t("text").split()
+            ix = [j for j, x in enumerate(w) if "[" in x]
+            if len(ix) != 1 or len(w) < 3:
+                raise e("bitta ortiqcha so’zni [qavs] ichida belgilang")
+            o.update(fmt="err", exw=True, words=[re.sub(r"[\[\]]", "", x) for x in w], ok=ix[0], key="", q=o["q"] or "Ortiqcha so’zni toping")
+        elif f in ("trans", "lorder"):  # tarjima / eshitib gap tuzish
+            w = t("text").split()
+            if len(w) < 2 or (f == "trans" and not o["q"]):
+                raise e("gapni (tarjimada asl gapni ham) yozing")
+            o.update(fmt="order", text=" ".join(w), q=o["q"] or "Eshitib, gapni tuzing")
+            if f == "trans":
+                o["xtra"] = words("extra")[:6]
+            else:
+                o["say"] = o["text"]
+        elif f in ("lgap", "letters"):  # eshitib to’ldirish / tushib qolgan harflar
+            tx = t("text")
+            if not GAP.search(tx):
+                raise e("yashiriladigan joyni [qavs] ichida belgilang")
+            o.update(fmt="gap", text=tx, q=o["q"] or ("Eshitib, bo’sh joylarni to’ldiring" if f == "lgap" else "Tushib qolgan harflarni yozing"))
+            if f == "lgap":
+                o["say"] = GAP.sub(lambda m: m.group(0)[1:-1].split("|")[0], tx)
+            else:
+                o["letter_gap"] = True
+        elif f == "multi":
             ops = [str(x).strip() for x in q.get("opts") or []]
             ok = sorted({"ABCDEF".find(c) for c in t("key").upper() if c.isalpha()})
             if not o["q"] or len(ops) < 2 or not all(ops) or not ok or ok[0] < 0 or ok[-1] >= len(ops):
@@ -376,6 +418,51 @@ def clean_quiz(qs, mx):
         raise ValueError(f"Ballar yig’indisi {tot}, eng yuqori ball {mx} bo’lishi kerak")
     return out
 
+def unclean_quiz(raw):
+    """Saqlangan testni tahrirlash formasiga qaytaradi."""
+    out = []
+    for q in json.loads(raw):
+        f = q["fmt"]
+        d = {"fmt": f, "pts": q["pts"], "q": q.get("q", ""), "hint": q.get("hint", ""), "audio": q.get("audio", "")}
+        blank = lambda: {"text": GAP.sub("___", q["text"]), "blanks": GAP.findall(q["text"])}
+        if f == "mcq":
+            d.update(opts=q["opts"], ok=q["ok"])
+            if q.get("passage"): d.update(fmt="read", text=q["passage"])
+            elif q.get("say"): d.update(fmt="lmcq", text=q["say"])
+            elif q["opts"] == ["To’g’ri", "Noto’g’ri"]: d["fmt"] = "tf"
+        elif f == "multi": d.update(opts=q["opts"], okm=q["ok"])
+        elif f == "cats":
+            sep = "\n" if q.get("tfn") else ", "
+            d["cats"] = [{"n": c["n"], "it": sep.join(c["it"])} for c in q["cats"]]
+            if q.get("tfn"): d.update(fmt="tfn", text=q["passage"])
+        elif f == "order":
+            d["text"] = q["text"]
+            if q.get("letters"): d["fmt"] = "spell"
+            elif q.get("lines"): d.update(fmt="lines", text="\n".join(q["lines"]))
+            elif q.get("say"): d["fmt"] = "lorder"
+            elif "xtra" in q: d.update(fmt="trans", extra=", ".join(q["xtra"]))
+        elif f == "write":
+            d["key"] = q.get("key", "")
+            if q.get("say"): d.update(fmt="listen", text=q["say"])
+            elif q.get("wrong"): d.update(fmt="fix", text=q["wrong"])
+        elif f == "gap":
+            if q.get("say"): d.update(fmt="lgap", text=q["text"])
+            elif q.get("letter_gap"): d.update(fmt="letters", text=q["text"])
+            else: d.update(blank())
+        elif f == "gapopt": d.update(blank(), extra=", ".join(q["opts"][1:]))
+        elif f == "bank":
+            d.update(blank(), bankw=", ".join([k.split("|")[0] for k in GAP.findall(q["text"])] + q.get("extra", [])))
+        elif f == "err":
+            w = list(q["words"])
+            if q.get("exw"):
+                w[q["ok"]] = "[" + w[q["ok"]] + "]"
+                d.update(fmt="extra", text=" ".join(w))
+            else: d.update(text=" ".join(w), ew=q["ok"], key=q.get("key", ""))
+        elif f == "match": d["pairs"] = q["pairs"]
+        else: d["text"] = q.get("text", "")
+        out.append(d)
+    return out
+
 def gap_parts(tx):
     parts, pos = [], 0
     for m in GAP.finditer(tx):
@@ -428,7 +515,10 @@ def pub_quiz(raw):
             p.update(tokens=ls, lines=True)
         elif q["fmt"] == "multi":
             p["opts"] = q["opts"]
-        elif q.get("say"):
+        elif q["fmt"] == "pick":
+            p["parts"] = gap_parts(q["text"])
+            p["choices"] = [random.sample([x.strip() for x in k.split("|")], len(k.split("|"))) for k in GAP.findall(q["text"])]
+        elif q.get("say") and q["fmt"] == "write":
             p.update(fmt="listen", say=say_id(q["say"]), audio=q.get("audio", ""))
         elif q.get("letters"):
             w = list(q["text"])
@@ -448,6 +538,12 @@ def pub_quiz(raw):
             p["tokens"] = w
         elif q["fmt"] == "gap":
             p["parts"] = gap_parts(q["text"])
+        if q.get("passage"):
+            p["passage"] = q["passage"]
+        if q.get("say") and q["fmt"] in ("gap", "order"):
+            p.update(say=say_id(q["say"]), audio=q.get("audio", ""))
+        if q.get("xtra"):
+            p["tokens"] = random.sample(p["tokens"] + q["xtra"], len(p["tokens"]) + len(q["xtra"]))
         out.append(p)
     return out
 
@@ -495,6 +591,10 @@ def grade_quiz(raw, ans):
                 it, _, c = str(s_).rpartition("|")
                 got_[norm(it)] = c
             frac = sum(1 for k, j in want.items() if got_.get(k) == str(j)) / len(want)
+        elif f == "pick":
+            ks = GAP.findall(q["text"])
+            a = a if isinstance(a, list) else []
+            frac = sum(1 for j, k in enumerate(ks) if j < len(a) and norm(a[j]) == norm(k.split("|")[0])) / len(ks)
         elif f in ("gap", "bank"):
             ks = GAP.findall(q["text"])
             a = a if isinstance(a, list) else []

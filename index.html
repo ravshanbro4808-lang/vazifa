@@ -212,7 +212,7 @@ function tabs(){const m=S.me;if(!m)return[];
  t.push(["tl","To’lovlar"],["tp","To’langanlar"]);if(has("tests_manage"))t.push(["mo","Muddati o’tgan"]);
  if(anyp("students_manage","assign"))t.push(["bs","Boshqaruv"]);
  if(m.role=="owner")t.push(["xd","O’qituvchilar"]);t.push(["sz","Sozlamalar"]);return t}
-function go(t){S.fs=S.ft="";S.fk="";S.gen=t=="us"||t=="ug"?1:0;t=t=="us"?"ts":t=="ug"?"st":t;S.tab=t;S.qa=null;S.nt=null;S.task=null;S.img=null;S.blob=null;S.sid=null;S.tid=null;S.lid=null;S.ot=null;S.ok="";S.rc=null;load()}
+function go(t){if(S.ed){S.ed=null;S.nt=null}S.fs=S.ft="";S.fk="";S.gen=t=="us"||t=="ug"?1:0;t=t=="us"?"ts":t=="ug"?"st":t;S.tab=t;S.qa=null;S.nt=null;S.task=null;S.img=null;S.blob=null;S.sid=null;S.tid=null;S.lid=null;S.ot=null;S.ok="";S.rc=null;load()}
 function boot(){api("/api/me").then(d=>{S.me=d.user;S.labels=d.labels||{};S.academy=d.academy||"";S.setup=d.setup;
  return S.me&&S.me.role!="student"?api("/api/meta").then(m=>{S.meta=m}):0}).then(()=>{const t=tabs().sort((a,b)=>(a[0]=="tl")-(b[0]=="tl"));if(S.me&&has("students_manage")&&!S.meta.courses.length)S.tab="bs";S.tab=S.tab||(t[0]&&t[0][0])||"";load()})
  .catch(e=>{$("app").innerHTML='<div class="card"><h2>Telegram ichida oching</h2><p class="mute">'+esc(e.message)+'</p></div>'})}
@@ -253,10 +253,11 @@ function extras(c){let h="";if(c.body)h+=`<p>${esc(c.body)}</p>`;
  if(c.link)h+=`<p><a class="lnk" data-open="${esc(c.link)}" href="${esc(c.link)}" target="_blank" rel="noopener">🔗 Havola</a></p>`;
  if(c.file)h+=`<p><a class="lnk" data-open="/f/${esc(c.file)}" href="/f/${esc(c.file)}" target="_blank" rel="noopener">📎 Faylni ochish</a></p>`;return h}
 function quizForm(c){const Q=c.quiz;
- if(!S.ans||S.ansT!=c.id){S.ansT=c.id;S.ans=Q.map(q=>q.fmt=="mcq"||q.fmt=="err"?null:q.fmt=="match"?q.left.map(()=>""):q.fmt=="gap"||q.fmt=="bank"?q.parts.filter(p=>p===null).map(()=>""):q.fmt=="order"||q.fmt=="multi"?[]:q.fmt=="cats"?q.items.map(()=>null):q.wrong||"")}
+ if(!S.ans||S.ansT!=c.id){S.ansT=c.id;S.ans=Q.map(q=>q.fmt=="mcq"||q.fmt=="err"?null:q.fmt=="pick"?q.choices.map(()=>""):q.fmt=="match"?q.left.map(()=>""):q.fmt=="gap"||q.fmt=="bank"?q.parts.filter(p=>p===null).map(()=>""):q.fmt=="order"||q.fmt=="multi"?[]:q.fmt=="cats"?q.items.map(()=>null):q.wrong||"")}
  const say=(t,au)=>`<button class="wd" data-say="${esc(t)}" ${au?`data-au="${esc(au)}"`:""} style="margin-top:8px">🔊 Tinglash</button>`;
  return Q.map((q,i)=>{const a=S.ans[i];let b="",gi=0;
-  if(q.fmt=="mcq")b=(q.say?say(q.say,q.audio):"")+q.opts.map((o,j)=>`<button class="opt ${a===j?"sel":""}" data-ao="${i}:${j}"><i>${"ABCDEF"[j]}</i><span>${esc(o)}</span></button>`).join("");
+  if(q.fmt=="pick")b='<p class="sent">'+q.parts.map(p=>p===null?(k=>`<span class="chips" style="display:inline-flex;margin:0 4px">${q.choices[k].map(w=>`<button class="wd ${a[k]===w?"sel":""}" data-pk="${i}:${k}" data-w="${esc(w)}">${esc(w)}</button>`).join("")}</span>`)(gi++):esc(p)).join("")+"</p>";
+  else if(q.fmt=="mcq")b=(q.say?say(q.say,q.audio):"")+q.opts.map((o,j)=>`<button class="opt ${a===j?"sel":""}" data-ao="${i}:${j}"><i>${"ABCDEF"[j]}</i><span>${esc(o)}</span></button>`).join("");
   else if(q.fmt=="multi")b=q.opts.map((o,j)=>`<button class="opt ${a.includes(j)?"sel":""}" data-mu="${i}:${j}"><i>${"ABCDEF"[j]}</i><span>${esc(o)}</span></button>`).join("");
   else if(q.fmt=="listen")b=say(q.say,q.audio)+`<input data-aw="${i}" value="${esc(a)}" placeholder="Eshitganingizni yozing">`;
   else if(q.fmt=="match")b=q.left.map((l,j)=>`<div class="mr"><b>${esc(l)}</b><button class="slot" data-slot="${i}:${j}">${esc(a[j]||"shu yerga")}</button></div>`).join("")+`<div class="chips">${q.right.filter(r=>!a.includes(r)).map(r=>`<button class="wd drag" data-drag="${i}" data-w="${esc(r)}">${esc(r)}</button>`).join("")}</div>`;
@@ -268,7 +269,7 @@ function quizForm(c){const Q=c.quiz;
   else if(q.fmt=="err")b='<p class="sent">'+q.words.map((w,k)=>`<button class="tok ${a===k?"sel":""}" data-ef="${i}:${k}">${esc(w)}</button>`).join(" ")+"</p>";
   else if(q.fmt=="cats")b=q.items.map((it,k)=>`<div class="mr"><b>${esc(it)}</b><div class="chips" style="margin:0">${q.names.map((n,c)=>`<button class="wd ${a[k]===c?"sel":""}" data-ct="${i}:${k}:${c}">${esc(n)}</button>`).join("")}</div></div>`).join("");
   else b=(q.wrong?`<p class="sent" style="margin-bottom:0"><s style="text-decoration-color:var(--red)">${esc(q.wrong)}</s></p><label>To’g’ri shaklini yozing</label>`:"")+`<textarea data-aw="${i}" rows="${q.wrong?2:3}">${esc(a)}</textarea>`;
-  return `<div class="qb"><div class="row"><b>${i+1}. ${esc(q.q)}</b><span class="pill">${q.pts} ball</span></div>${q.hint?`<p class="mute" style="margin:4px 0 0">${esc(q.hint)}</p>`:""}${b}</div>`}).join("")}
+  return `<div class="qb"><div class="row"><b>${i+1}. ${esc(q.q)}</b><span class="pill">${q.pts} ball</span></div>${q.hint?`<p class="mute" style="margin:4px 0 0">${esc(q.hint)}</p>`:""}${q.passage?`<p style="white-space:pre-wrap;background:var(--c2);border-radius:14px;padding:12px">${esc(q.passage)}</p>`:""}${q.say&&(q.fmt=="gap"||q.fmt=="order")?say(q.say,q.audio):""}${b}</div>`}).join("")}
 const CIMG='style="width:100%;border-radius:14px;margin-top:10px;min-height:140px;background:var(--soft);box-shadow:0 10px 24px -14px rgba(0,0,0,.5)"';
 const certBtn=id=>`<button class="sm b" style="margin-top:8px" data-cert="${id}">🏅 Sertifikat${S.cert==id?" ▲":""}</button>`+(S.cert==id?`<img data-c="${id}" alt="Sertifikat" ${CIMG}><button class="btn" data-certs="${id}">📩 Chatga yuborish (saqlab olish uchun)</button>`:"");
 function quizRes(c){return c.qpending?'<p><span class="pill y">Yozma javoblar tekshirilmoqda</span></p>':`<p><span class="pill ${c.mscore>=c.pass_score?"g":"r"}">${c.mscore>=c.pass_score?"O’tdi":"O’tmadi"} · ${c.mscore}/${c.max_score}</span></p>`+(c.mscore>=c.pass_score?certBtn(c.id):"")}
@@ -362,7 +363,9 @@ const newQ=kind=>({kind,fmt:kind=="open"?"mcq":"write",pts:1,q:"",hint:"",opts:[
 function eqPts(d){const n=d.qs.length,mx=parseInt(d.max)||0,b=Math.floor(mx/n),x=mx-b*n;d.qs.forEach((q,i)=>q.pts=b+(i<x?1:0))}
 const OPT=["mcq","tf","odd","multi","lmcq"],GAPRX=/\[[^\[\]]+\]/g;
 const blankMiss=q=>{const n=(q.text.match(BL)||[]).length;return q.blanks.slice(0,n).filter(x=>x.trim()).length<n};
+const NW={read:1,tfn:1,pick:["Gap: har qavsda avval to’g’ri, keyin xato","She [goes|go] to school"],extra:["Gap: ortiqcha so’zni qavsga oling","She is very [the] happy"],trans:["To’g’ri tarjima","I like apples"],lorder:["O’quvchi eshitadigan gap","I like apples"],lgap:["Gap: yashiriladigan so’zlarni qavsga oling","I [like] apples"],letters:["So’z: yashiriladigan harflarni qavsga oling","sch[oo]l"]};
 function qerr(d){const mx=+d.max;let s=0;for(let i=0;i<d.qs.length;i++){const q=d.qs[i],n="Savol "+(i+1)+": ",p=parseInt(q.pts),g=(q.text.match(GAPRX)||[]).length,ex=q.extra.split(",").filter(x=>x.trim()).length;if(!(p>=1))return n+"ball kamida 1 bo’lsin";s+=p;
+ if(NW[q.fmt]){if(q.fmt=="read"&&(!q.q.trim()||q.opts.some(o=>!o.trim())))return n+"savol va variantlarni to’ldiring";if(q.fmt!="tfn"&&!q.text.trim())return n+"matnni yozing";continue}
  if(q.fmt=="spell"||q.fmt=="listen"){if(q.text.trim().length<2)return n+"so’zni yozing"}
  else if(OPT.includes(q.fmt)&&q.fmt!="multi"){if(q.fmt=="lmcq"&&!q.text.trim())return n+"eshittiriladigan matnni yozing";if(q.fmt!="lmcq"&&!q.q.trim())return n+"savolni yozing";if(q.opts.some(o=>!o.trim()))return n+"variantlarni to’ldiring"}
  else if(q.fmt=="match"){if(q.pairs.some(p=>!p[0].trim()||!p[1].trim()))return n+"juftliklarni to’ldiring"}
@@ -389,7 +392,7 @@ function errWords(q,i){const w=q.text.trim().split(/\s+/).filter(Boolean);if(q.e
 function outText(q){if(q.fmt=="err"){const w=q.text.trim().split(/\s+/);return q.ew==null?q.text:w.map((x,k)=>k===q.ew?"["+x+"]":x).join(" ")}
  if(["gap","gapopt","bank"].includes(q.fmt)){let k=0;return q.text.replace(BL,()=>"["+(q.blanks[k++]||"").trim()+"]")}return q.text}
 function qCard(q,i){const B=(p,v,o)=>`<input data-b="qs.${i}.${p}" value="${esc(v)}" ${o||""}>`,TA=(p,v,ph,r)=>`<textarea data-b="qs.${i}.${p}" rows="${r||2}" placeholder="${ph}">${esc(v)}</textarea>`,open=q.kind=="open",TQ=ph=>`<label>Topshiriq (ixtiyoriy)</label>${B("q",q.q,'placeholder="'+ph+'"')}`,
- F=open?[["mcq","Variantli"],["tf","To’g’ri / noto’g’ri"],["odd","Ortiqchasini top"],["multi","Bir nechta javob"],["lmcq","🎧 Eshitib tushunish"],["gapopt","Bo’sh joy + variant"],["bank","So’zlar banki"],["err","Xato so’zni top"],["spell","Harflardan so’z"],["match","Moslashtirish"],["order","So’z tartibi"],["lines","Gaplar tartibi"],["cats","Guruhlash"]]:[["write","Yozma javob"],["gap","Bo’sh joy (o’zi yozadi)"],["fix","Xatoni tuzatish"],["listen","Eshitib yozish"]];
+ F=open?[["mcq","Variantli"],["tf","To’g’ri / noto’g’ri"],["odd","Ortiqchasini top"],["multi","Bir nechta javob"],["lmcq","🎧 Eshitib tushunish"],["gapopt","Bo’sh joy + variant"],["bank","So’zlar banki"],["err","Xato so’zni top"],["spell","Harflardan so’z"],["match","Moslashtirish"],["order","So’z tartibi"],["lines","Gaplar tartibi"],["cats","Guruhlash"],["read","📖 O’qib tushunish"],["tfn","📖 Matn: to’g’ri/noto’g’ri/berilmagan"],["pick","Gap ichidan tanlash"],["extra","Ortiqcha so’z"],["trans","So’zlardan tarjima"],["lorder","🎧 Eshitib gap tuzish"]]:[["write","Yozma javob"],["gap","Bo’sh joy (o’zi yozadi)"],["fix","Xatoni tuzatish"],["listen","Eshitib yozish"],["lgap","🎧 Eshitib to’ldirish"],["letters","Tushib qolgan harflar"]];
  let b=`<div class="fm">${F.map(f=>`<button data-qf="${i}:${f[0]}" class="${q.fmt==f[0]?"sel":""}">${f[1]}</button>`).join("")}</div>`;
  if(q.fmt=="spell")b+=TQ("Harflardan so’z tuzing")+`<label>To’g’ri javob: so’z (bo’sh joysiz)</label>${B("text",q.text,'placeholder="school / 학교"')}<p class="mute">Siz yozgan so’z to’g’ri javob hisoblanadi. O’quvchiga uning harflari aralashtirib beriladi, u harflarni bosib so’zni yig’adi.</p>`;
  else if(q.fmt=="listen")b+=TQ("Eshitganingizni yozing")+`<label>To’g’ri javob: o’quvchi eshitadigan va yozadigan so’z yoki gap</label>${B("text",q.text,'placeholder="I like apples"')}${audioEd(q,i)}<p class="mute">Bir nechta to’g’ri yozilish bo’lsa | bilan ajrating.</p>`;
@@ -404,6 +407,10 @@ function qCard(q,i){const B=(p,v,o)=>`<input data-b="qs.${i}.${p}" value="${esc(
  else if(q.fmt=="fix")b+=TQ("Gapdagi xatoni tuzating")+`<label>Xato gap (o’quvchiga shunday ko’rinadi)</label>${B("text",q.text,'placeholder="He don’t like coffee"')}<label>To’g’ri gap</label>${B("key",q.key,'placeholder="He doesn’t like coffee"')}<p class="mute">Bir nechta to’g’ri shakl bo’lsa | bilan ajrating.</p>`;
  else if(q.fmt=="cats")b+=TQ("So’zlarni guruhlarga ajrating")+q.cats.map((c,j)=>`<div style="margin-top:10px"><div class="row"><b>${j+1}-guruh</b>${q.cats.length>2?`<button class="sm" data-qcr="${i}:${j}">✕</button>`:""}</div>${B("cats."+j+".n",c.n,'placeholder="Nomi: Ot (명사)"')}${B("cats."+j+".it",c.it,'placeholder="So’zlari vergul bilan: book, 사과, school"')}</div>`).join("")+(q.cats.length<4?`<button class="sm b" style="margin-top:8px" data-qca="${i}">＋ Guruh</button>`:"");
  else b+=blankEd(q,i,"I ___ a student")+`<p class="mute">Variant berilmaydi, o’quvchi javobni o’zi yozadi.</p>`;
+ if(NW[q.fmt]){const T=(l,ph)=>`<label>${l}</label>${TA("text",q.text,ph,4)}`;b=b.slice(0,b.indexOf("</div>")+6);
+  if(q.fmt=="read")b+=T("Matn","O’qish uchun matn")+`<label>Savol</label>${B("q",q.q)}`+q.opts.map((o,j)=>`<div class="row" style="margin-top:6px"><button class="opt ${q.ok==j?"sel":""}" data-qok="${i}:${j}" style="width:auto;margin:0;padding:6px"><i>${"ABCDEF"[j]}</i></button><div class="grow">${B("opts."+j,o,'style="margin:0"')}</div>${q.opts.length>2?`<button class="sm" data-qor="${i}:${j}">✕</button>`:""}</div>`).join("")+(q.opts.length<6?`<button class="sm b" data-qoa="${i}">＋ Variant</button>`:"");
+  else if(q.fmt=="tfn"){["To’g’ri","Noto’g’ri","Berilmagan"].forEach((n,j)=>{q.cats[j]=q.cats[j]||{n,it:""};q.cats[j].n=n});b+=T("Matn","O’qish uchun matn")+q.cats.map((c,j)=>`<label>${c.n} gaplar (har biri yangi qatorda)</label>${TA("cats."+j+".it",c.it,"",2)}`).join("")}
+  else{if(q.fmt=="trans")b+=`<label>Tarjima qilinadigan gap</label>${B("q",q.q)}`;b+=T(NW[q.fmt][0],NW[q.fmt][1]);if(q.fmt=="trans")b+=`<label>Chalg’ituvchi so’zlar (vergul bilan, ixtiyoriy)</label>${B("extra",q.extra)}`;if(q.fmt=="lorder"||q.fmt=="lgap")b+=audioEd(q,i)}}
  b+=`<label>Izoh: o’quvchi nima qilishi kerak (ixtiyoriy)</label>${B("hint",q.hint)}`;
  return `<div class="card"><div class="row"><b>${i+1}-savol, ${open?"ochiq":"yopiq"}</b><label class="mute" style="margin:0">Ball <input class="sc" data-b="qs.${i}.pts" type="number" min="1" value="${esc(q.pts)}"></label></div>${b}</div>`}
 function genGroups(){const G=S.meta.groups;if(!S.gg)S.gg=G.map(g=>g.id);
@@ -424,6 +431,7 @@ function qaItem(x,i){const q=x.q,a=x.a,r=x.r,first=t=>(t.match(GAPRX)||[]).map(z
  else if(q.fmt=="match"){ans=q.pairs.map((p,j)=>p[0]+" → "+((a||[])[j]||"—")).join("; ");cor=q.pairs.map(p=>p[0]+" → "+p[1]).join("; ")}
  else if(q.fmt=="order"){ans=(a||[]).join(q.lines?" / ":q.letters?"":" ")||"—";cor=q.lines?q.lines.join(" / "):q.text}
  else if(q.fmt=="gap"||q.fmt=="bank"){ans=(a||[]).join(", ")||"—";cor=first(q.text).join(", ")}
+ else if(q.fmt=="pick"){ans=(a||[]).join(", ")||"—";cor=first(q.text).join(", ")}
  else if(q.fmt=="gapopt"){ans=a||"—";cor=first(q.text)[0]}
  else if(q.fmt=="err"){ans=a==null?"—":q.words[a];cor=q.words[q.ok]+(q.key?" → "+q.key:"")}
  else if(q.fmt=="cats"){ans=(a||[]).map(s=>{const k=s.lastIndexOf("|"),c=q.cats[s.slice(k+1)];return s.slice(0,k)+" → "+(c?c.n:"—")}).join("; ")||"—";cor=q.cats.map(c=>c.n+": "+c.it.join(", ")).join("; ")}
@@ -504,14 +512,29 @@ function vPaid(){const D=S.d.done||{},y=new Date().getFullYear(),o=(v,t,c)=>`<op
  h+=L.map(x=>`<div class="card"><h3>✔️ ${esc(x.sname)}</h3><p>Kim tushirdi: <b>${esc(x.payer||"—")}</b><br>Qaysi kartaga: <b>${esc(x.card||"Qo’lda belgilangan")}</b><br>Tasdiqladi: ${esc(x.by||"—")}${x.created?"<br>To’lov yuborilgan vaqti: <b>"+tAsh(x.created)+"</b>":""}</p>${x.id?`<button class="sm b" data-pimg="${x.id}">Chekni ko’rish</button>`:""}</div>`).join("");
  return P.length||L.length?h:h+empty("Bu tanlovga mos to’lov yo’q")}
 const EX={id:0,d:null,qa:null,sid:0};
-function vOld(){const T=(S.d.old||{}).tests||[],D=EX.d;let h="<h1>Muddati o’tgan testlar</h1>";
+function exQa(Q,max){const can=has("grade");const P=Q.items.map((x,i)=>Q.qpts?Q.qpts[i]:x.r.manual?"":x.r.pts);
+ const h=Q.items.map((x,i)=>{const b=qaItem(x,i);return can?b.slice(0,-6)+`<label>Bu savolga ball (0–${x.r.max})</label><input class="qp clamp" type="number" step="0.5" min="0" max="${x.r.max}" value="${P[i]}"></div>`:b}).join("");
+ return can?h+`<p><b>Jami: <span id="qsum">${Math.round(P.reduce((a,v)=>a+(+v||0),0))}</span> / ${max}</b></p><button class="btn" data-qap="1">Tatbiq etish</button>`:h}
+document.addEventListener("input",e=>{const t=e.target;if(!t.classList.contains("clamp"))return;
+ if(t.value!==""&&+t.value>+t.max){t.value=t.max;toast("Eng yuqori ball: "+t.max)}if(+t.value<0)t.value=0;
+ const s=$("qsum");if(s)s.textContent=Math.round([...document.querySelectorAll(".qp")].reduce((a,x)=>a+(+x.value||0),0))});
+const payload=Q=>Q.map(q=>({fmt:q.fmt,pts:parseInt(q.pts),q:q.q,hint:q.hint,opts:q.opts,ok:q.ok,pairs:q.pairs,audio:q.audio,text:outText(q),key:q.fmt=="multi"?q.okm.slice().sort().map(j=>"ABCDEF"[j]).join(","):q.key,extra:q.fmt=="bank"?(()=>{const w=bankW(q);q.blanks.forEach(x=>{const k=w.indexOf(x);if(k>-1)w.splice(k,1)});return w.join(",")})():q.extra,cats:q.cats}));
+function vEdit(){const d=S.nt.d;return `<button class="sm b" data-edx="1">← Bekor qilish</button><div class="card"><h3>${esc(S.ed.title)}: tahrirlash</h3><label>Eng yuqori ball</label><input data-b="max" type="number" value="${esc(d.max)}"><label>O’tish bali</label><input data-b="pass" type="number" value="${esc(d.pass)}"><p><b>Ballar: <span id="qsum">${d.qs.reduce((a,q)=>a+(parseInt(q.pts)||0),0)}</span></b></p><button class="sm b" data-eq="1">Teng bo’lish</button></div>`+d.qs.map((q,i)=>qCard(q,i)+(d.qs.length>1?`<button class="sm" data-edd="${i}">🗑 ${i+1}-savolni o’chirish</button>`:"")).join("")+`<button class="btn ghost" data-eda="open">＋ Variantli savol</button><button class="btn ghost" data-eda="closed">＋ Yozma savol</button><label class="cl"><input type="checkbox" id="edr" ${d.regrade?"checked":""}><i>Eski ballarni yangi javoblar bo’yicha qayta hisoblash</i></label><button class="btn" data-eds="1">Saqlash</button>`}
+function vOld(){if(S.ed&&S.nt)return vEdit();const T=(S.d.old||{}).tests||[],D=EX.d;let h="<h1>Muddati o’tgan testlar</h1>";
  if(!D)return h+(T.map(t=>`<div class="card"><h3>${esc(t.title)}</h3><p class="mute">${t.general?"Oy oxiri testi":"Haftalik test"} · ${esc(t.code)} · tugagan: ${t.ends.replace("T"," ")}</p><button class="btn" data-xo="${t.id}">Ochish</button></div>`).join("")||empty("Muddati o’tgan test yo’q"));
- h+=`<button class="sm b" data-xo="0">← Ro’yxatga</button><div class="card"><h3>${esc(D.title)}: qaytadan berish</h3><label>Boshlanishi</label><input id="xs" type="datetime-local"><label>Tugashi</label><input id="xe" type="datetime-local">${S.me.role=="owner"?'<label class="cl"><input type="checkbox" id="xr"><i>Eski natijalarni o’chirish</i></label>':""}<button class="btn" data-xg="1">Qaytadan berish</button></div>`;
- return h+D.rows.map(r=>`<div class="card"><h3>${esc(r.name)}</h3><p>${r.score==null?"Ball qo’yilmagan":`<b>${r.score}/${D.max}</b> · ${Math.round(100*r.score/D.max)}% · ${r.score>=D.pass?"o’tdi":"o’tmadi"}`}</p>${r.quiz?`<button class="sm b" data-xa="${r.id}">Javoblarni ko’rish</button>`:""}${r.file?`<button class="sm b" data-xf="${esc(r.file)}">Ishni ko’rish</button>`:""}${EX.sid==r.id&&EX.qa?EX.qa.items.map((x,i)=>qaItem(x,i)).join(""):""}${has("grade")&&(r.quiz||r.file)?`<label>Qayta baholash (0–${D.max})</label><input id="xb${r.id}" type="number" value="${r.score==null?"":r.score}"><button class="btn" data-xb="${r.id}">Ballni saqlash</button>`:""}</div>`).join("")}
+ h+=`<button class="sm b" data-xo="0">← Ro’yxatga</button><div class="card"><h3>${esc(D.title)}: qaytadan berish</h3><label>Boshlanishi</label><input id="xs" type="datetime-local"><label>Tugashi</label><input id="xe" type="datetime-local">${S.me.role=="owner"?'<label class="cl"><input type="checkbox" id="xr"><i>Eski natijalarni o’chirish</i></label>':""}<button class="btn ghost" data-ed="${D.id}">✏️ Savollar va javoblarni tahrirlash</button><button class="btn" data-xg="1">Qaytadan berish</button></div>`;
+ return h+D.rows.map(r=>`<div class="card"><h3>${esc(r.name)}</h3><p>${r.score==null?"Ball qo’yilmagan":`<b>${r.score}/${D.max}</b> · ${Math.round(100*r.score/D.max)}% · ${r.score>=D.pass?"o’tdi":"o’tmadi"}`}</p>${r.quiz?`<button class="sm b" data-xa="${r.id}">Javoblarni ko’rish</button>`:""}${r.file?`<button class="sm b" data-xf="${esc(r.file)}">Ishni ko’rish</button>`:""}${EX.sid==r.id&&EX.qa?exQa(EX.qa,D.max):""}${has("grade")&&(r.quiz||r.file)?`<label>Umumiy ball (0–${D.max})</label><input id="xb${r.id}" class="clamp" type="number" min="0" max="${D.max}" value="${r.score==null?"":r.score}"><button class="btn" data-xb="${r.id}">Ballni saqlash</button>`:""}</div>`).join("")}
 const xopen=id=>api("/api/expired/"+id).then(d=>{EX.d=d;view()}).catch(fail);
 document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+ if(d.ed)api("/api/quizedit/"+d.ed).then(r=>{S.ed=r;S.nt={mode:"quiz",d:{title:r.title,max:r.max,pass:r.pass,step:2,regrade:false,qs:r.qs.map(q=>({...newQ(["write","gap","listen","fix","lgap","letters"].includes(q.fmt)?"closed":"open"),...q}))}};view();scrollTo(0,0)}).catch(fail);
+ if(d.edx){S.ed=S.nt=null;view()}
+ if(S.ed&&S.nt){const D=S.nt.d;D.regrade=!!($("edr")&&$("edr").checked);
+  if(d.eda){D.qs.push(newQ(d.eda));view()}if(d.edd!==undefined)armed(b,()=>{D.qs.splice(+d.edd,1);view()});
+  if(d.eds){const e=qerr(D);if(e)return toast(e);api("/api/quizedit",{json:{id:S.ed.id,max_score:+D.max,pass_score:+D.pass,regrade:D.regrade,qs:payload(D.qs)}}).then(()=>{toast("Test saqlandi");const id=S.ed.id;S.ed=S.nt=null;xopen(id)}).catch(fail)}}
  if(d.xo!==undefined){EX.qa=null;EX.sid=0;if(+d.xo)xopen(+d.xo);else{EX.d=null;view()}}
  if(d.xa)api(`/api/quizans/${EX.d.id}/${d.xa}`).then(q=>{EX.qa=q;EX.sid=+d.xa;view()}).catch(fail);
+ if(d.qap){const v=[...document.querySelectorAll(".qp")].map(x=>x.value);if(v.includes(""))return toast("Har bir savolga ball qo’ying");
+  const task=EX.d.id,sid=EX.sid;api("/api/qscore",{json:{task,student:sid,points:v.map(Number)}}).then(r=>{toast("Tatbiq etildi: "+r.score+" ball");return api(`/api/quizans/${task}/${sid}`)}).then(q=>{EX.qa=q;xopen(task)}).catch(fail)}
  if(d.xf)fetch("/api/file/"+d.xf,{headers:{"X-Init-Data":TG?TG.initData:""}}).then(r=>r.blob()).then(x=>{const i=new Image();i.src=URL.createObjectURL(x);i.style.width="100%";b.replaceWith(i)});
  if(d.xb){const v=$("xb"+d.xb).value;if(v==="")return toast("Ballni yozing");api("/api/score",{json:{task:EX.d.id,student:+d.xb,score:+v}}).then(()=>{toast("Ball saqlandi");xopen(EX.d.id)}).catch(fail)}
  if(d.xg){const j={id:EX.d.id,starts:$("xs").value,ends:$("xe").value,reset:!!($("xr")&&$("xr").checked)},go_=()=>api("/api/expired/again",{json:j}).then(()=>{toast("Test qaytadan berildi");EX.d=null;load()}).catch(fail);j.reset?armed(b,go_):go_()}});
@@ -555,6 +578,7 @@ document.addEventListener("click",e=>{
  if(d.ot){S.ot=S.ot==+d.ot?null:+d.ot;S.scroll=1;return view()}
  if(d.oqa){S.tid=+d.oqa;S.qa=S.sid;scrollTo(0,0);return load()}
  if(d.gos){const[si,ti,gi]=d.gos.split(":").map(Number),G=S.meta.groups.find(x=>x.id==gi);S.tab="os";S.gen=0;if(G)S.cid=G.course_id;S.gid=gi;S.sid=si;S.ot=ti;S.ok="";S.tid=null;S.qa=null;S.fs="";S.scroll=1;return load()}
+ if(d.pk!==undefined){const[i,k]=d.pk.split(":").map(Number);S.ans[i][k]=d.w;return view()}
  if(d.ao!==undefined){const[i,j]=d.ao.split(":").map(Number);S.ans[i]=j;return view()}
  if(d.rc!==undefined){S.rc=d.rc?+d.rc:null;S.scroll=1;return view()}
  if(d.gg!==undefined){const G=S.meta.groups.map(g=>g.id);S.gg=d.gg=="all"?G:d.gg=="none"?[]:S.gg.includes(+d.gg)?S.gg.filter(x=>x!=+d.gg):S.gg.concat(+d.gg);return view()}
@@ -588,7 +612,7 @@ document.addEventListener("click",e=>{
   if(d.qpa!==undefined){Q[+d.qpa].pairs.push(["",""]);return view()}
   if(d.qpr!==undefined){const[i,j]=d.qpr.split(":").map(Number);Q[i].pairs.splice(j,1);return view()}
   if(id=="mkq"){const e=S.gen&&!(S.gg||[]).length?"Kamida bitta guruhni belgilang":qerr(D);if(e){buzz("error");return toast(e)}
-   return post("/api/quiz",{grp:S.gid?+S.gid:0,groups:S.gen?S.gg:[],title:D.title,general:S.gen,due:D.due,starts:D.starts,ends:D.ends,note:D.note,max_score:D.max,pass_score:D.pass,qs:Q.map(q=>({fmt:q.fmt,pts:parseInt(q.pts),q:q.q,hint:q.hint,opts:q.opts,ok:q.ok,pairs:q.pairs,audio:q.audio,text:outText(q),key:q.fmt=="multi"?q.okm.slice().sort().map(j=>"ABCDEF"[j]).join(","):q.key,extra:q.fmt=="bank"?(()=>{const w=bankW(q);q.blanks.forEach(x=>{const k=w.indexOf(x);if(k>-1)w.splice(k,1)});return w.join(",")})():q.extra,cats:q.cats}))},()=>{toast("Test yaratildi, o’quvchilarga xabar yuborildi");S.nt=null;load()})}}
+   return post("/api/quiz",{grp:S.gid?+S.gid:0,groups:S.gen?S.gg:[],title:D.title,general:S.gen,due:D.due,starts:D.starts,ends:D.ends,note:D.note,max_score:D.max,pass_score:D.pass,qs:payload(Q)},()=>{toast("Test yaratildi, o’quvchilarga xabar yuborildi");S.nt=null;load()})}}
  if(d.fk!==undefined){S.fk=d.fk;return view()}
  if(d.qaq!==undefined){const[a,c]=d.qaq.split(":").map(Number);S.tid=a;S.qa=c;scrollTo(0,0);return load()}
  if(d.qsv!==undefined){const[a,c]=d.qsv.split(":").map(Number),el=$("ms"+a+"_"+c);if(!el||el.value==="")return toast("Ballni yozing");return post("/api/score",{task:a,student:c,score:el.value},()=>{toast("Ball saqlandi");S.qa=null;S.tid=null;load()})}

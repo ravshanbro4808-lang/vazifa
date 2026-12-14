@@ -439,7 +439,7 @@ async def api_score(r):
     except Exception: return err("Ball raqam bo’lsin")
     if not 0 <= sc <= (t["max_score"] or 100): return err(f"Ball 0 dan {t['max_score']} gacha bo’lsin")
     db.run("INSERT INTO marks(task,student,done,score,upd) VALUES(?,?,1,?,CURRENT_TIMESTAMP) ON CONFLICT(task,student) DO UPDATE SET score=excluded.score, done=1, upd=CURRENT_TIMESTAMP", (t["id"], sid, sc))
-    db.run("UPDATE answers SET pending=0 WHERE task=? AND student=?", (t["id"], sid))
+    db.run("UPDATE answers SET pending=0, qpts=NULL WHERE task=? AND student=?", (t["id"], sid))
     await give_cert(r.app["bot"], t["id"], int(sid))
     return ok()
 
@@ -504,6 +504,47 @@ async def api_quiz(r):
         db.run("INSERT INTO tasks(grp,kind,title,due,max_score,pass_score,created_by,note,quiz,starts,ends,general) VALUES(?,'test',?,?,?,?,?,?,?,?,?,?)",
                (grp, title, str(d.get("due") or "").strip(), mx, ps, u["id"], str(d.get("note") or "").strip(), json.dumps(qs, ensure_ascii=False), st_, en, int(gen)))
     await announce(r.app["bot"])
+    return ok()
+
+def _shape(qs):
+    return [(q["fmt"], len(q.get("opts") or q.get("words") or q.get("pairs") or []), len(db.GAP.findall(q.get("text", ""))), sum(len(c["it"]) for c in q.get("cats", []))) for q in qs]
+
+@R.get("/api/quizedit/{tid}")
+async def api_quizedit_get(r):
+    staff(r, "tests_manage")
+    t = db.one("SELECT * FROM tasks WHERE id=? AND kind='test' AND quiz IS NOT NULL", (int(r.match_info["tid"]),))
+    if not t: return err("Bu testda bot ichidagi savollar yo’q")
+    return ok({"id": t["id"], "title": t["title"], "max": t["max_score"], "pass": t["pass_score"], "qs": db.unclean_quiz(t["quiz"])})
+
+@R.post("/api/quizedit")
+async def api_quizedit(r):
+    u, d = staff(r, "tests_manage"), await r.json()
+    t = db.one("SELECT * FROM tasks WHERE id=? AND kind='test' AND quiz IS NOT NULL", (d.get("id"),))
+    if not t: return err("Test topilmadi")
+    try:
+        mx, ps = int(d["max_score"]), int(d["pass_score"])
+        if mx < 1 or not 0 <= ps <= mx: return err("O’tish bali 0 dan eng yuqori ballgacha bo’lsin")
+        qs = db.clean_quiz(d.get("qs"), mx)
+    except ValueError as e: return err(str(e))
+    except (KeyError, TypeError): return err("Ballarni to’g’ri kiriting")
+    same = _shape(qs) == _shape(json.loads(t["quiz"]))
+    regrade = bool(d.get("regrade"))
+    if regrade and u["role"] != "owner" and not db.has(u, "grade"): return err("Ballni qayta hisoblashga ruxsat yo’q", 403)
+    if regrade and not same: return err("Savol turi yoki variantlar soni o’zgargan: eski javoblarni qayta hisoblab bo’lmaydi. Belgini olib tashlang.")
+    if not regrade and db.one("SELECT 1 FROM marks WHERE task=? AND score>?", (t["id"], mx)):
+        return err("Ba’zi o’quvchilarning balli yangi eng yuqori balldan katta")
+    raw = json.dumps(qs, ensure_ascii=False)
+    db.run("UPDATE tasks SET quiz=?, max_score=?, pass_score=? WHERE id=?", (raw, mx, ps, t["id"]))
+    if not same:
+        db.run("DELETE FROM answers WHERE task=?", (t["id"],))
+    elif regrade:
+        for a in db.q("SELECT student,data FROM answers WHERE task=?", (t["id"],)):
+            got, _, manual = db.grade_quiz(raw, json.loads(a["data"] or "[]"))
+            if manual: continue  # yozma javobli ishlar o’qituvchi qo’ygan ballda qoladi
+            db.run("UPDATE marks SET score=?, upd=CURRENT_TIMESTAMP WHERE task=? AND student=?", (got, t["id"], a["student"]))
+            db.run("UPDATE answers SET auto=?, qpts=NULL, pending=0 WHERE task=? AND student=?", (got, t["id"], a["student"]))
+    else:
+        db.run("UPDATE answers SET qpts=NULL WHERE task=?", (t["id"],))
     return ok()
 
 AUDIO = (".mp3", ".m4a", ".ogg", ".oga", ".wav", ".webm", ".aac", ".opus", ".mp4")
@@ -594,7 +635,32 @@ async def api_quizans(r):
     _, rows, _ = db.grade_quiz(t["quiz"], ans)
     qs = json.loads(t["quiz"])
     return ok({"name": st["name"], "max": t["max_score"], "auto": a["auto"], "pending": a["pending"],
-               "items": [{"q": q, "a": ans[i] if i < len(ans) else None, "r": rows[i]} for i, q in enumerate(qs)]})
+               "items": [{"q": q, "a": ans[i] if i < len(ans) else None, "r": rows[i]} for i, q in enumerate(qs)],
+               "qpts": json.loads(a["qpts"]) if a["qpts"] else None})
+
+try: db._db.execute("ALTER TABLE answers ADD COLUMN qpts TEXT")  # o’qituvchi savolma-savol qo’ygan ballar
+except Exception: pass
+
+@R.post("/api/qscore")
+async def api_qscore(r):
+    u, d = staff(r, "grade"), await r.json()
+    t = db.one("SELECT * FROM tasks WHERE id=? AND kind='test' AND quiz IS NOT NULL", (d.get("task"),))
+    sid = int(d.get("student") or 0)
+    st = db.one("SELECT grp FROM users WHERE id=? AND role='student'", (sid,))
+    if not t or not st or st["grp"] != t["grp"] or not can_see(u, sid): return err("Test yoki o’quvchi topilmadi", 403)
+    if not db.one("SELECT 1 FROM answers WHERE task=? AND student=?", (t["id"], sid)): return err("Javob topilmadi")
+    qs, pts = json.loads(t["quiz"]), d.get("points")
+    if not isinstance(pts, list) or len(pts) != len(qs): return err("Har bir savolga ball qo’ying")
+    try: pts = [float(x) for x in pts]
+    except Exception: return err("Ball raqam bo’lsin")
+    if any(not 0 <= x <= q["pts"] + 1e-9 for x, q in zip(pts, qs)): return err("Savol balli belgilangan balldan oshmasin")
+    mx = t["max_score"] or 100
+    total = round(sum(pts))
+    if total > mx: return err(f"Umumiy ball {mx} dan oshmasin")
+    db.run("INSERT INTO marks(task,student,done,score,upd) VALUES(?,?,1,?,CURRENT_TIMESTAMP) ON CONFLICT(task,student) DO UPDATE SET score=excluded.score, done=1, upd=CURRENT_TIMESTAMP", (t["id"], sid, total))
+    db.run("UPDATE answers SET pending=0, qpts=? WHERE task=? AND student=?", (json.dumps(pts), t["id"], sid))
+    await give_cert(r.app["bot"], t["id"], sid)
+    return ok({"score": total})
 
 # ---------- Davomat ----------
 @R.get("/api/lessons")
