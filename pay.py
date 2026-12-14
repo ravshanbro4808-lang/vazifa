@@ -40,7 +40,8 @@ async def done(r):
         UNION ALL SELECT 0,p.ym,'',u.name,'',p.by,'' FROM payments p JOIN users u ON u.id=p.student
         WHERE p.paid=1 AND {w} AND NOT EXISTS(SELECT 1 FROM payreq q WHERE q.student=p.student AND q.ym=p.ym AND q.status='ok')
         ORDER BY 7 DESC, 2 DESC""", a + a)
-    return ok({"rows": rows})
+    pend = db.q("SELECT * FROM payreq WHERE status='pending' ORDER BY id") if u["role"] == "owner" else []
+    return ok({"rows": rows, "pending": pend})
 
 @R.post("/api/pay/card")
 async def card(r):
@@ -53,7 +54,7 @@ async def card(r):
 
 @R.post("/api/pay/mark")
 async def mark(r):
-    u, d = staff(r, "payments"), await r.json()
+    u, d = need(r, owner=True), await r.json()
     sid, ym = int(d.get("student") or 0), str(d.get("ym", ""))
     if not can_see(u, sid) or not YM.fullmatch(ym): return err("Ruxsat yo’q", 403)
     db.run(MARK, (sid, ym, 1 if d.get("paid") else 0, u["name"])); return ok()
@@ -72,21 +73,29 @@ async def request_(r):
     fn = uuid.uuid4().hex + ".jpg"
     with open(f"{db.DATA}/uploads/{fn}", "wb") as fh: fh.write(raw)
     db.run("INSERT INTO payreq(student,ym,payer,sname,file,card) VALUES(?,?,?,?,?,?)", (u["id"], ym, payer, name, fn, f"•••• {c['number'][-4:]} · {c['holder']}"))
-    tgs = set(OWNERS) | {x["tg_id"] for x in db.q("SELECT u.tg_id FROM users u JOIN perms p ON p.user_id=u.id AND p.perm='payments' WHERE u.role='admin'")}
-    for tg in tgs:
-        await notify(r.app["bot"], tg, f"💳 To’lov so’rovi ({ym})\nKarta: •••• {c['number'][-4:]}\nO’quvchi: {name}\nTo’lovchi: {payer}\nIlovada «To’lovlar» bo’limida tekshiring.")
+    for tg in OWNERS:
+        await notify(r.app["bot"], tg, f"💳 To’lov so’rovi ({ym})\nKarta: •••• {c['number'][-4:]}\nO’quvchi: {name}\nTo’lovchi: {payer}\nIlovada «To’langanlar» bo’limida tekshiring.")
+    await notify(r.app["bot"], u["tg_id"], "📨 To’lov yuborildi. Tasdiqlanishi kutilmoqda.")
     return ok()
 
 @R.post("/api/pay/decide")
 async def decide(r):
-    u, d = staff(r, "payments"), await r.json()
+    u, d = need(r, owner=True), await r.json()
     q = db.one("SELECT * FROM payreq WHERE id=? AND status='pending'", (d.get("id"),))
-    if not q or not can_see(u, q["student"]): return err("So’rov topilmadi")
-    yes = bool(d.get("ok"))
-    db.run("UPDATE payreq SET status=?, by=? WHERE id=?", ("ok" if yes else "no", u["name"], q["id"]))
-    if yes: db.run(MARK, (q["student"], q["ym"], 1, u["name"]))
-    st = db.one("SELECT tg_id FROM users WHERE id=?", (q["student"],))
-    await notify(r.app["bot"], st and st["tg_id"], f"✅ {q['ym']} oyi to’lovi tasdiqlandi." if yes else f"❌ {q['ym']} oyi to’lovi tasdiqlanmadi. Chekni tekshirib, qayta yuboring.")
+    if not q: return err("So’rov topilmadi")
+    paid = lambda s, m: db.one("SELECT 1 FROM payments WHERE student=? AND ym=? AND paid=1", (s, m))
+    sid, ym, yes = q["student"], q["ym"], bool(d.get("ok"))
+    if yes:
+        sid, ym = int(d.get("student") or 0), str(d.get("ym", ""))
+        if not db.one("SELECT 1 FROM users WHERE id=? AND role='student'", (sid,)) or not YM.fullmatch(ym):
+            return err("Avval kim uchun va qaysi oy uchunligini belgilang")
+        if paid(sid, ym): return err("Bu o’quvchining shu oyi allaqachon to’langan")
+    db.run("UPDATE payreq SET status=?, by=?, student=?, ym=? WHERE id=?", ("ok" if yes else "no", u["name"], sid, ym, q["id"]))
+    if yes or not paid(sid, ym): db.run(MARK, (sid, ym, 1 if yes else 0, u["name"]))
+    text = f"✅ {ym} oyi to’lovi tasdiqlandi." if yes else f"❌ {ym} oyi to’lovi rad etildi. Chekni tekshirib, qayta yuboring."
+    for i in {q["student"], sid}:
+        st = db.one("SELECT tg_id FROM users WHERE id=?", (i,))
+        await notify(r.app["bot"], st and st["tg_id"], text)
     return ok()
 
 @R.get("/api/pay/file/{id}")

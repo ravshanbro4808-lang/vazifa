@@ -75,11 +75,10 @@ PERMS = {
     "attendance": ("Davomat belgilash", "Dars ochadi va kirdi / kirmadi belgilaydi"),
     "students_manage": ("Kurs, guruh va o’quvchi qo’shish", "Kurs va guruh ochadi, o’quvchiga login va parol yaratadi"),
     "assign": ("O’quvchilarni kuratorga taqsimlash", "Kim kimning ishini tekshirishini belgilaydi"),
-    "payments": ("To’lovlarni tasdiqlash", "Chekni tekshiradi va to’lov qildi / qilmadi belgilaydi"),
     "analytics": ("Barcha o’quvchilar tahlilini ko’rish", "Hamma guruhlar bo’yicha foiz va natijalar"),
 }
 DEFAULTS = {"curator": ["review", "mark", "attendance"],
-            "admin": ["tasks_add", "review", "mark", "attendance", "students_manage", "assign", "analytics", "payments"]}
+            "admin": ["tasks_add", "review", "mark", "attendance", "students_manage", "assign", "analytics"]}
 
 def perms_of(u):
     if u["role"] == "owner":
