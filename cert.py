@@ -72,57 +72,61 @@ def stamp(size=420, year=None):
 
 def make(name, title, kind, score, mx, group="", date=None):
     """PNG baytlarini qaytaradi. kind: 'Haftalik test' yoki 'Oy oxiri testi'."""
+    PLUM, DARK, ROSE = (142, 31, 99), (61, 15, 58), (232, 71, 106)
     pct = round(100 * score / mx) if mx else 0
     date = date or time.strftime("%d.%m.%Y", time.gmtime(time.time() + 5 * 3600))
     im = Image.new("RGBA", (W, H), PAPER + (255,)); d = ImageDraw.Draw(im)
-    # yumshoq fon naqshi
-    for i in range(0, W + H, 46):
-        d.line([i, 0, i - H, H], fill=(244, 239, 226), width=2)
-    d.rectangle([34, 34, W - 34, H - 34], outline=TEAL, width=14)
-    d.rectangle([62, 62, W - 62, H - 62], outline=GOLD, width=4)
-    d.rectangle([76, 76, W - 76, H - 76], outline=GOLD2, width=2)
-    for x, y, sx, sy in ((120, 120, 1, 1), (W - 120, 120, -1, 1), (120, H - 120, 1, -1), (W - 120, H - 120, -1, -1)):
-        ornament(d, x, y, sx, sy)
+    for r in range(120, 700, 34):  # giyosh naqsh: ikki burchakdan chiqadigan nozik halqalar
+        for x, y in ((0, 0), (W, H)):
+            d.ellipse([x - r, y - r, x + r, y + r], outline=(241, 229, 226), width=2)
+    d.rectangle([0, 0, W - 1, H - 1], outline=DARK, width=44)
+    d.rectangle([44, 44, W - 45, H - 45], outline=GOLD, width=10)
+    d.rectangle([72, 72, W - 73, H - 73], outline=PLUM, width=3)
+    for x, sx in ((72, 1), (W - 72, -1)):
+        for y, sy in ((72, 1), (H - 72, -1)):
+            d.polygon([(x, y), (x + sx * 150, y), (x, y + sy * 150)], fill=PLUM)
+            d.line([x + sx * 180, y, x, y + sy * 180], fill=GOLD, width=8)
 
-    center(d, 150, "HAERON ACADEMY", F("sans", 34, 800), TEAL, track=10)
-    center(d, 205, "SERTIFIKAT", F("serif", 150, 800), TEAL)
-    center(d, 380, "RAG‘BATLANTIRISH SERTIFIKATI", F("sans", 28, 700), GOLD, track=8)
-    center(d, 455, "Hurmatli o‘quvchi", F("serif", 40, 500), MUTE)
-    nf = F("script", 130)
-    while d.textlength(name, font=nf) > W - 520 and nf.size > 70: nf = F("script", nf.size - 6)
-    center(d, 505, name, nf, INK)
-    d.line([W / 2 - 430, 685, W / 2 + 430, 685], fill=GOLD, width=3)
-    d.ellipse([W / 2 - 9, 676, W / 2 + 9, 694], fill=GOLD)
+    def mid(y, text, font, fill):
+        d.text((W / 2, y), text, font=font, fill=fill, anchor="ms")
 
+    def fit(text, face, size, maxw, wght=None):
+        f = F(face, size, wght)
+        while d.textlength(text, font=f) > maxw and size > 30:
+            size -= 4; f = F(face, size, wght)
+        return f
+
+    center(d, 135, "HAERON ACADEMY", F("sans", 36, 800), PLUM, track=14)
+    mid(345, "SERTIFIKAT", F("serif", 150, 800), DARK)
+    center(d, 390, "RAG‘BATLANTIRISH SERTIFIKATI", F("sans", 27, 700), GOLD, track=9)
+    mid(512, "Hurmatli o‘quvchi", F("serif", 38, 500), MUTE)
+    mid(675, name, fit(name, "script", 140, W - 520), PLUM)
+    d.line([520, 735, W - 520, 735], fill=GOLD, width=3)
+    d.polygon([(W / 2, 721), (W / 2 + 16, 735), (W / 2, 749), (W / 2 - 16, 735)], fill=GOLD)
     body = (f"Sizni «{title}» ({kind.lower()}) bo‘yicha {score} ball to‘plaganingiz bilan "
             f"chin qalbimizdan tabriklaymiz va ushbu sertifikatni sizga taqdim qilamiz!")
-    bf = F("sans", 38, 500); y = 718
-    for ln in wrap(d, body, bf, W - 480):
-        center(d, y, ln, bf, INK); y += 56
+    bf = F("sans", 36, 500); lines = wrap(d, body, bf, W - 500)[:3]
+    for i, ln in enumerate(lines):
+        mid(808 + i * 54, ln, bf, INK)
 
-    # ball nishoni
-    bx, by, br = W / 2, y + 120, 92
-    d.ellipse([bx - br - 14, by - br - 14, bx + br + 14, by + br + 14], fill=GOLD2)
-    d.ellipse([bx - br, by - br, bx + br, by + br], fill=TEAL, outline=GOLD, width=6)
-    d.text((bx, by - 22), f"{score}/{mx}", font=F("serif", 54 if len(f"{score}/{mx}") <= 5 else 44, 800), fill=(255, 255, 255), anchor="mm")
-    d.text((bx, by + 34), f"{pct}%", font=F("sans", 34, 800), fill=GOLD2, anchor="mm")
+    # medal va lentalar
+    cx, cy = W / 2, 1080
+    for k, col in ((-1, ROSE), (1, PLUM)):
+        d.polygon([(cx + k * 15, cy + 50), (cx + k * 85, cy + 50), (cx + k * 115, cy + 165), (cx + k * 75, cy + 140), (cx + k * 45, cy + 170)], fill=col)
+    d.polygon([(cx + (118 if j % 2 == 0 else 104) * math.cos(math.pi * j / 24), cy + (118 if j % 2 == 0 else 104) * math.sin(math.pi * j / 24)) for j in range(48)], fill=GOLD)
+    d.ellipse([cx - 92, cy - 92, cx + 92, cy + 92], fill=DARK, outline=GOLD2, width=5)
+    d.text((cx, cy - 16), f"{score}/{mx}", font=fit(f"{score}/{mx}", "serif", 56, 150, 800), fill=(255, 255, 255), anchor="mm")
+    d.text((cx, cy + 40), f"{pct}%", font=F("sans", 32, 800), fill=GOLD2, anchor="mm")
 
-    # pastki qism: sana va guruh (chap), imzo (o‘ng)
-    lf, vf = F("sans", 24, 600), F("sans", 34, 700)
-    ly = H - 330
-    d.text((250, ly), "SANA", font=lf, fill=MUTE); d.text((250, ly + 34), date, font=vf, fill=INK)
-    if group: d.text((250, ly + 96), "GURUH", font=lf, fill=MUTE); d.text((250, ly + 130), group, font=vf, fill=INK)
-    sx = W - 780
-    d.text((sx + 160, ly + 40), "Haeron", font=F("script", 74), fill=TEAL, anchor="mm")
-    d.line([sx, ly + 96, sx + 320, ly + 96], fill=INK, width=2)
-    d.text((sx + 160, ly + 124), "Haeron Academy rahbariyati", font=F("sans", 24, 600), fill=MUTE, anchor="mm")
-    st = stamp(330); im.alpha_composite(st, (int(sx + 250), int(ly - 165)))
+    lf, vf = F("sans", 24, 600), F("sans", 34, 800)
+    d.text((250, 1030), "Sana", font=lf, fill=MUTE); d.text((250, 1064), date, font=vf, fill=INK)
+    if group:
+        d.text((250, 1128), "Guruh", font=lf, fill=MUTE); d.text((250, 1162), group, font=fit(group, "sans", 34, 420, 800), fill=INK)
+    d.text((1420, 1125), "Haeron", font=F("script", 78), fill=PLUM, anchor="ms")
+    d.line([1260, 1145, 1580, 1145], fill=INK, width=2)
+    d.text((1420, 1178), "Haeron Academy rahbariyati", font=F("sans", 23, 600), fill=MUTE, anchor="mm")
+    im.alpha_composite(stamp(250), (1585, 950))
 
-    # eslatma
-    nf2 = F("sans", 25, 500)
-    note = "Eslatma: bu sertifikat o‘quvchini rag‘batlantirish uchun berildi. Tijorat emas, boshqa joylarda tan olinmaydi."
-    ny = H - 150
-    for ln in wrap(d, note, nf2, W - 520):
-        center(d, ny, ln, nf2, MUTE); ny += 36
-
+    nf = F("sans", 23, 500)
+    mid(1295, "Eslatma: bu sertifikat o‘quvchini rag‘batlantirish uchun berildi. Tijorat emas, boshqa joylarda tan olinmaydi.", nf, MUTE)
     out = io.BytesIO(); im.convert("RGB").save(out, "PNG", optimize=True); return out.getvalue()

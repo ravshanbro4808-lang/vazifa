@@ -137,7 +137,7 @@ def cert_info(tid, sid):
 
 def cert_png(t):
     os.makedirs(f"{db.DATA}/certs", exist_ok=True)
-    path = f"{db.DATA}/certs/{t['id']}_{t['sid']}_{t['sc']}.png"
+    path = f"{db.DATA}/certs/{t['id']}_{t['sid']}_{t['sc']}_v2.png"
     if not os.path.exists(path):
         with open(path, "wb") as fh:
             fh.write(cert.make(t["name"] or "O’quvchi", t["title"], "Oy oxiri testi" if t["general"] else "Haftalik test", t["sc"], t["max_score"], t["code"] or ""))
@@ -465,10 +465,16 @@ async def api_task(r):
     if kind == "test" and f.get("mode") == "file" and not hf: return err("Faylni tanlang")
     if g("starts") and g("ends") and g("ends") <= g("starts"): return err("Tugash vaqti boshlanishdan keyin bo’lsin")
     fn = save_upload(fl) if hf else None
+    link, quiz = url(g("link")), None
+    m = re.search(r"/t/([0-9a-f]{8})/?$", link) if kind == "test" else None
+    if m:
+        lib = db.one("SELECT * FROM library WHERE code=?", (m.group(1),))
+        if not lib: return err("Bu havoladagi test topilmadi")
+        ps, mx, quiz, link = round(ps * lib["mx"] / mx), lib["mx"], lib["qs"], ""
     head = "🗓 Yangi oy oxiri testi: " if gen else "📝 Yangi haftalik test: " if kind == "test" else "📚 Yangi vazifa: "
     for grp in targets:
-        db.run("""INSERT INTO tasks(grp,kind,title,body,due,max_score,pass_score,created_by,link,page,items,file,note,starts,ends,general)
-          VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""", (grp, kind, title, g("body"), g("due"), mx, ps, u["id"], url(g("link")), g("page"), g("items"), fn, g("note"), g("starts"), g("ends"), int(gen)))
+        db.run("""INSERT INTO tasks(grp,kind,title,body,due,max_score,pass_score,created_by,link,page,items,file,note,starts,ends,general,quiz)
+          VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""", (grp, kind, title, g("body"), g("due"), mx, ps, u["id"], link, g("page"), g("items"), fn, g("note"), g("starts"), g("ends"), int(gen), quiz))
     await announce(r.app["bot"])
     return ok()
 
@@ -751,7 +757,7 @@ def del_task(i):
         if s["file"]: rmfile(s["file"])
     t = db.one("SELECT file FROM tasks WHERE id=?", (i,))
     if t and t["file"] and not db.one("SELECT 1 FROM tasks WHERE file=? AND id!=?", (t["file"], i)): rmfile(t["file"])
-    for tb in ("subs", "marks", "answers"): db.run(f"DELETE FROM {tb} WHERE task=?", (i,))
+    for tb in ("subs", "marks", "answers", "certs"): db.run(f"DELETE FROM {tb} WHERE task=?", (i,))
     db.run("DELETE FROM tasks WHERE id=?", (i,))
 
 @R.post("/api/delete")
@@ -775,7 +781,7 @@ async def api_delete(r):
         if not db.one("SELECT 1 FROM users WHERE id=? AND role='student'", (i,)): return err("Topilmadi", 404)
         for s in db.q("SELECT file FROM subs WHERE student=?", (i,)):
             if s["file"]: rmfile(s["file"])
-        for tb in ("subs", "marks", "attend", "answers"): db.run(f"DELETE FROM {tb} WHERE student=?", (i,))
+        for tb in ("subs", "marks", "attend", "answers", "certs"): db.run(f"DELETE FROM {tb} WHERE student=?", (i,))
         db.run("DELETE FROM users WHERE id=?", (i,))  # login used_logins'da qoladi: qayta berilmaydi
     else: return err("Noto’g’ri so’rov")
     return ok()
@@ -887,8 +893,11 @@ async def announce(bot):
         db.run("UPDATE tasks SET announced=1 WHERE id=?", (t["id"],))
         what = "Vazifa" if t["kind"] == "hw" else "Oy oxiri testi" if t["general"] else "Haftalik test"
         head = f"🔔 {what} boshlandi: " if t["starts"] else f"📌 Yangi {what.lower()}: "
+        kb = None
+        if t["kind"] == "test" and WEBAPP_URL:
+            kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="✍️ Testni ishlash", web_app=WebAppInfo(url=f"{WEBAPP_URL}?test={t['id']}&g={int(t['general'] or 0)}"))]])
         for st in db.q("SELECT tg_id FROM users WHERE role='student' AND grp=? AND tg_id IS NOT NULL", (t["grp"],)):
-            await notify(bot, st["tg_id"], head + t["title"])
+            await notify(bot, st["tg_id"], head + t["title"], kb)
 
 async def ticker(app):
     async def loop():
@@ -912,7 +921,7 @@ def old_test(tid):
 @R.get("/api/expired")
 async def api_expired(r):
     staff(r, "tests_manage")
-    return ok({"tests": db.q("SELECT t.id,t.title,t.ends,COALESCE(t.general,0) AS general,g.code FROM tasks t JOIN groups g ON g.id=t.grp WHERE t.kind='test' AND COALESCE(t.ends,'')!='' AND t.ends<=? ORDER BY t.ends DESC", (now_tk(),))})
+    return ok({"tests": db.q("SELECT t.id,t.title,t.ends,COALESCE(t.general,0) AS general,g.code,date(t.created,'+5 hours') AS day FROM tasks t JOIN groups g ON g.id=t.grp WHERE t.kind='test' AND COALESCE(t.ends,'')!='' AND t.ends<=? ORDER BY t.ends DESC", (now_tk(),))})
 
 @R.get("/api/expired/{tid}")
 async def api_expired_one(r):
@@ -936,6 +945,87 @@ async def api_again(r):
     db.run("UPDATE tasks SET starts=?, ends=?, announced=0 WHERE id=?", (st, en, t["id"]))
     await announce(r.app["bot"])
     return ok()
+
+# ---------- Test yaratish sayti (/studio) ----------
+import re, secrets
+db._db.execute("CREATE TABLE IF NOT EXISTS library(id INTEGER PRIMARY KEY, code TEXT UNIQUE, title TEXT, mx INTEGER, pass INTEGER, qs TEXT, created_by INTEGER, created TEXT DEFAULT CURRENT_TIMESTAMP)")
+FAILS = {}
+
+def sign(u, exp):
+    return hmac.new(TOKEN.encode(), f"{u['id']}.{exp}.{u['pw']}".encode(), hashlib.sha256).hexdigest()
+
+def teacher(r):
+    try:
+        uid, exp, sig = r.headers.get("X-Studio", "").split(".")
+        u = db.one("SELECT * FROM users WHERE id=?", (int(uid),))
+        if u and u["pw"] and u["role"] != "student" and int(exp) > time.time() and hmac.compare_digest(sig, sign(u, exp)) and db.has(u, "tests_manage"):
+            return u
+    except ValueError:
+        pass
+    raise web.HTTPUnauthorized(text="Qaytadan kiring")
+
+@R.get("/studio")
+async def studio(r): return web.FileResponse(os.path.join(HERE, "studio.html"))
+
+@R.get("/t/{code}")
+async def studio_link(r):
+    raise web.HTTPFound("/studio#" + re.sub(r"[^a-z0-9]", "", r.match_info["code"]))
+
+@R.post("/api/studio/login")
+async def studio_login(r):
+    d, ip = await r.json(), r.headers.get("X-Forwarded-For", r.remote or "").split(",")[-1].strip()
+    n, t0 = FAILS.get(ip, (0, time.time()))
+    if time.time() - t0 > 300: n, t0 = 0, time.time()
+    if n >= 10: return err("Ko’p urinish. 5 daqiqadan keyin qayta kiring", 429)
+    u = db.one("SELECT * FROM users WHERE login=?", (str(d.get("login", "")).strip().lower(),))
+    if not u or not u["pw"] or not db.vpw(str(d.get("password", "")), u["pw"]) or u["role"] == "student" or not db.has(u, "tests_manage"):
+        FAILS[ip] = (n + 1, t0); return err("Login yoki parol noto’g’ri, yoki test yaratishga ruxsat yo’q", 401)
+    exp = int(time.time()) + 86400 * 7
+    return ok({"token": f"{u['id']}.{exp}.{sign(u, exp)}"})
+
+@R.get("/api/studio")
+async def studio_list(r):
+    teacher(r)
+    rows = db.q("SELECT id,code,title,mx,pass,qs,date(created,'+5 hours') AS day FROM library ORDER BY id DESC")
+    for x in rows: x["qs"] = db.unclean_quiz(x["qs"])
+    return ok({"tests": rows, "groups": db.q("SELECT id,code,course FROM groups ORDER BY course,code")})
+
+@R.post("/api/studio/save")
+async def studio_save(r):
+    u, d = teacher(r), await r.json()
+    try:
+        title = str(d.get("title", "")).strip()
+        if not title: return err("Test nomini yozing")
+        mx = sum(int(x["pts"]) for x in d["qs"])
+        ps = int(d["pass"])
+        if not 0 <= ps <= mx: return err(f"O’tish bali 0 dan {mx} gacha bo’lsin")
+        qs = json.dumps(db.clean_quiz(d["qs"], mx), ensure_ascii=False)
+    except ValueError as e: return err(str(e))
+    except (KeyError, TypeError): return err("Savollarni to’liq to’ldiring")
+    if d.get("id"):
+        db.run("UPDATE library SET title=?,mx=?,pass=?,qs=? WHERE id=?", (title, mx, ps, qs, d["id"]))
+    else:
+        db.run("INSERT INTO library(code,title,mx,pass,qs,created_by) VALUES(?,?,?,?,?,?)", (secrets.token_hex(4), title, mx, ps, qs, u["id"]))
+    return ok()
+
+@R.post("/api/studio/attach")
+async def studio_attach(r):
+    u, d = teacher(r), await r.json()
+    t = db.one("SELECT * FROM library WHERE id=?", (d.get("id"),))
+    groups = pick_groups(d.get("groups"))
+    st_, en = str(d.get("starts") or ""), str(d.get("ends") or "")
+    if not t or not groups: return err("Testni va kamida bitta guruhni tanlang")
+    if en and (en <= now_tk() or (st_ and en <= st_)): return err("Tugash vaqti hozirdan va boshlanishdan keyin bo’lsin")
+    for g in groups:
+        db.run("INSERT INTO tasks(grp,kind,title,max_score,pass_score,created_by,quiz,starts,ends,general) VALUES(?,'test',?,?,?,?,?,?,?,?)",
+               (g, t["title"], t["mx"], t["pass"], u["id"], t["qs"], st_, en, int(bool(d.get("general")))))
+    await announce(r.app["bot"])
+    return ok()
+
+@R.post("/api/studio/delete")
+async def studio_delete(r):
+    teacher(r); d = await r.json()
+    db.run("DELETE FROM library WHERE id=?", (d.get("id"),)); return ok()
 
 def make_app(bot):
     import pay  # to'lov yo'llari
