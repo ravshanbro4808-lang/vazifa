@@ -216,7 +216,7 @@ async def api_me(r):
 async def api_login(r):
     d = await r.json()
     if not r.headers.get("X-Init-Data"):  # sayt orqali kirish
-        ip = r.headers.get("X-Forwarded-For", r.remote or "").split(",")[-1].strip()
+        ip = client_ip(r)
         n, t0 = FAILS.get(ip, (0, time.time()))
         if time.time() - t0 > 300: n, t0 = 0, time.time()
         if n >= 10: return err("Ko’p urinish. 5 daqiqadan keyin qayta kiring", 429)
@@ -997,6 +997,12 @@ import re, secrets
 db._db.execute("CREATE TABLE IF NOT EXISTS library(id INTEGER PRIMARY KEY, code TEXT UNIQUE, title TEXT, mx INTEGER, pass INTEGER, qs TEXT, created_by INTEGER, created TEXT DEFAULT CURRENT_TIMESTAMP)")
 FAILS = {}
 
+def client_ip(r):
+    key = os.environ.get("PROXY_KEY")  # alohida sayt orqali kelganda o'quvchining haqiqiy manzili
+    if key and hmac.compare_digest(r.headers.get("X-Proxy-Key", "").encode(), key.encode()):
+        return r.headers.get("X-Client-IP", "")
+    return r.headers.get("X-Forwarded-For", r.remote or "").split(",")[-1].strip()
+
 def sign(u, exp):
     return hmac.new(TOKEN.encode(), f"{u['id']}.{exp}.{u['pw']}".encode(), hashlib.sha256).hexdigest()
 
@@ -1008,10 +1014,24 @@ def teacher(r):
             return u
     except ValueError:
         pass
+    u = web_user(r)  # saytda allaqachon kirgan xodim qayta parol yozmaydi
+    if u and u["role"] != "student" and db.has(u, "tests_manage"):
+        return u
     raise web.HTTPUnauthorized(text="Qaytadan kiring")
 
 @R.get("/studio")
-async def studio(r): return web.FileResponse(os.path.join(HERE, "studio.html"))
+async def studio(r): return themed("studio.html")
+
+def themed(name, extra=""):
+    """Sayt ko'rinishi: o'sha sahifa + klassik dizayn (sayt.css). Botdagi ilova o'zgarmaydi."""
+    read = lambda f: open(os.path.join(HERE, f), encoding="utf-8").read()
+    head, end, tail = read(name).rpartition("</body>")
+    return web.Response(text=head + read("sayt.css") + extra + end + tail, content_type="text/html")
+
+STAFF_LINK = """<script>fetch("/api/me").then(r=>r.json()).then(d=>{const u=d.user;if(u&&u.role!="student"&&(u.role=="owner"||JSON.stringify(u.perms).includes("tests_manage")))document.body.insertAdjacentHTML("afterbegin",'<a class="to-studio" href="/studio">Test yaratish</a>')})</script>"""
+
+@R.get("/sayt")
+async def sayt(r): return themed("index.html", STAFF_LINK)
 
 @R.get("/t/{code}")
 async def studio_link(r):
@@ -1019,7 +1039,7 @@ async def studio_link(r):
 
 @R.post("/api/studio/login")
 async def studio_login(r):
-    d, ip = await r.json(), r.headers.get("X-Forwarded-For", r.remote or "").split(",")[-1].strip()
+    d, ip = await r.json(), client_ip(r)
     n, t0 = FAILS.get(ip, (0, time.time()))
     if time.time() - t0 > 300: n, t0 = 0, time.time()
     if n >= 10: return err("Ko’p urinish. 5 daqiqadan keyin qayta kiring", 429)

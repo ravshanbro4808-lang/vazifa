@@ -1,21 +1,28 @@
 <!doctype html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Haeron test ustaxonasi</title>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#F5E9EB;--p:#FFFFFF;--fg:#2A0F14;--mu:#7A5A60;--ln:#E6CCD1;--a:#8E1F35;--d:#3D0F18;--g:#C49234}
-:root[data-theme="dark"]{--bg:#16070A;--p:#2A1015;--fg:#FBEAED;--mu:#C39BA3;--ln:#4B2129;--a:#C44760;--d:#2A080F}
+*{border-radius:20px}html,body{border-radius:0}
+
+:root{--bg:#E1EFEA;--p:#FFFFFF;--fg:#0C1A15;--mu:#51675F;--ln:#BCD8CE;--a:#1C5440;--d:#0D231B;--g:#C49234}
+:root[data-theme="dark"]{--bg:#050D0A;--p:#0D1A15;--fg:#DAF4EA;--mu:#86AE9F;--ln:#1B332A;--a:#367F65;--d:#071712}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:400 16px/1.5 Figtree,system-ui,sans-serif}
 header{background:var(--d);color:#FFFFFF;padding:22px max(18px,calc(50% - 390px));border-bottom:6px solid var(--g)}h1,h2,h3{font-family:"Bricolage Grotesque",system-ui,sans-serif;margin:0;line-height:1.15}h1{font-size:30px}
 main{max-width:816px;margin:auto;padding:18px 18px 120px}
-.sheet{background:var(--p);border-radius:6px 22px 22px 6px;border-left:7px solid var(--a);padding:18px;margin-top:16px;box-shadow:0 5px 0 var(--ln)}
-input,select,textarea{width:100%;font:inherit;color:var(--fg);background:transparent;border:0;border-bottom:2px solid var(--ln);padding:9px 2px}
+.sheet{background:var(--p);border-radius:30px;border-left:7px solid var(--a);padding:18px;margin-top:16px;box-shadow:0 5px 0 var(--ln)}
+input,select,textarea{width:100%;font:inherit;color:var(--fg);background:transparent;border:2px solid var(--ln);padding:9px 16px}
 :focus-visible{outline:3px solid var(--g);outline-offset:2px}textarea{resize:vertical;min-height:64px}label{display:block;margin-top:12px;color:var(--mu);font-size:14px;font-weight:600}
-button{font:700 15px Figtree,sans-serif;border:2px solid var(--a);background:transparent;color:var(--fg);border-radius:12px;padding:9px 15px;cursor:pointer}
+button{font:700 15px Figtree,sans-serif;border:2px solid var(--a);background:transparent;color:var(--fg);border-radius:22px;padding:9px 15px;cursor:pointer}
 button.main{background:var(--a);color:#FFFFFF}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}
 .opt{display:flex;gap:10px;align-items:center}.opt input[type=radio],.ck input{width:20px;height:20px;accent-color:var(--a);flex:none}
 .ck{display:inline-flex;gap:7px;margin-right:14px;color:var(--fg)}
 .bar{position:fixed;bottom:0;left:0;right:0;background:var(--d);color:#FFFFFF;padding:12px max(18px,calc(50% - 390px));display:flex;gap:10px;align-items:center;justify-content:space-between}.bar button{color:#FFFFFF;border-color:var(--g)}
-#msg{position:fixed;top:12px;left:50%;transform:translateX(-50%);background:var(--g);color:#1B0A0D;padding:10px 18px;border-radius:12px;font-weight:700}#msg:empty{display:none}
-</style></head><body><header><h1>Haeron test ustaxonasi</h1><button id="th" style="margin-top:10px;color:#fff">🌓 Rejim</button></header><main id="m"></main><div id="msg" role="status"></div>
+#msg{position:fixed;top:12px;left:50%;transform:translateX(-50%);background:var(--g);color:#08110D;padding:10px 18px;border-radius:22px;font-weight:700}#msg:empty{display:none}
+
+button,select,input:not([type=checkbox]):not([type=radio]):not([type=range]){border-radius:999px!important}
+textarea,img,video,audio,iframe,table{border-radius:22px!important;overflow:hidden}
+input[type=checkbox]{border-radius:8px!important}
+header{border-radius:0 0 34px 34px}.bar{border-radius:34px 34px 0 0}
+</style></head><body><header><h1>Haeron test ustaxonasi</h1><a href="/sayt" style="color:#F0D99C">Saytga qaytish</a><button id="th" style="margin-top:10px;color:#fff">🌓 Rejim</button></header><main id="m"></main><div id="msg" role="status"></div>
 <script>
 const H=document.documentElement;try{H.dataset.theme=localStorage.getItem("theme")||""}catch(e){}
 H.dataset.theme||=matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light";
@@ -107,5 +114,5 @@ document.addEventListener("click",async e=>{const b=e.target.closest("button");i
   if(d.rm){if(confirm("Ustaxonadan o’chirilsinmi? Berilgan testlar qoladi."))await api("/delete",{id:+d.rm});return load()}
   draw();
  }catch(x){b.disabled=false;say(x.message)}});
-tok?load().then(()=>{const c=location.hash.slice(1),t=D.tests.find(t=>t.code==c);if(t){E=open_(t);draw()}}):login();
+load().then(()=>{const c=location.hash.slice(1),t=D.tests.find(t=>t.code==c);if(t){E=open_(t);draw()}});
 </script></body></html>

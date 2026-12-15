@@ -1,0 +1,19 @@
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@700&family=Lora:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* klassik: fil suyagi, grafit, antik oltin */
+html:root,html.web:root,html:root[data-theme],html.web[data-theme]{--bg:#F4F1EA!important;--c:#FFFDF8!important;--p:#FFFDF8!important;--c2:#F1ECE0!important;--fg:#22242A!important;--mu:#66645E!important;--bd:#DDD3BC!important;--ln:#DDD3BC!important;--soft:#ECE5D3!important;--a:#2B2E36!important;--a1:#2B2E36!important;--a2:#7A5E22!important;--g1:#6E5520!important;--d:#2B2E36!important;--g:#B39044!important;--tile:#FFFDF8!important;--nav:#FFFDF8!important;--edge:#C9BC9C!important}
+html:root[data-theme="dark"],html.web[data-theme="dark"]{--bg:#141519!important;--c:#1F2127!important;--p:#1F2127!important;--c2:#282A31!important;--fg:#F1ECDF!important;--mu:#ABA595!important;--bd:#3B3A35!important;--ln:#3B3A35!important;--soft:#2D2E34!important;--a:#8A6C2A!important;--a1:#D2B066!important;--a2:#D2B066!important;--g1:#D2B066!important;--tile:#282A31!important;--nav:#1F2127!important}
+body{font-family:Lora,Georgia,serif!important}
+h1,h2,h3{font-family:"Cormorant Garamond",Georgia,serif!important;letter-spacing:.01em}
+html body header,html body .hero,html body #topbar .hero{background:linear-gradient(135deg,#1C1E24,#3A3D47)!important;color:#FFFDF8!important;border:0!important;border-bottom:4px solid #B39044!important;border-radius:0 0 40px 40px!important;box-shadow:0 10px 24px rgba(30,28,20,.22)!important}
+html body .card,html body .sheet{background:var(--c)!important;border:1px solid var(--bd)!important;border-radius:30px!important;box-shadow:0 8px 22px rgba(60,48,20,.10)!important;position:relative}
+/* rasmdagi kabi: karta tepasida rangli tasma */
+html body .card::before,html body .sheet::before{content:"";display:block;height:8px;width:72px;border-radius:99px;background:#B39044;margin:0 0 14px}
+html body .btn,html body button.main{background:#2B2E36!important;color:#FFFDF8!important;border:1px solid #B39044!important;box-shadow:0 4px 0 #B39044!important}
+html body .btn.ghost{background:var(--soft)!important;color:var(--fg)!important}
+/* suzuvchi pastki menyu */
+html body #nav,html body .bar{left:10px!important;right:10px!important;bottom:10px!important;border-radius:34px!important;border:1px solid #B39044!important;box-shadow:0 10px 28px rgba(30,28,20,.2)!important}
+html body .bar{background:#2B2E36!important}
+html body #navin .on,html body #navin .sel,html body #navin [aria-current],html body #navin [aria-selected="true"],html body #navin [aria-pressed="true"]{background:#2B2E36!important;color:#F0D99C!important;border-radius:26px!important}
+.to-studio{display:block;width:fit-content;margin:14px auto;padding:12px 24px;border-radius:99px;background:#2B2E36;color:#F0D99C;border:1px solid #B39044;font-weight:700;text-decoration:none}
+</style>
