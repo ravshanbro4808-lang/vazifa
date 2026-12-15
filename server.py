@@ -834,7 +834,7 @@ async def api_delete(r):
 
 @R.post("/api/resetpw")
 async def api_resetpw(r):
-    need(r, "students_manage"); d = await r.json(); pw = str(d.get("password", ""))
+    need(r, "pw_reset"); d = await r.json(); pw = str(d.get("password", ""))
     if not db.pw_ok(pw): return err(db.PW_MSG)
     if not db.one("SELECT 1 FROM users WHERE id=? AND role='student'", (d.get("student"),)): return err("O’quvchi topilmadi")
     db.run("UPDATE users SET pw=? WHERE id=?", (db.hpw(pw), d["student"])); return ok()

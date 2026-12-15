@@ -74,6 +74,7 @@ PERMS = {
     "tests_manage": ("Haftalik test qo’shish", "Test, eng yuqori ball va o’tish balini belgilaydi"),
     "attendance": ("Davomat belgilash", "Dars ochadi va kirdi / kirmadi belgilaydi"),
     "students_manage": ("Kurs, guruh va o’quvchi qo’shish", "Kurs va guruh ochadi, o’quvchiga login va parol yaratadi"),
+    "pw_reset": ("Parolni tiklash", "O’quvchining login-parolini yangilaydi. Faqat ishongan adminga bering"),
     "assign": ("O’quvchilarni kuratorga taqsimlash", "Kim kimning ishini tekshirishini belgilaydi"),
     "analytics": ("Barcha o’quvchilar tahlilini ko’rish", "Hamma guruhlar bo’yicha foiz va natijalar"),
 }
