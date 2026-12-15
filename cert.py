@@ -6,8 +6,8 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 W, H = 2000, 1414
-TEAL, TEAL2, GOLD, GOLD2, INK, MUTE, PAPER = (15, 118, 110), (22, 163, 148), (196, 146, 52), (233, 196, 120), (24, 40, 38), (96, 112, 108), (252, 249, 241)
-STAMP = (32, 72, 178)
+TEAL, TEAL2, GOLD, GOLD2, INK, MUTE, PAPER = (15,118,110), (22,163,148), (196,146,52), (233,196,120), (24,40,38), (96,112,108), (243,251,248)
+STAMP = (32,72,178)
 
 def F(name, size, wght=None):
     f = ImageFont.truetype(os.path.join(HERE, f"cert-{name}.ttf"), size)
@@ -33,7 +33,7 @@ def wrap(d, text, font, maxw):
 
 def ornament(d, x, y, sx, sy):
     """Burchakdagi naqsh."""
-    for i, r in enumerate((90, 62, 34)):
+    for i, r in enumerate((36,75,61)):
         d.arc([x - r, y - r, x + r, y + r], 0, 360, fill=GOLD if i != 1 else TEAL, width=3)
     d.line([x, y, x + sx * 170, y], fill=GOLD, width=3); d.line([x, y, x, y + sy * 170], fill=GOLD, width=3)
     d.ellipse([x - 9, y - 9, x + 9, y + 9], fill=TEAL)
@@ -72,20 +72,21 @@ def stamp(size=420, year=None):
 
 def make(name, title, kind, score, mx, group="", date=None):
     """PNG baytlarini qaytaradi. kind: 'Haftalik test' yoki 'Oy oxiri testi'."""
-    PLUM, DARK, ROSE = (31, 72, 142), (15, 32, 61), (71, 130, 232)
+    PLUM, DARK, ROSE = (28,84,63), (13,37,28), (37,149,108)
     pct = round(100 * score / mx) if mx else 0
     date = date or time.strftime("%d.%m.%Y", time.gmtime(time.time() + 5 * 3600))
     im = Image.new("RGBA", (W, H), PAPER + (255,)); d = ImageDraw.Draw(im)
-    for r in range(120, 700, 34):  # giyosh naqsh: ikki burchakdan chiqadigan nozik halqalar
+    for r in range(120,700,34):  # giyosh naqsh: ikki burchakdan chiqadigan nozik halqalar
         for x, y in ((0, 0), (W, H)):
-            d.ellipse([x - r, y - r, x + r, y + r], outline=(241, 229, 226), width=2)
-    d.rectangle([0, 0, W - 1, H - 1], outline=DARK, width=44)
-    d.rectangle([44, 44, W - 45, H - 45], outline=GOLD, width=10)
-    d.rectangle([72, 72, W - 73, H - 73], outline=PLUM, width=3)
-    for x, sx in ((72, 1), (W - 72, -1)):
-        for y, sy in ((72, 1), (H - 72, -1)):
-            d.polygon([(x, y), (x + sx * 150, y), (x, y + sy * 150)], fill=PLUM)
-            d.line([x + sx * 180, y, x, y + sy * 180], fill=GOLD, width=8)
+            d.ellipse([x - r, y - r, x + r, y + r], outline=(219,235,229), width=2)
+    d.rectangle([0, 0, W - 1, H - 1], fill=None)
+    frame = Image.new("RGBA", (W, H), DARK + (255,)); m = Image.new("L", (W, H), 255)
+    ImageDraw.Draw(m).rounded_rectangle([44, 44, W - 45, H - 45], radius=90, fill=0)
+    frame.putalpha(m); im.alpha_composite(frame)
+    outer = Image.new("L", (W, H), 0)
+    ImageDraw.Draw(outer).rounded_rectangle([0, 0, W - 1, H - 1], radius=130, fill=255)
+    d.rounded_rectangle([44, 44, W - 45, H - 45], radius=90, outline=GOLD, width=10)
+    d.rounded_rectangle([72, 72, W - 73, H - 73], radius=66, outline=PLUM, width=3)
 
     def mid(y, text, font, fill):
         d.text((W / 2, y), text, font=font, fill=fill, anchor="ms")
@@ -115,7 +116,7 @@ def make(name, title, kind, score, mx, group="", date=None):
         d.polygon([(cx + k * 15, cy + 50), (cx + k * 85, cy + 50), (cx + k * 115, cy + 165), (cx + k * 75, cy + 140), (cx + k * 45, cy + 170)], fill=col)
     d.polygon([(cx + (118 if j % 2 == 0 else 104) * math.cos(math.pi * j / 24), cy + (118 if j % 2 == 0 else 104) * math.sin(math.pi * j / 24)) for j in range(48)], fill=GOLD)
     d.ellipse([cx - 92, cy - 92, cx + 92, cy + 92], fill=DARK, outline=GOLD2, width=5)
-    d.text((cx, cy - 16), f"{score}/{mx}", font=fit(f"{score}/{mx}", "serif", 56, 150, 800), fill=(255, 255, 255), anchor="mm")
+    d.text((cx, cy - 16), f"{score}/{mx}", font=fit(f"{score}/{mx}", "serif", 56, 150, 800), fill=(255,255,255), anchor="mm")
     d.text((cx, cy + 40), f"{pct}%", font=F("sans", 32, 800), fill=GOLD2, anchor="mm")
 
     lf, vf = F("sans", 24, 600), F("sans", 34, 800)
@@ -129,4 +130,5 @@ def make(name, title, kind, score, mx, group="", date=None):
 
     nf = F("sans", 23, 500)
     mid(1295, "Eslatma: bu sertifikat o‘quvchini rag‘batlantirish uchun berildi. Tijorat emas, boshqa joylarda tan olinmaydi.", nf, MUTE)
-    out = io.BytesIO(); im.convert("RGB").save(out, "PNG", optimize=True); return out.getvalue()
+    white = Image.new("RGBA", (W, H), (255, 255, 255, 255)); white.paste(im, (0, 0), outer)
+    out = io.BytesIO(); white.convert("RGB").save(out, "PNG", optimize=True); return out.getvalue()
