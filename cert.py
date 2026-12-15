@@ -72,7 +72,7 @@ def stamp(size=420, year=None):
 
 def make(name, title, kind, score, mx, group="", date=None):
     """PNG baytlarini qaytaradi. kind: 'Haftalik test' yoki 'Oy oxiri testi'."""
-    PLUM, DARK, ROSE = (142, 31, 99), (61, 15, 58), (232, 71, 106)
+    PLUM, DARK, ROSE = (31, 72, 142), (15, 32, 61), (71, 130, 232)
     pct = round(100 * score / mx) if mx else 0
     date = date or time.strftime("%d.%m.%Y", time.gmtime(time.time() + 5 * 3600))
     im = Image.new("RGBA", (W, H), PAPER + (255,)); d = ImageDraw.Draw(im)

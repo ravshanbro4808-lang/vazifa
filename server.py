@@ -137,7 +137,7 @@ def cert_info(tid, sid):
 
 def cert_png(t):
     os.makedirs(f"{db.DATA}/certs", exist_ok=True)
-    path = f"{db.DATA}/certs/{t['id']}_{t['sid']}_{t['sc']}_v2.png"
+    path = f"{db.DATA}/certs/{t['id']}_{t['sid']}_{t['sc']}_v3.png"
     if not os.path.exists(path):
         with open(path, "wb") as fh:
             fh.write(cert.make(t["name"] or "O’quvchi", t["title"], "Oy oxiri testi" if t["general"] else "Haftalik test", t["sc"], t["max_score"], t["code"] or ""))
@@ -1021,6 +1021,13 @@ async def studio_attach(r):
                (g, t["title"], t["mx"], t["pass"], u["id"], t["qs"], st_, en, int(bool(d.get("general")))))
     await announce(r.app["bot"])
     return ok()
+
+@R.post("/api/studio/audio")
+async def studio_audio(r):
+    teacher(r)
+    fl = (await r.post()).get("file")
+    if fl is None or not hasattr(fl, "file") or os.path.splitext(fl.filename or "")[1].lower() not in AUDIO: return err("Audio faylni tanlang")
+    return ok({"name": save_upload(fl)})
 
 @R.post("/api/studio/delete")
 async def studio_delete(r):
