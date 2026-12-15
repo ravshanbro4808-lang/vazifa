@@ -6,14 +6,22 @@ html:root[data-theme="dark"],html.web[data-theme="dark"]{--bg:#141519!important;
 body{font-family:Lora,Georgia,serif!important}
 h1,h2,h3{font-family:"Cormorant Garamond",Georgia,serif!important;letter-spacing:.01em}
 html body header,html body .hero,html body #topbar .hero{background:linear-gradient(135deg,#1C1E24,#3A3D47)!important;color:#FFFDF8!important;border:0!important;border-bottom:4px solid #B39044!important;border-radius:0 0 40px 40px!important;box-shadow:0 10px 24px rgba(30,28,20,.22)!important}
-html body .card,html body .sheet{background:var(--c)!important;border:1px solid var(--bd)!important;border-radius:30px!important;box-shadow:0 8px 22px rgba(60,48,20,.10)!important;position:relative}
+html body .card,html body #m .sheet{background:var(--c)!important;border:1px solid var(--bd)!important;border-radius:30px!important;box-shadow:0 8px 22px rgba(60,48,20,.10)!important;position:relative}
 /* rasmdagi kabi: karta tepasida rangli tasma */
-html body .card::before,html body .sheet::before{content:"";display:block;height:8px;width:72px;border-radius:99px;background:#B39044;margin:0 0 14px}
+html body .card::before,html body #m .sheet::before{content:"";display:block;height:8px;width:72px;border-radius:99px;background:#B39044;margin:0 0 14px}
 html body .btn,html body button.main{background:#2B2E36!important;color:#FFFDF8!important;border:1px solid #B39044!important;box-shadow:0 4px 0 #B39044!important}
 html body .btn.ghost{background:var(--soft)!important;color:var(--fg)!important}
 /* suzuvchi pastki menyu */
-html body #nav,html body .bar{left:10px!important;right:10px!important;bottom:10px!important;border-radius:34px!important;border:1px solid #B39044!important;box-shadow:0 10px 28px rgba(30,28,20,.2)!important}
-html body .bar{background:#2B2E36!important}
+@media(max-width:959px){html body #nav{left:10px!important;right:10px!important;bottom:10px!important}}
+html body #nav,html body #m .bar{border-radius:34px!important;border:1px solid #B39044!important;box-shadow:0 10px 28px rgba(30,28,20,.2)!important}
+html body #m .bar{left:10px!important;right:10px!important;bottom:10px!important;background:#2B2E36!important}
 html body #navin .on,html body #navin .sel,html body #navin [aria-current],html body #navin [aria-selected="true"],html body #navin [aria-pressed="true"]{background:#2B2E36!important;color:#F0D99C!important;border-radius:26px!important}
 .to-studio{display:block;width:fit-content;margin:14px auto;padding:12px 24px;border-radius:99px;background:#2B2E36;color:#F0D99C;border:1px solid #B39044;font-weight:700;text-decoration:none}
+/* ikkala sahifa bir xil: grafit + oltin */
+html.web body .hero,html.web body #app .hero,html.web body #topbar .hero{background:linear-gradient(135deg,#1C1E24,#3A3D47)!important;box-shadow:0 4px 0 #B39044!important;border:0!important}
+html.web body .btn,html.web body nav div button[aria-pressed="true"],html.web body .mo[aria-pressed="true"],html.web body .yn .yes,html.web body .fl .sm[aria-pressed="true"],html.web body button.main{background:#2B2E36!important;color:#F0D99C!important;border:1px solid #B39044!important}
+html.web body .btn.ghost{background:var(--soft)!important;color:var(--fg)!important}
+html.web body .hero .kr{margin-right:48px}
+html.web body .card{border-left:1px solid var(--bd)!important}
+html.web body input:focus,html.web body input:focus-visible{border-color:#B39044!important;outline-color:#B39044!important}
 </style>

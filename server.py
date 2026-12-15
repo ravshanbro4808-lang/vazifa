@@ -49,8 +49,8 @@ def raw_me(req):
         return web_user(req)
     t = tg_user(req)
     if t["id"] in OWNERS:
-        return db.get_or_make_owner(t["id"], t.get("first_name"))
-    return db.one("SELECT * FROM users WHERE tg_id=?", (t["id"],))
+        return db.owner_of(t["id"], t.get("first_name"))
+    return db.by_tg(t["id"])
 
 def me(req):
     return db.active(raw_me(req))
@@ -125,6 +125,11 @@ async def notify(bot, tg, text, kb=None, photo=None):
     except Exception:
         pass
 
+async def tell(bot, uid, text, kb=None, photo=None):
+    """Foydalanuvchi kirgan hamma akkauntlarga xabar."""
+    for tg in db.tgs(uid):
+        await notify(bot, tg, text, kb, photo)
+
 def review_kb(sid):
     return InlineKeyboardMarkup(inline_keyboard=[[
         InlineKeyboardButton(text="✅ To’g’ri", callback_data=f"rv:ok:{sid}"),
@@ -135,8 +140,7 @@ async def send_for_review(bot, sid):
     cap = f"📥 {s['name']}: {s['title']}" + (" (TEST)" if s["kind"] == "test" else "")
     path = f"{db.DATA}/uploads/{s['file']}"
     if s["cur"]:
-        c = db.one("SELECT tg_id FROM users WHERE id=?", (s["cur"],))
-        await notify(bot, c and c["tg_id"], cap, review_kb(sid), path)
+        await tell(bot, s["cur"], cap, review_kb(sid), path)
     else:
         for o in OWNERS:
             await notify(bot, o, cap + "\n⚠️ Kurator biriktirilmagan", review_kb(sid), path)
@@ -168,7 +172,7 @@ async def give_cert(bot, tid, sid, force=False):
         if old and old["score"] == t["sc"] and not force: return True
         path = await asyncio.to_thread(cert_png, t)
         db.run("INSERT INTO certs(task,student,score) VALUES(?,?,?) ON CONFLICT(task,student) DO UPDATE SET score=excluded.score", (tid, sid, t["sc"]))
-        await notify(bot, t["tg_id"], f"🏅 Tabriklaymiz! «{t['title']}» bo’yicha {t['sc']}/{t['max_score']} ball. Sertifikatingiz tayyor.", photo=path)
+        await tell(bot, sid, f"🏅 Tabriklaymiz! «{t['title']}» bo’yicha {t['sc']}/{t['max_score']} ball. Sertifikatingiz tayyor.", photo=path)
         return True
     except Exception:
         logging.exception("sertifikat")
@@ -216,13 +220,14 @@ async def api_me(r):
 async def api_login(r):
     d = await r.json()
     if not r.headers.get("X-Init-Data"):  # sayt orqali kirish
-        ip = client_ip(r)
-        n, t0 = FAILS.get(ip, (0, time.time()))
+        # IP + login: bitta odamning xatosi qolganlarni bloklamaydi
+        key = (client_ip(r), str(d.get("login", "")).strip().lower())
+        n, t0 = FAILS.get(key, (0, time.time()))
         if time.time() - t0 > 300: n, t0 = 0, time.time()
         if n >= 10: return err("Ko’p urinish. 5 daqiqadan keyin qayta kiring", 429)
         u = db.one("SELECT * FROM users WHERE login=?", (str(d.get("login", "")).strip().lower(),))
         if not u or not u["pw"] or not db.vpw(str(d.get("password", "")), u["pw"]):
-            FAILS[ip] = (n + 1, t0); return err("Login yoki parol noto’g’ri", 401)
+            FAILS[key] = (n + 1, t0); return err("Login yoki parol noto’g’ri", 401)
         exp = int(time.time()) + 86400 * 7
         res = ok()
         res.set_cookie("web", f"{u['id']}.{exp}.{web_sig(u, exp)}", max_age=86400 * 7, httponly=True, samesite="Strict", secure=WEBAPP_URL.startswith("https"))
@@ -238,6 +243,7 @@ async def api_setup(r):
     if not u or u["role"] != "owner" or u["pw"]: return err("Ruxsat yo’q", 403)
     try: db.set_cred(u, str(d.get("login", "")), str(d.get("password", "")))
     except ValueError as e: return err(str(e))
+    if r.headers.get("X-Init-Data"): db.add_sess(tg_user(r)["id"], u["id"])
     return ok()
 
 @R.post("/api/logout")
@@ -245,8 +251,7 @@ async def api_logout(r):
     u = need(r)
     if not r.headers.get("X-Init-Data"):  # saytdan chiqish botdagi seansga tegmaydi
         res = ok(); res.del_cookie("web"); return res
-    db.run("UPDATE users SET logged_out=1 WHERE id=?", (u["id"],))
-    if u["role"] == "student": db.run("UPDATE users SET tg_id=NULL WHERE id=?", (u["id"],))
+    db.run("DELETE FROM sess WHERE tg_id=?", (tg_user(r)["id"],))  # faqat shu akkaunt chiqadi
     return ok()
 
 @R.post("/api/reset")
@@ -311,7 +316,12 @@ async def api_cred(r):
         return err("Joriy parol noto’g’ri", 401)
     try: db.set_cred(u, str(d.get("login", "")), str(d.get("password", "")))
     except ValueError as e: return err(str(e))
-    return ok()
+    res = ok()
+    if r.headers.get("X-Init-Data"): db.add_sess(tg_user(r)["id"], u["id"])
+    else:  # saytda parol almashtirgan odam chiqib ketmasin
+        fresh, exp = db.one("SELECT * FROM users WHERE id=?", (u["id"],)), int(time.time()) + 86400 * 7
+        res.set_cookie("web", f"{u['id']}.{exp}.{web_sig(fresh, exp)}", max_age=86400 * 7, httponly=True, samesite="Strict", secure=WEBAPP_URL.startswith("https"))
+    return res
 
 @R.get("/api/file/{name}")
 async def api_file(r):
@@ -388,10 +398,9 @@ async def api_review(r):
         s = db.review(int(d["id"]), u, bool(d["ok"]), d.get("comment", ""), d.get("score"), photo)
     except PermissionError as e: return err(str(e), 403)
     except (ValueError, KeyError, TypeError) as e: return err(str(e))
-    st = db.one("SELECT tg_id FROM users WHERE id=?", (s["student"],))
     again = "♻️ Qayta tekshirildi. " if s["status"] != "pending" else ""
     txt = again + (f"✅ Qabul qilindi: {s['title']}" if d["ok"] else f"❌ Xato: {s['title']}\n💬 {d.get('comment','').strip() or 'Rasmga qarang'}")
-    await notify(r.app["bot"], st and st["tg_id"], txt[:1000], photo=f"{db.DATA}/uploads/{photo}" if photo else None)
+    await tell(r.app["bot"], s["student"], txt[:1000], photo=f"{db.DATA}/uploads/{photo}" if photo else None)
     if d["ok"] and s["kind"] == "test": await give_cert(r.app["bot"], s["task"], s["student"])
     return ok()
 
@@ -501,7 +510,7 @@ async def api_task(r):
     if m:
         lib = db.one("SELECT * FROM library WHERE code=?", (m.group(1),))
         if not lib: return err("Bu havoladagi test topilmadi")
-        ps, mx, quiz, link = round(ps * lib["mx"] / mx), lib["mx"], lib["qs"], ""
+        ps, mx, quiz = round(ps * lib["mx"] / mx), lib["mx"], lib["qs"]
     head = "🗓 Yangi oy oxiri testi: " if gen else "📝 Yangi haftalik test: " if kind == "test" else "📚 Yangi vazifa: "
     for grp in targets:
         db.run("""INSERT INTO tasks(grp,kind,title,body,due,max_score,pass_score,created_by,link,page,items,file,note,starts,ends,general,quiz)
@@ -659,9 +668,8 @@ async def api_quiz_submit(r):
     db.run("INSERT INTO marks(task,student,done,score,upd) VALUES(?,?,1,?,CURRENT_TIMESTAMP) ON CONFLICT(task,student) DO UPDATE SET done=1, score=excluded.score, upd=CURRENT_TIMESTAMP", (t["id"], u["id"], None if manual else got))
     what = "Oy oxiri testi" if t["general"] else "Haftalik test"
     res_ = "o’qituvchi tekshirishini kutmoqda" if manual else f"{got}/{t['max_score']} ball, " + ("o’tdi ✅" if got >= (t["pass_score"] or 0) else "o’tmadi ❌")
-    await notify(r.app["bot"], u["tg_id"], f"📝 {what} «{t['title']}»: {res_}")
-    c = u["curator"] and db.one("SELECT tg_id FROM users WHERE id=?", (u["curator"],))
-    for tg in ([c["tg_id"]] if c and c["tg_id"] else OWNERS):
+    await tell(r.app["bot"], u["id"], f"📝 {what} «{t['title']}»: {res_}")
+    for tg in (u["curator"] and db.tgs(u["curator"])) or OWNERS:
         await notify(r.app["bot"], tg, f"📥 {u['name']}, {what.lower()} «{t['title']}»: {res_}")
     if not manual: await give_cert(r.app["bot"], t["id"], u["id"])
     return ok({"score": None if manual else got, "pending": manual, "cert": bool(not manual and cert_info(t["id"], u["id"]))})
@@ -828,6 +836,7 @@ async def api_delete(r):
         for s in db.q("SELECT file FROM subs WHERE student=?", (i,)):
             if s["file"]: rmfile(s["file"])
         for tb in ("subs", "marks", "attend", "answers", "certs"): db.run(f"DELETE FROM {tb} WHERE student=?", (i,))
+        db.run("DELETE FROM sess WHERE user_id=?", (i,))
         db.run("DELETE FROM users WHERE id=?", (i,))  # login used_logins'da qoladi: qayta berilmaydi
     else: return err("Noto’g’ri so’rov")
     return ok()
@@ -837,7 +846,7 @@ async def api_resetpw(r):
     need(r, "pw_reset"); d = await r.json(); pw = str(d.get("password", ""))
     if not db.pw_ok(pw): return err(db.PW_MSG)
     if not db.one("SELECT 1 FROM users WHERE id=? AND role='student'", (d.get("student"),)): return err("O’quvchi topilmadi")
-    db.run("UPDATE users SET pw=? WHERE id=?", (db.hpw(pw), d["student"])); return ok()
+    db.set_pw(d["student"], pw); return ok()
 
 def ints(x):
     out = []
@@ -857,11 +866,9 @@ async def move_students(bot, ids, cur):
         moved += 1
         pend += [x["id"] for x in db.q("SELECT id FROM subs WHERE student=? AND status='pending' ORDER BY created", (sid,))]
     if cur and moved:
-        c = db.one("SELECT tg_id FROM users WHERE id=?", (cur,))
-        tg = c and c["tg_id"]
-        await notify(bot, tg, f"👥 Sizga {moved} ta o’quvchi biriktirildi." + (f"\n📥 Tekshirilmagan ishlar: {len(pend)} ta." if pend else ""))
+        await tell(bot, cur, f"👥 Sizga {moved} ta o’quvchi biriktirildi." + (f"\n📥 Tekshirilmagan ishlar: {len(pend)} ta." if pend else ""))
         for p in pend[:10]: await send_for_review(bot, p)
-        if len(pend) > 10: await notify(bot, tg, f"… yana {len(pend) - 10} ta ish ilovada «Tekshirish» bo’limida kutmoqda.")
+        if len(pend) > 10: await tell(bot, cur, f"… yana {len(pend) - 10} ta ish ilovada «Tekshirish» bo’limida kutmoqda.")
     return moved
 
 @R.post("/api/assign")
@@ -922,6 +929,7 @@ async def api_staff_add(r):
         db.set_perms(uid, db.DEFAULTS[role])
     try: db.set_cred(db.one("SELECT * FROM users WHERE tg_id=?", (tg,)), login, pw)
     except ValueError as e: return err(str(e))
+    if pw or not ex: db.add_sess(tg, db.one("SELECT id FROM users WHERE tg_id=?", (tg,))["id"])
     return ok()
 
 @R.post("/api/perms")
@@ -942,8 +950,8 @@ async def announce(bot):
         kb = None
         if t["kind"] == "test" and WEBAPP_URL:
             kb = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="✍️ Testni ishlash", web_app=WebAppInfo(url=f"{WEBAPP_URL}?test={t['id']}&g={int(t['general'] or 0)}"))]])
-        for st in db.q("SELECT tg_id FROM users WHERE role='student' AND grp=? AND tg_id IS NOT NULL", (t["grp"],)):
-            await notify(bot, st["tg_id"], head + t["title"], kb)
+        for st in db.q("SELECT id FROM users WHERE role='student' AND grp=?", (t["grp"],)):
+            await tell(bot, st["id"], head + t["title"], kb)
 
 async def ticker(app):
     async def loop():
@@ -1039,13 +1047,14 @@ async def studio_link(r):
 
 @R.post("/api/studio/login")
 async def studio_login(r):
-    d, ip = await r.json(), client_ip(r)
-    n, t0 = FAILS.get(ip, (0, time.time()))
+    d = await r.json()
+    key = (client_ip(r), str(d.get("login", "")).strip().lower())
+    n, t0 = FAILS.get(key, (0, time.time()))
     if time.time() - t0 > 300: n, t0 = 0, time.time()
     if n >= 10: return err("Ko’p urinish. 5 daqiqadan keyin qayta kiring", 429)
     u = db.one("SELECT * FROM users WHERE login=?", (str(d.get("login", "")).strip().lower(),))
     if not u or not u["pw"] or not db.vpw(str(d.get("password", "")), u["pw"]) or u["role"] == "student" or not db.has(u, "tests_manage"):
-        FAILS[ip] = (n + 1, t0); return err("Login yoki parol noto’g’ri, yoki test yaratishga ruxsat yo’q", 401)
+        FAILS[key] = (n + 1, t0); return err("Login yoki parol noto’g’ri, yoki test yaratishga ruxsat yo’q", 401)
     exp = int(time.time()) + 86400 * 7
     return ok({"token": f"{u['id']}.{exp}.{sign(u, exp)}"})
 

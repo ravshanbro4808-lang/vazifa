@@ -2,7 +2,7 @@
 import os, re, uuid
 from aiohttp import web
 import db
-from server import R, need, staff, scope, can_see, notify, ok, err, OWNERS
+from server import R, need, staff, scope, can_see, notify, tell, ok, err, OWNERS
 
 db._db.executescript("""
 CREATE TABLE IF NOT EXISTS cards(id INTEGER PRIMARY KEY, number TEXT, holder TEXT);
@@ -75,7 +75,7 @@ async def request_(r):
     db.run("INSERT INTO payreq(student,ym,payer,sname,file,card) VALUES(?,?,?,?,?,?)", (u["id"], ym, payer, name, fn, f"•••• {c['number'][-4:]} · {c['holder']}"))
     for tg in OWNERS:
         await notify(r.app["bot"], tg, f"💳 To’lov so’rovi ({ym})\nKarta: •••• {c['number'][-4:]}\nO’quvchi: {u['name']}\nTo’lovchi: {payer}\nIlovada «To’langanlar» bo’limida tekshiring.")
-    await notify(r.app["bot"], u["tg_id"], "📨 To’lov yuborildi. Tasdiqlanishi kutilmoqda.")
+    await tell(r.app["bot"], u["id"], "📨 To’lov yuborildi. Tasdiqlanishi kutilmoqda.")
     return ok()
 
 @R.post("/api/pay/decide")
@@ -95,8 +95,7 @@ async def decide(r):
     if yes or not paid(sid, ym): db.run(MARK, (sid, ym, 1 if yes else 0, u["name"]))
     text = f"✅ {ym} oyi to’lovi tasdiqlandi." if yes else f"❌ {ym} oyi to’lovi rad etildi. Chekni tekshirib, qayta yuboring."
     for i in {q["student"], sid}:
-        st = db.one("SELECT tg_id FROM users WHERE id=?", (i,))
-        await notify(r.app["bot"], st and st["tg_id"], text)
+        await tell(r.app["bot"], i, text)
     return ok()
 
 @R.get("/api/pay/file/{id}")

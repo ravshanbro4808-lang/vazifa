@@ -111,18 +111,43 @@ def active(u):
     """Paroli bor va chiqib ketmagan foydalanuvchi."""
     return u if u and u["pw"] and not u["logged_out"] else None
 
+# ---- Seanslar: bitta login bilan bir vaqtda bir nechta Telegram akkaunt kira oladi ----
+_yangi = not _db.execute("SELECT 1 FROM sqlite_master WHERE name='sess'").fetchone()
+_db.execute("CREATE TABLE IF NOT EXISTS sess(tg_id INTEGER PRIMARY KEY, user_id INTEGER NOT NULL)")
+if _yangi:  # bir marta: hozir kirib turganlar chiqib ketmaydi
+    _db.execute("INSERT OR IGNORE INTO sess SELECT tg_id,id FROM users WHERE tg_id IS NOT NULL AND pw IS NOT NULL AND COALESCE(logged_out,0)=0")
+    _db.execute("UPDATE users SET tg_id=NULL WHERE role='student'")
+    _db.execute("UPDATE users SET logged_out=0")
+
+def add_sess(tg_id, uid):
+    run("INSERT OR REPLACE INTO sess(tg_id,user_id) VALUES(?,?)", (tg_id, uid))
+
+def by_tg(tg_id):
+    """Shu Telegram akkauntdan kim kirgan."""
+    return one("SELECT u.* FROM users u JOIN sess s ON s.user_id=u.id WHERE s.tg_id=?", (tg_id,))
+
+def owner_of(tg_id, name):
+    u = get_or_make_owner(tg_id, name)
+    u["logged_out"] = 0 if one("SELECT 1 FROM sess WHERE tg_id=? AND user_id=?", (tg_id, u["id"])) else 1
+    return u
+
+def tgs(uid):
+    """Xabar boradigan akkauntlar: kirib turganlarning hammasi (xodimda ro’yxatdagi ID ham)."""
+    return [r["tg_id"] for r in q("SELECT tg_id FROM sess WHERE user_id=? UNION SELECT tg_id FROM users WHERE id=? AND role!='student' AND tg_id IS NOT NULL", (uid, uid))]
+
+_fails = {}  # parolni taxmin qilishdan himoya
+
 def sign_in(tg_id, login, pw):
+    n, t0 = _fails.get(tg_id, (0, time.time()))
+    if time.time() - t0 > 300: n, t0 = 0, time.time()
+    if n >= 10:
+        raise ValueError("Ko’p urinish. 5 daqiqadan keyin qayta kiring")
     u = one("SELECT * FROM users WHERE login=?", (login.strip().lower(),))
     if not u or not u["pw"] or not vpw(pw, u["pw"]):
+        _fails[tg_id] = (n + 1, t0)
         raise ValueError("Login yoki parol noto’g’ri")
-    if u["role"] == "student":
-        if one("SELECT 1 FROM users WHERE tg_id=? AND role!='student'", (tg_id,)):
-            raise ValueError("Bu Telegram akkaunt xodim sifatida band")
-        run("UPDATE users SET tg_id=NULL WHERE tg_id=? AND id!=?", (tg_id, u["id"]))
-        run("UPDATE users SET tg_id=? WHERE id=?", (tg_id, u["id"]))
-    elif u["tg_id"] != tg_id:
-        raise ValueError("Bu login boshqa Telegram akkauntga tegishli")
-    run("UPDATE users SET logged_out=0 WHERE id=?", (u["id"],))
+    _fails.pop(tg_id, None)
+    add_sess(tg_id, u["id"])
     return u
 
 def set_cred(u, login, pw):
@@ -138,7 +163,12 @@ def set_cred(u, login, pw):
         run("INSERT INTO used_logins VALUES(?)", (new,))
         run("UPDATE users SET login=? WHERE id=?", (new, u["id"]))
     if pw:
-        run("UPDATE users SET pw=? WHERE id=?", (hpw(pw), u["id"]))
+        set_pw(u["id"], pw)
+
+def set_pw(uid, pw):
+    """Parol almashsa, eski parol bilan kirganlarning hammasi chiqariladi."""
+    run("UPDATE users SET pw=? WHERE id=?", (hpw(pw), uid))
+    run("DELETE FROM sess WHERE user_id=?", (uid,))
 
 # ---- Parol va login ----
 PW_MSG = "Parol kamida 5 belgi bo’lsin, ichida harf ham, raqam ham bo’lsin"

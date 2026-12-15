@@ -8,7 +8,7 @@ from aiogram.fsm.state import State, StatesGroup
 from aiogram.fsm.storage.memory import MemoryStorage
 from aiogram.types import Message, CallbackQuery, MenuButtonWebApp, WebAppInfo
 import db
-from server import TOKEN, WEBAPP_URL, OWNERS, make_app, open_kb, notify, give_cert
+from server import TOKEN, WEBAPP_URL, OWNERS, make_app, open_kb, tell, give_cert
 
 rt = Router()
 
@@ -20,8 +20,8 @@ class Rv(StatesGroup):
 
 def user_of(tg):
     if tg.id in OWNERS:
-        return db.active(db.get_or_make_owner(tg.id, tg.first_name))
-    return db.active(db.one("SELECT * FROM users WHERE tg_id=?", (tg.id,)))
+        return db.active(db.owner_of(tg.id, tg.first_name))
+    return db.active(db.by_tg(tg.id))
 
 ROLE = {"owner": "Ega", "admin": "Admin", "curator": "O’qituvchi (kurator)", "student": "O’quvchi"}
 
@@ -78,9 +78,8 @@ async def navbat(m: Message):
 # ---- Chatda tekshirish: ✅ izohsiz, ❌ izoh bilan ----
 async def finish(bot, u, sid, ok, comment="", score=None, photo=""):
     s = db.review(sid, u, ok, comment, score, photo)
-    st = db.one("SELECT tg_id FROM users WHERE id=?", (s["student"],))
     txt = f"✅ Qabul qilindi: {s['title']}" + (f"\n🏅 Ball: {score}" if score is not None else "") if ok else f"❌ Xato: {s['title']}\n💬 {comment.strip() or 'Rasmga qarang'}"
-    await notify(bot, st and st["tg_id"], txt[:1000], photo=f"{db.DATA}/uploads/{photo}" if photo else None)
+    await tell(bot, s["student"], txt[:1000], photo=f"{db.DATA}/uploads/{photo}" if photo else None)
     if ok and s["kind"] == "test": await give_cert(bot, s["task"], s["student"])
 
 @rt.callback_query(F.data.startswith("rv:"))

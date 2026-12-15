@@ -216,7 +216,7 @@ function tabs(){const m=S.me;if(!m)return[];
  t.push(["tl","To’lovlar"],["tp","To’langanlar"]);if(has("tests_manage"))t.push(["mo","Muddati o’tgan"]);
  if(anyp("students_manage","assign"))t.push(["bs","Boshqaruv"]);
  if(m.role=="owner")t.push(["xd","O’qituvchilar"]);t.push(["sz","Sozlamalar"]);return t}
-function go(t){if(S.ed){S.ed=null;S.nt=null}S.fs=S.ft="";S.fk="";S.gen=t=="us"||t=="ug"?1:0;t=t=="us"?"ts":t=="ug"?"st":t;S.tab=t;S.qa=null;S.nt=null;S.task=null;S.img=null;S.blob=null;S.sid=null;S.tid=null;S.lid=null;S.ot=null;S.ok="";S.rc=null;load()}
+function go(t){S.qo=null;if(S.ed){S.ed=null;S.nt=null}S.fs=S.ft="";S.fk="";S.gen=t=="us"||t=="ug"?1:0;t=t=="us"?"ts":t=="ug"?"st":t;S.tab=t;S.qa=null;S.nt=null;S.task=null;S.img=null;S.blob=null;S.sid=null;S.tid=null;S.lid=null;S.ot=null;S.ok="";S.rc=null;load()}
 function boot(){api("/api/me").then(d=>{S.me=d.user;S.labels=d.labels||{};S.academy=d.academy||"";S.setup=d.setup;
  return S.me&&S.me.role!="student"?api("/api/meta").then(m=>{S.meta=m}):0}).then(()=>{const t=tabs().sort((a,b)=>(a[0]=="tl")-(b[0]=="tl"));if(S.me&&has("students_manage")&&!S.meta.courses.length)S.tab="bs";S.tab=S.tab||(t[0]&&t[0][0])||"";const u=new URLSearchParams(location.search);if(S.me&&S.me.role=="student"&&+u.get("test")){S.tab="ts";S.gen=+u.get("g")||0;S.task=+u.get("test");S.scroll=1}load()})
  .catch(e=>{$("app").innerHTML='<div class="card"><h2>Telegram ichida oching</h2><p class="mute">'+esc(e.message)+'</p></div>'})}
@@ -254,7 +254,7 @@ function extras(c){let h="";if(c.body)h+=`<p>${esc(c.body)}</p>`;
  if(c.page)h+=`<div class="chips"><span class="pill">📖 ${esc(c.page)}-bet</span></div>`;if(c.items)h+=`<p class="mute" style="margin:8px 0 0">Mashqlar: <b>${esc(c.items)}</b></p>`;
  if(c.note)h+=`<p class="mute" style="margin:8px 0 0">📝 ${esc(c.note)}</p>`;
  if(c.quiz)h+=`<div class="chips"><span class="pill">🤖 ${typeof c.quiz=="string"?JSON.parse(c.quiz).length:c.quiz.length} ta savol</span></div>`;
- if(c.link)h+=`<p><a class="lnk" data-open="${esc(c.link)}" href="${esc(c.link)}" target="_blank" rel="noopener">🔗 Havola</a></p>`;
+ if(c.link&&!(c.quiz&&S.me.role=="student"))h+=`<p><a class="lnk" data-open="${esc(c.link)}" href="${esc(c.link)}" target="_blank" rel="noopener">🔗 Havola</a></p>`;
  if(c.file)h+=`<p><a class="lnk" data-open="/f/${esc(c.file)}" href="/f/${esc(c.file)}" target="_blank" rel="noopener">📎 Faylni ochish</a></p>`;return h}
 function quizForm(c){const Q=c.quiz;
  if(!S.ans||S.ansT!=c.id){S.ansT=c.id;S.ans=Q.map(q=>q.fmt=="mcq"||q.fmt=="err"?null:q.fmt=="pick"?q.choices.map(()=>""):q.fmt=="match"?q.left.map(()=>""):q.fmt=="gap"||q.fmt=="bank"?q.parts.filter(p=>p===null).map(()=>""):q.fmt=="order"||q.fmt=="multi"?[]:q.fmt=="cats"?q.items.map(()=>null):q.wrong||"")}
@@ -283,7 +283,7 @@ function vStudentTasks(k){const T=((S.d.t||{}).tasks||[]).filter(x=>x.kind==k&&(
  const c=T.find(x=>x.id==S.task);if(c){h+=`<div class="card" id="focus"><h2>${esc(c.title)}</h2>${extras(c)}`;
   if(c.kind=="test")h+=`<div class="chips"><span class="pill">Eng yuqori: ${c.max_score}</span><span class="pill">O’tish: ${c.pass_score}</span></div>`;
   if(c.status=="bad")h+=`<p><span class="pill r">Kurator izohi</span> ${esc(c.comment)}</p>${c.cphoto?`<img data-f="${esc(c.cphoto)}" alt="Xato rasmi" style="width:100%;border-radius:28px;margin-top:8px">`:""}`;
-  if(c.quiz){h+=c.answered?quizRes(c):quizForm(c)+'<button class="btn" id="qsend">Testni topshirish</button>'}
+  if(c.quiz){if(c.link&&!c.answered&&S.qo!=c.id)h+=`<p class="mute">Testni boshlash uchun havolani bosing:</p><p><a class="lnk" href="${esc(c.link)}" data-qopen="${c.id}">🔗 ${esc(c.link)}</a></p>`;else h+=c.answered?quizRes(c):quizForm(c)+'<button class="btn" id="qsend">Testni topshirish</button>'}
   else if(c.status=="ok"||c.status=="pending")h+=`<p class="mute">${c.status=="ok"?"Bu ish qabul qilingan.":"Kurator tekshirmoqda."}</p>`;
   else h+=`<label class="sheet" for="ph">${S.img?`<img src="${S.img}" alt="Daftar rasmi">`:"<span>📷<br>Bu yerga bosing va daftar sahifasini suratga oling</span>"}</label><input id="ph" type="file" accept="image/*" capture="environment" hidden><button class="btn ${S.blob&&!S.busy?"":"off"}" id="send" data-hint="Avval daftar rasmini oling 📷">Kuratorga yuborish</button>${S.img?'<button class="btn ghost" id="retake">Qayta olish</button>':""}`;
   h+="</div>"}return h}
@@ -582,6 +582,7 @@ const val=i=>$(i).value;
 function post(p,j,okf){return api(p,{json:j}).then(d=>{buzz("success");if(okf)okf(d)}).catch(fail)}
 function dodge(b){const x=(Math.random()<.5?-1:1)*(40+Math.random()*60);toast(b.dataset.hint||"Avval maydonlarni to’ldiring");buzz("warning");setTimeout(()=>{b.style.transform=""},1100)}
 document.addEventListener("click",e=>{
+ const qo=e.target.closest("a[data-qopen]");if(qo){e.preventDefault();S.qo=+qo.dataset.qopen;S.scroll=1;return view()}
  const lk=e.target.closest("a[data-open]");if(lk&&TG){e.preventDefault();const u=lk.dataset.open;try{TG.openLink(u.startsWith("/")?location.origin+u:u)}catch(x){window.open(u)}return}
  const b=e.target.closest("button");if(!b)return;const d=b.dataset,id=b.id;
  if(b.classList.contains("off"))return dodge(b);
@@ -646,7 +647,7 @@ document.addEventListener("click",e=>{
  if(id=="rpsave")return post("/api/resetpw",{student:S.rp,password:val("rpw")},()=>{toast("Yangi parol saqlandi");S.rp=null;view()});
  if(id=="cpy"){const t=`Haeron Academy\nLogin: ${S.cred.login}\nParol: ${S.cred.password}`;try{navigator.clipboard.writeText(t);toast("Nusxa olindi")}catch(x){toast(t)}return}
  if(id=="goin"){if(!val("lg").trim()||!val("pw")){b.dataset.hint="Login va parolni yozing ✍️";return dodge(b)}return post("/api/login",{login:val("lg"),password:val("pw")},boot)}
- if(d.k){S.task=+d.k;S.img=null;S.blob=null;S.scroll=1;return view()}
+ if(d.k){S.qo=null;S.task=+d.k;S.img=null;S.blob=null;S.scroll=1;return view()}
  if(id=="retake"){S.img=null;S.blob=null;return view()}
  if(id=="send"){S.busy=true;b.classList.add("off");const f=new FormData();f.append("task_id",S.task);f.append("photo",S.blob,"w.jpg");
   return api("/api/submit",{method:"POST",body:f}).then(()=>{buzz("success");const s=$("stamp");s.classList.add("on");setTimeout(()=>{s.classList.remove("on");S.busy=false;S.task=null;S.img=null;S.blob=null;load()},1100)}).catch(x=>{S.busy=false;fail(x);view()})}
@@ -739,6 +740,9 @@ html.web nav .arr{display:none}html.web .app{max-width:760px;margin-left:max(270
 button,select,input:not([type=checkbox]):not([type=radio]):not([type=range]){border-radius:999px!important}
 textarea,img,video,audio,iframe,table{border-radius:22px!important;overflow:hidden}
 input[type=checkbox]{border-radius:8px!important}
+/* login ekranida va yozish paytida menyu chiqmasin */
+nav[hidden]{display:none!important}
+body.typing nav,body.typing #th{display:none!important}
 </style>
 <button id="th" aria-label="Kunduzgi yoki tungi rejim">🌓</button>
 <script>
@@ -746,6 +750,12 @@ input[type=checkbox]{border-radius:8px!important}
 let t="";try{t=localStorage.getItem("theme")||""}catch(e){}
 h.dataset.theme=t||(TG&&TG.initData?TG.colorScheme:matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light");
 $("th").onclick=()=>{h.dataset.theme=h.dataset.theme=="dark"?"light":"dark";try{localStorage.setItem("theme",h.dataset.theme)}catch(e){}};
+// telefonda klaviatura ochiq paytda pastki menyu o'rtaga sakrab chiqmasin
+if(matchMedia("(pointer:coarse)").matches){const typ=el=>el&&el.matches&&el.matches("textarea,input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range])");
+  addEventListener("focusin",e=>document.body.classList.toggle("typing",typ(e.target)));
+  addEventListener("focusout",()=>setTimeout(()=>document.body.classList.toggle("typing",!!typ(document.activeElement)),150))}
+// Enter bosilsa kirish
+addEventListener("keydown",e=>{if(e.key=="Enter"&&(e.target.id=="lg"||e.target.id=="pw")){const b=$("goin")||$("setup");if(b){e.preventDefault();b.click()}}});
 // topshirilgan testga «Javoblar va izohlar» tugmasi
 new MutationObserver(()=>{const f=$("focus");if(!f||!S.me||S.me.role!="student"||f.querySelector("[data-rvw]"))return;
   const x=((S.d.t||{}).tasks||[]).find(x=>x.id==S.task);if(x&&x.quiz&&x.answered)f.insertAdjacentHTML("beforeend",`<button class="btn" data-rvw="${x.id}">Javoblar va izohlar</button>`)}).observe($("app"),{childList:true,subtree:true});
