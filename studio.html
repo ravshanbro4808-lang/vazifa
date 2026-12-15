@@ -1,8 +1,8 @@
 <!doctype html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Haeron test ustaxonasi</title>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#E9EDF5;--p:#FFFFFF;--fg:#0F192A;--mu:#5A667A;--ln:#CCD6E6;--a:#1F488E;--d:#0F203D;--g:#C49234}
-@media(prefers-color-scheme:dark){:root{--bg:#070C16;--p:#101A2A;--fg:#EAF0FB;--mu:#9BAAC3;--ln:#21304B;--a:#4775C4;--d:#08142A}}
+:root{--bg:#F5E9EB;--p:#FFFFFF;--fg:#2A0F14;--mu:#7A5A60;--ln:#E6CCD1;--a:#8E1F35;--d:#3D0F18;--g:#C49234}
+:root[data-theme="dark"]{--bg:#16070A;--p:#2A1015;--fg:#FBEAED;--mu:#C39BA3;--ln:#4B2129;--a:#C44760;--d:#2A080F}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:400 16px/1.5 Figtree,system-ui,sans-serif}
 header{background:var(--d);color:#FFFFFF;padding:22px max(18px,calc(50% - 390px));border-bottom:6px solid var(--g)}h1,h2,h3{font-family:"Bricolage Grotesque",system-ui,sans-serif;margin:0;line-height:1.15}h1{font-size:30px}
 main{max-width:816px;margin:auto;padding:18px 18px 120px}
@@ -14,9 +14,16 @@ button.main{background:var(--a);color:#FFFFFF}.row{display:flex;flex-wrap:wrap;g
 .opt{display:flex;gap:10px;align-items:center}.opt input[type=radio],.ck input{width:20px;height:20px;accent-color:var(--a);flex:none}
 .ck{display:inline-flex;gap:7px;margin-right:14px;color:var(--fg)}
 .bar{position:fixed;bottom:0;left:0;right:0;background:var(--d);color:#FFFFFF;padding:12px max(18px,calc(50% - 390px));display:flex;gap:10px;align-items:center;justify-content:space-between}.bar button{color:#FFFFFF;border-color:var(--g)}
-#msg{position:fixed;top:12px;left:50%;transform:translateX(-50%);background:var(--g);color:#0A101B;padding:10px 18px;border-radius:12px;font-weight:700}#msg:empty{display:none}
-</style></head><body><header><h1>Haeron test ustaxonasi</h1></header><main id="m"></main><div id="msg" role="status"></div>
+#msg{position:fixed;top:12px;left:50%;transform:translateX(-50%);background:var(--g);color:#1B0A0D;padding:10px 18px;border-radius:12px;font-weight:700}#msg:empty{display:none}
+</style></head><body><header><h1>Haeron test ustaxonasi</h1><button id="th" style="margin-top:10px;color:#fff">🌓 Rejim</button></header><main id="m"></main><div id="msg" role="status"></div>
 <script>
+const H=document.documentElement;try{H.dataset.theme=localStorage.getItem("theme")||""}catch(e){}
+H.dataset.theme||=matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light";
+document.getElementById("th").onclick=()=>{H.dataset.theme=H.dataset.theme=="dark"?"light":"dark";try{localStorage.setItem("theme",H.dataset.theme)}catch(e){}};
+// tayyor mashqlar: mavjud turlar asosida
+const PRE={ant:["Antonim yozish","write",{q:"So’zning antonimini yozing: "}],def:["Ta’rifdan so’z tuzish","spell",{q:"Ta’rif: "}],
+qa:["Savolga javobni ulash","match",{q:"Har bir savolga mos javobni tanlang"}],sort:["To’g’ri va xato gaplarni ajratish","cats",{q:"Gaplarni ajrating",cats:[{n:"To’g’ri",it:""},{n:"Xato",it:""}]}],
+ltf:["Eshitib to’g’ri / noto’g’ri","lmcq",{opts:["To’g’ri","Noto’g’ri"]}],ans:["Savolga gap tuzib javob berish","order",{q:"Savol: "}]};
 const $=i=>document.getElementById(i),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 // tur: [bo'lim, nom, maydonlar]. o=variantlar, t=matn, T=ko'p qatorli, k=javob, x=qo'shimcha
 const AU=["lgap","listen","lmcq","lorder"];
@@ -55,7 +62,7 @@ async function api(p,j){const r=await fetch("/api/studio"+p,{method:j?"POST":"GE
   if(r.status==401&&p!="/login"){tok="";login()}if(!r.ok)throw Error(d.error);return d}
 const load=()=>api("").then(d=>{D=d;draw()}).catch(e=>say(e.message));
 function login(){$("m").innerHTML=`<div class="sheet"><h2>Kirish</h2><p>Botdagi o’qituvchi login va parolingiz bilan kiring.</p><label>Login<input id="l" autocapitalize="none"></label><label>Parol<input id="p" type="password"></label><div class="row"><button class="main" data-in="1">Kirish</button></div></div>`}
-const blank=f=>({fmt:f,pts:1,q:"",text:"",key:"",extra:"",audio:"",opts:["",""],ok:0,pairs:[["",""],["",""]],cats:(f=="tfn"?["To’g’ri","Noto’g’ri","Berilmagan"]:["",""]).map(n=>({n,it:""}))});
+const blank=f=>({fmt:f,pts:1,q:"",text:"",key:"",extra:"",audio:"",exp:"",opts:["",""],ok:0,pairs:[["",""],["",""]],cats:(f=="tfn"?["To’g’ri","Noto’g’ri","Berilmagan"]:["",""]).map(n=>({n,it:""}))});
 function card(q,i){const F_=TY[q.fmt][2],inp=(k,l,area)=>`<label>${l}${area?`<textarea data-i="${i}" data-k="${k}">${esc(q[k])}</textarea>`:`<input data-i="${i}" data-k="${k}" value="${esc(q[k])}">`}</label>`;
   let b=inp("q",q.fmt=="tf"?"Gap":q.fmt=="trans"?"Asl gap (tarjima qilinadigan)":"Savol yoki topshiriq");
   if(F_.t)b+=inp("text",F_.t);if(F_.T)b+=inp("text",F_.T,1);
@@ -64,11 +71,13 @@ function card(q,i){const F_=TY[q.fmt][2],inp=(k,l,area)=>`<label>${l}${area?`<te
   if(F_.c)b+=q.cats.map((c,j)=>`<div class="opt">${q.fmt=="tfn"?`<b>${c.n}</b>`:`<input data-i="${i}" data-c="${j}" data-s="n" value="${esc(c.n)}" placeholder="Guruh nomi">`}<textarea data-i="${i}" data-c="${j}" data-s="it" placeholder="${q.fmt=="tfn"?"Gaplar, har biri yangi qatorda":"So’zlar, vergul bilan"}">${esc(c.it)}</textarea></div>`).join("")+(q.fmt=="cats"&&q.cats.length<4?`<div class="row"><button data-addc="${i}">Guruh qo’shish</button></div>`:"");
   if(q.fmt=="match")b+=q.pairs.map((p,j)=>`<div class="opt">${[0,1].map(s=>`<input data-i="${i}" data-p="${j}" data-s="${s}" value="${esc(p[s])}" placeholder="${s?"Tarjimasi":"So’z"}">`).join("")}</div>`).join("")+`<div class="row"><button data-addp="${i}">Juftlik qo’shish</button></div>`;
   if(AU.includes(q.fmt))b+=`<label>Audio (ixtiyoriy, yuklanmasa matn o’qib beriladi)<input type="file" accept="audio/*" data-au="${i}"></label>${q.audio?`<audio controls src="/a/${esc(q.audio)}"></audio>`:""}`;
+  b+=inp("exp","To’g’ri javob izohi (o’quvchi topshirgach ko’radi)",1);
   return `<section class="sheet" id="q${i}"><h3>${i+1}. ${TY[q.fmt][1]}</h3>${b}<div class="row"><label style="margin:0;width:110px">Ball<input type="number" min="1" data-i="${i}" data-k="pts" value="${q.pts}"></label><button data-del="${i}">Savolni o’chirish</button></div></section>`}
 const menu=()=>[...new Set(Object.values(TY).map(v=>v[0]))].map(g=>`<label>${g}</label><div class="row" style="margin-top:4px">${Object.entries(TY).filter(e=>e[1][0]==g).map(([k,v])=>`<button data-add="${k}">${v[1]}</button>`).join("")}</div>`).join("");
+const pre=()=>`<label>Tayyor mashqlar</label><div class="row" style="margin-top:4px">${Object.entries(PRE).map(([k,v])=>`<button data-pre="${k}">${v[0]}</button>`).join("")}</div>`;
 const total=()=>E.qs.reduce((a,q)=>a+(+q.pts||0),0);
 function draw(){const m=$("m");
-  if(E)return m.innerHTML=`<div class="sheet"><label style="margin:0">Test nomi<input data-t="title" value="${esc(E.title)}"></label><label>O’tish bali<input type="number" data-t="pass" value="${esc(E.pass)}"></label></div>${E.qs.map(card).join("")}<div class="sheet"><h3>Savol qo’shish</h3>${menu()}</div><div class="bar"><button data-back="1">Ortga</button><b>Jami: <span id="sum">${total()}</span> ball</b><button class="main" data-save="1">Saqlash</button></div>`;
+  if(E)return m.innerHTML=`<div class="sheet"><label style="margin:0">Test nomi<input data-t="title" value="${esc(E.title)}"></label><label>O’tish bali<input type="number" data-t="pass" value="${esc(E.pass)}"></label></div>${E.qs.map(card).join("")}<div class="sheet"><h3>Savol qo’shish</h3>${menu()}${pre()}</div><div class="bar"><button data-back="1">Ortga</button><b>Jami: <span id="sum">${total()}</span> ball</b><button class="main" data-save="1">Saqlash</button></div>`;
   if(A)return m.innerHTML=`<div class="sheet"><h2>${esc(A.title)}</h2><label>Qayerga qo’shiladi<select id="kind"><option value="0">Haftalik test</option><option value="1">Oy oxiri testi</option></select></label><label>Guruhlar</label>${D.groups.map(g=>`<label class="ck"><input type="checkbox" value="${g.id}">${esc(g.code)}</label>`).join("")||"Avval ilovada guruh oching."}<label>Boshlanishi (Toshkent vaqti)<input type="datetime-local" id="s"></label><label>Tugashi<input type="datetime-local" id="e"></label><div class="row"><button data-back="1">Ortga</button><button class="main" data-att="1">Testga qo’shish</button></div></div>`;
   let L=D.tests,h=`<div class="row"><button class="main" data-new="1">Yangi test yaratish</button></div><div class="row">`;
   [["y",0,4,"Barcha yillar",v=>v],["m",5,7,"Barcha oylar",v=>MN[v-1]],["d",8,10,"Barcha sanalar",v=>+v]].forEach(([k,a,b,all,n])=>{const V=[...new Set(L.map(t=>t.day.slice(a,b)))].sort();h+=`<select style="width:auto" data-f="${k}" aria-label="${all}"><option value="">${all}</option>${V.map(v=>`<option value="${v}" ${F[k]==v?"selected":""}>${n(v)}</option>`).join("")}</select>`;if(F[k])L=L.filter(t=>t.day.slice(a,b)==F[k])});
@@ -91,7 +100,7 @@ document.addEventListener("click",async e=>{const b=e.target.closest("button");i
   if(d.in){tok=(await api("/login",{login:$("l").value,password:$("p").value})).token;try{localStorage.setItem("st",tok)}catch(x){}return load()}
   if(d.new)E={title:"",pass:1,qs:[blank("mcq")]};if(d.edit)E=open_(find(d.edit));if(d.to)A=find(d.to);if(d.back)E=A=null;
   if(d.add){E.qs.push(blank(d.add));draw();return $("q"+(E.qs.length-1)).scrollIntoView({behavior:"smooth"})}if(d.del&&confirm("Savol o’chirilsinmi?"))E.qs.splice(d.del,1);
-  if(d.addc)E.qs[d.addc].cats.push({n:"",it:""});if(d.addo)E.qs[d.addo].opts.push("");if(d.addp)E.qs[d.addp].pairs.push(["",""]);
+  if(d.pre){const p=PRE[d.pre];E.qs.push({...blank(p[1]),...structuredClone(p[2])})}if(d.addc)E.qs[d.addc].cats.push({n:"",it:""});if(d.addo)E.qs[d.addo].opts.push("");if(d.addp)E.qs[d.addp].pairs.push(["",""]);
   if(d.copy){const u=location.origin+"/t/"+d.copy;try{await navigator.clipboard.writeText(u);say("Havola nusxalandi")}catch(x){prompt("Havola",u)}return}
   if(d.save){b.disabled=true;await api("/save",{...E,qs:E.qs.map(q=>({...q,opts:q.fmt=="tf"?undefined:q.opts,cats:["cats","tfn"].includes(q.fmt)?q.cats:undefined}))});E=null;say("Test saqlandi");return load()}
   if(d.att){b.disabled=true;await api("/attach",{id:A.id,general:+$("kind").value,groups:[...document.querySelectorAll(".ck input:checked")].map(x=>x.value),starts:$("s").value,ends:$("e").value});A=null;say("Test qo’shildi, o’quvchilarga boshlanish vaqtida xabar boradi")}

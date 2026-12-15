@@ -30,7 +30,23 @@ def tg_user(req):
         raise web.HTTPUnauthorized(text="Seans eskirgan, ilovani qayta oching")
     return json.loads(p["user"])
 
+def web_sig(u, exp):
+    return hmac.new(TOKEN.encode(), f"web.{u['id']}.{exp}.{u['pw']}".encode(), hashlib.sha256).hexdigest()
+
+def web_user(req):
+    """Brauzerdagi sayt: botdagi login/parol bilan kirgan foydalanuvchi."""
+    try:
+        uid, exp, sig = req.cookies.get("web", "").split(".")
+        u = db.one("SELECT * FROM users WHERE id=?", (int(uid),))
+        if u and u["pw"] and int(exp) > time.time() and hmac.compare_digest(sig, web_sig(u, exp)):
+            return {**u, "logged_out": 0}
+    except ValueError:
+        pass
+    return None
+
 def raw_me(req):
+    if not req.headers.get("X-Init-Data"):
+        return web_user(req)
     t = tg_user(req)
     if t["id"] in OWNERS:
         return db.get_or_make_owner(t["id"], t.get("first_name"))
@@ -198,7 +214,20 @@ async def api_me(r):
 
 @R.post("/api/login")
 async def api_login(r):
-    t, d = tg_user(r), await r.json()
+    d = await r.json()
+    if not r.headers.get("X-Init-Data"):  # sayt orqali kirish
+        ip = r.headers.get("X-Forwarded-For", r.remote or "").split(",")[-1].strip()
+        n, t0 = FAILS.get(ip, (0, time.time()))
+        if time.time() - t0 > 300: n, t0 = 0, time.time()
+        if n >= 10: return err("Ko’p urinish. 5 daqiqadan keyin qayta kiring", 429)
+        u = db.one("SELECT * FROM users WHERE login=?", (str(d.get("login", "")).strip().lower(),))
+        if not u or not u["pw"] or not db.vpw(str(d.get("password", "")), u["pw"]):
+            FAILS[ip] = (n + 1, t0); return err("Login yoki parol noto’g’ri", 401)
+        exp = int(time.time()) + 86400 * 7
+        res = ok()
+        res.set_cookie("web", f"{u['id']}.{exp}.{web_sig(u, exp)}", max_age=86400 * 7, httponly=True, samesite="Strict", secure=WEBAPP_URL.startswith("https"))
+        return res
+    t = tg_user(r)
     try: db.sign_in(t["id"], str(d.get("login", "")), str(d.get("password", "")))
     except ValueError as e: return err(str(e), 401)
     return ok()
@@ -214,6 +243,8 @@ async def api_setup(r):
 @R.post("/api/logout")
 async def api_logout(r):
     u = need(r)
+    if not r.headers.get("X-Init-Data"):  # saytdan chiqish botdagi seansga tegmaydi
+        res = ok(); res.del_cookie("web"); return res
     db.run("UPDATE users SET logged_out=1 WHERE id=?", (u["id"],))
     if u["role"] == "student": db.run("UPDATE users SET tg_id=NULL WHERE id=?", (u["id"],))
     return ok()
@@ -626,8 +657,23 @@ async def api_quiz_submit(r):
     db.run("INSERT INTO answers(task,student,data,auto,pending) VALUES(?,?,?,?,?)", (t["id"], u["id"], json.dumps(ans, ensure_ascii=False), got, 1 if manual else 0))
     # yozma (kalitsiz) savollar bo’lsa ball o’qituvchi baholagach qo’yiladi
     db.run("INSERT INTO marks(task,student,done,score,upd) VALUES(?,?,1,?,CURRENT_TIMESTAMP) ON CONFLICT(task,student) DO UPDATE SET done=1, score=excluded.score, upd=CURRENT_TIMESTAMP", (t["id"], u["id"], None if manual else got))
+    what = "Oy oxiri testi" if t["general"] else "Haftalik test"
+    res_ = "o’qituvchi tekshirishini kutmoqda" if manual else f"{got}/{t['max_score']} ball, " + ("o’tdi ✅" if got >= (t["pass_score"] or 0) else "o’tmadi ❌")
+    await notify(r.app["bot"], u["tg_id"], f"📝 {what} «{t['title']}»: {res_}")
+    c = u["curator"] and db.one("SELECT tg_id FROM users WHERE id=?", (u["curator"],))
+    for tg in ([c["tg_id"]] if c and c["tg_id"] else OWNERS):
+        await notify(r.app["bot"], tg, f"📥 {u['name']}, {what.lower()} «{t['title']}»: {res_}")
     if not manual: await give_cert(r.app["bot"], t["id"], u["id"])
     return ok({"score": None if manual else got, "pending": manual, "cert": bool(not manual and cert_info(t["id"], u["id"]))})
+
+@R.get("/api/myreview/{tid}")
+async def api_myreview(r):
+    u = need(r, student=True); tid = int(r.match_info["tid"])
+    t = db.one("SELECT * FROM tasks WHERE id=? AND grp=? AND quiz IS NOT NULL", (tid, u["grp"]))
+    a = t and db.one("SELECT * FROM answers WHERE task=? AND student=?", (tid, u["id"]))
+    if not a: return err("Avval testni topshiring", 404)
+    _, rows, _ = db.grade_quiz(t["quiz"], json.loads(a["data"] or "[]"))
+    return ok({"items": [{"q": q.get("q", ""), "right": db.right_text(q), "exp": q.get("exp", ""), **x} for q, x in zip(json.loads(t["quiz"]), rows)]})
 
 @R.get("/api/quizans/{tid}/{sid}")
 async def api_quizans(r):

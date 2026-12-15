@@ -262,7 +262,7 @@ def clean_quiz(qs, mx):
         if pts < 1:
             raise e("ball kamida 1 bo’lsin")
         f = q.get("fmt")
-        o = {"fmt": f, "pts": pts, "q": t("q"), "hint": t("hint")}
+        o = {"fmt": f, "pts": pts, "q": t("q"), "hint": t("hint"), "exp": t("exp")[:1000]}
         au = os.path.basename(t("audio"))
         if f in ("lmcq", "listen", "lgap", "lorder") and au and os.path.exists(f"{DATA}/uploads/{au}"):
             o["audio"] = au
@@ -423,7 +423,7 @@ def unclean_quiz(raw):
     out = []
     for q in json.loads(raw):
         f = q["fmt"]
-        d = {"fmt": f, "pts": q["pts"], "q": q.get("q", ""), "hint": q.get("hint", ""), "audio": q.get("audio", "")}
+        d = {"fmt": f, "pts": q["pts"], "q": q.get("q", ""), "hint": q.get("hint", ""), "audio": q.get("audio", ""), "exp": q.get("exp", "")}
         blank = lambda: {"text": GAP.sub("___", q["text"]), "blanks": GAP.findall(q["text"])}
         if f == "mcq":
             d.update(opts=q["opts"], ok=q["ok"])
@@ -547,6 +547,18 @@ def pub_quiz(raw):
         out.append(p)
     return out
 
+def right_text(q):
+    """To’g’ri javobning o’qiladigan ko’rinishi (topshirgandan keyin ko’rsatiladi)."""
+    f = q["fmt"]
+    if q.get("lines"): return "\n".join(q["lines"])
+    if q.get("cats"): return "\n".join(f"{c['n']}: {', '.join(c['it'])}" for c in q["cats"] if c["it"])
+    if f == "mcq": return q["opts"][q["ok"]]
+    if f == "match": return "\n".join(f"{a} = {b}" for a, b in q["pairs"])
+    if f in ("gap", "bank", "pick", "gapopt"): return ", ".join(k.split("|")[0] for k in GAP.findall(q["text"]))
+    if f == "err": return q["words"][q["ok"]] + (f" → {q['key']}" if q.get("key") else "")
+    if f == "write": return q.get("key", "").split("|")[0]
+    return q.get("text", "")
+
 def clean_ans(a):
     if not isinstance(a, list):
         return []
@@ -578,6 +590,8 @@ def grade_quiz(raw, ans):
             frac = 1.0 if isinstance(a, list) and sorted(map(str, a)) == sorted(map(str, q["ok"])) else 0.0
         elif q.get("letters"):
             frac = 1.0 if isinstance(a, list) and norm("".join(map(str, a))) == norm(q["text"]) else 0.0
+        elif q.get("lines"):  # dialog: har bir o'z joyidagi gap uchun ball
+            frac = sum(1 for x, y in zip(a if isinstance(a, list) else [], q["lines"]) if norm(x) == norm(y)) / len(q["lines"])
         elif f == "order":
             frac = 1.0 if isinstance(a, list) and norm(" ".join(map(str, a))) == norm(q["text"]) else 0.0
         elif f == "gapopt":
