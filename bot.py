@@ -139,6 +139,12 @@ async def finish(bot, u, sid, ok, comment="", score=None, photo=""):
 @rt.callback_query(F.data.startswith("rv:"))
 async def rv(c: CallbackQuery, state: FSMContext):
     _, act, sid = c.data.split(":"); sid = int(sid)
+    if act == "skip":
+        u = user_of(c.from_user); d = await state.get_data()
+        try: await finish(c.bot, u, sid, True)
+        except (ValueError, PermissionError) as e: return await c.answer(str(e), show_alert=True)
+        await state.clear(); await c.message.edit_reply_markup(reply_markup=None); await c.message.answer("✅ Bahosiz qabul qilindi.")
+        return await c.answer()
     u = user_of(c.from_user)
     s = db.one("SELECT s.*,t.kind,t.max_score FROM subs s JOIN tasks t ON t.id=s.task WHERE s.id=?", (sid,))
     if not u or not s or not db.has(u, "review") or not (u["role"] == "owner" or s["curator"] == u["id"]):
@@ -152,6 +158,10 @@ async def rv(c: CallbackQuery, state: FSMContext):
     elif s["kind"] == "test":
         await state.set_state(Rv.score)
         await c.message.answer(f"🏅 Ballni yozing (0–{s['max_score']}):")
+    elif act == "ok" and db.has(u, "grade"):  # vazifa: baho ixtiyoriy
+        await state.set_state(Rv.score)
+        await c.message.answer(f"🏅 Baho yozing (0–{s['max_score'] or 100}) yoki bahosiz qabul qiling:",
+                               reply_markup=IK([[BTN("✅ Bahosiz qabul qilish", f"rv:skip:{sid}")]]))
     else:
         await finish(c.bot, u, sid, True)
         await c.message.edit_reply_markup(reply_markup=None)

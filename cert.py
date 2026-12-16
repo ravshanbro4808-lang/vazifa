@@ -6,7 +6,7 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 W, H = 2000, 1414
-TEAL, TEAL2, GOLD, GOLD2, INK, MUTE, PAPER = (37,71,201), (86,110,235), (196,146,52), (233,196,120), (24,26,52), (100,104,128), (248,248,253)
+TEAL, TEAL2, GOLD, GOLD2, INK, MUTE, PAPER = (224,98,24), (245,140,70), (196,146,52), (233,196,120), (44,26,30), (118,100,100), (255,250,244)
 STAMP = (32,72,178)
 
 def F(name, size, wght=None):
@@ -72,13 +72,13 @@ def stamp(size=420, year=None):
 
 def make(name, title, kind, score, mx, group="", date=None):
     """PNG baytlarini qaytaradi. kind: 'Haftalik test' yoki 'Oy oxiri testi'."""
-    PLUM, DARK, ROSE = (109,57,196), (24,20,74), (150,100,230)
+    PLUM, DARK, ROSE = (194,37,92), (74,24,36), (240,110,120)
     pct = round(100 * score / mx) if mx else 0
     date = date or time.strftime("%d.%m.%Y", time.gmtime(time.time() + 5 * 3600))
     im = Image.new("RGBA", (W, H), PAPER + (255,)); d = ImageDraw.Draw(im)
     for r in range(120,700,34):  # giyosh naqsh: ikki burchakdan chiqadigan nozik halqalar
         for x, y in ((0, 0), (W, H)):
-            d.ellipse([x - r, y - r, x + r, y + r], outline=(226,228,248), width=2)
+            d.ellipse([x - r, y - r, x + r, y + r], outline=(248,230,220), width=2)
     d.rectangle([0, 0, W - 1, H - 1], fill=None)
     frame = Image.new("RGBA", (W, H), DARK + (255,)); m = Image.new("L", (W, H), 255)
     ImageDraw.Draw(m).rounded_rectangle([44, 44, W - 45, H - 45], radius=90, fill=0)

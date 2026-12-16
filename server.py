@@ -198,7 +198,7 @@ async def api_cert_send(r):
 async def health(r): return ok()
 
 @R.get("/")
-async def index(r): return web.FileResponse(os.path.join(HERE, "index.html"))
+async def index(r): return web.FileResponse(os.path.join(HERE, "index.html"), headers={"Cache-Control": "no-store, max-age=0"})
 
 @R.get("/f/{name}")
 async def public_file(r):
@@ -399,7 +399,7 @@ async def api_review(r):
     except PermissionError as e: return err(str(e), 403)
     except (ValueError, KeyError, TypeError) as e: return err(str(e))
     again = "♻️ Qayta tekshirildi. " if s["status"] != "pending" else ""
-    txt = again + (f"✅ Qabul qilindi: {s['title']}" if d["ok"] else f"❌ Xato: {s['title']}\n💬 {d.get('comment','').strip() or 'Rasmga qarang'}")
+    txt = again + (f"✅ Qabul qilindi: {s['title']}" + (f"\n🏅 Baho: {d['score']}/{s['max_score'] or 100}" if d.get("score") is not None else "") if d["ok"] else f"❌ Xato: {s['title']}\n💬 {d.get('comment','').strip() or 'Rasmga qarang'}")
     await tell(r.app["bot"], s["student"], txt[:1000], photo=f"{db.DATA}/uploads/{photo}" if photo else None)
     if d["ok"] and s["kind"] == "test": await give_cert(r.app["bot"], s["task"], s["student"])
     return ok()
@@ -1048,7 +1048,7 @@ def themed(name, extra=""):
     """Sayt ko'rinishi: o'sha sahifa + klassik dizayn (sayt.css). Botdagi ilova o'zgarmaydi."""
     read = lambda f: open(os.path.join(HERE, f), encoding="utf-8").read()
     head, end, tail = read(name).rpartition("</body>")
-    return web.Response(text=head + read("sayt.css") + extra + end + tail, content_type="text/html")
+    return web.Response(text=head + read("sayt.css") + extra + end + tail, content_type="text/html", headers={"Cache-Control": "no-store, max-age=0"})
 
 STAFF_LINK = """<script>fetch("/api/me").then(r=>r.json()).then(d=>{const u=d.user;if(u&&u.role!="student"&&(u.role=="owner"||JSON.stringify(u.perms).includes("tests_manage")))document.body.insertAdjacentHTML("afterbegin",'<a class="to-studio" href="/studio">Test yaratish</a>')})</script>"""
 
