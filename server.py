@@ -655,23 +655,34 @@ async def public_tts(r):
         os.replace(tmp, base + ".mp3")
     return web.FileResponse(base + ".mp3")
 
-@R.post("/api/quiz/submit")
-async def api_quiz_submit(r):
-    u, d = need(r, student=True), await r.json()
-    t = db.one("SELECT * FROM tasks WHERE id=? AND grp=? AND quiz IS NOT NULL", (d.get("task"), u["grp"]))
-    if not t or not db.is_open(t): return err("Test topilmadi yoki vaqti tugagan")
-    if db.one("SELECT 1 FROM answers WHERE task=? AND student=?", (t["id"], u["id"])): return err("Bu test allaqachon topshirilgan", 409)
-    ans = db.clean_ans(d.get("answers"))
+async def finish_quiz(bot, t, u, ans):
+    """Test javoblarini baholab saqlaydi (qo’lda ham, vaqt tugaganda ham shu yerdan o’tadi)."""
     got, _, manual = db.grade_quiz(t["quiz"], ans)
     db.run("INSERT INTO answers(task,student,data,auto,pending) VALUES(?,?,?,?,?)", (t["id"], u["id"], json.dumps(ans, ensure_ascii=False), got, 1 if manual else 0))
     # yozma (kalitsiz) savollar bo’lsa ball o’qituvchi baholagach qo’yiladi
     db.run("INSERT INTO marks(task,student,done,score,upd) VALUES(?,?,1,?,CURRENT_TIMESTAMP) ON CONFLICT(task,student) DO UPDATE SET done=1, score=excluded.score, upd=CURRENT_TIMESTAMP", (t["id"], u["id"], None if manual else got))
     what = "Oy oxiri testi" if t["general"] else "Haftalik test"
     res_ = "o’qituvchi tekshirishini kutmoqda" if manual else f"{got}/{t['max_score']} ball, " + ("o’tdi ✅" if got >= (t["pass_score"] or 0) else "o’tmadi ❌")
-    await tell(r.app["bot"], u["id"], f"📝 {what} «{t['title']}»: {res_}")
+    await tell(bot, u["id"], f"📝 {what} «{t['title']}»: {res_}")
     for tg in (u["curator"] and db.tgs(u["curator"])) or OWNERS:
-        await notify(r.app["bot"], tg, f"📥 {u['name']}, {what.lower()} «{t['title']}»: {res_}")
-    if not manual: await give_cert(r.app["bot"], t["id"], u["id"])
+        await notify(bot, tg, f"📥 {u['name']}, {what.lower()} «{t['title']}»: {res_}")
+    if not manual: await give_cert(bot, t["id"], u["id"])
+    return got, manual
+
+@R.post("/api/quiz/submit")
+async def api_quiz_submit(r):
+    import timer
+    u, d = need(r, student=True), await r.json()
+    t = db.one("SELECT * FROM tasks WHERE id=? AND grp=? AND quiz IS NOT NULL", (d.get("task"), u["grp"]))
+    if not t: return err("Test topilmadi")
+    if db.one("SELECT 1 FROM answers WHERE task=? AND student=?", (t["id"], u["id"])): return err("Bu test allaqachon topshirilgan", 409)
+    if timer.is_timed(t):  # vaqtli test: javoblar faqat server qabul qilganlari
+        ans = timer.final_answers(t, u["id"])
+        if ans is None: return err("Test hali tugamagan: savollarni ketma-ket yeching", 409)
+    else:
+        if not db.is_open(t): return err("Test topilmadi yoki vaqti tugagan")
+        ans = db.clean_ans(d.get("answers"))
+    got, manual = await finish_quiz(r.app["bot"], t, u, ans)
     return ok({"score": None if manual else got, "pending": manual, "cert": bool(not manual and cert_info(t["id"], u["id"]))})
 
 @R.get("/api/myreview/{tid}")
@@ -954,10 +965,13 @@ async def announce(bot):
             await tell(bot, st["id"], head + t["title"], kb)
 
 async def ticker(app):
+    import timer
     async def loop():
         while True:
             try: await announce(app["bot"])
             except Exception: logging.exception("announce")
+            try: await timer.sweep(app["bot"])
+            except Exception: logging.exception("timer sweep")
             await asyncio.sleep(20)
     task = asyncio.create_task(loop())
     yield
@@ -1110,7 +1124,7 @@ async def studio_delete(r):
     db.run("DELETE FROM library WHERE id=?", (d.get("id"),)); return ok()
 
 def make_app(bot):
-    import pay  # to'lov yo'llari
+    import pay, remind, timer  # to'lov, eslatma, test vaqti yo'llari
     app_ticker = ticker
     app = web.Application(client_max_size=25 * 1024 * 1024)
     app["bot"] = bot

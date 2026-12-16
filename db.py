@@ -294,6 +294,11 @@ def clean_quiz(qs, mx):
             raise e("ball kamida 1 bo’lsin")
         f = q.get("fmt")
         o = {"fmt": f, "pts": pts, "q": t("q"), "hint": t("hint"), "exp": t("exp")[:1000]}
+        try:
+            sec = max(0, min(int(q.get("sec") or 0), 30 * 86400))  # savol vaqti (soniya), 0 = cheklanmagan
+        except (TypeError, ValueError):
+            raise e("vaqt raqam bo’lsin")
+        if sec: o["sec"] = sec
         au = os.path.basename(t("audio"))
         if f in ("lmcq", "listen", "lgap", "lorder") and au and os.path.exists(f"{DATA}/uploads/{au}"):
             o["audio"] = au
@@ -454,7 +459,7 @@ def unclean_quiz(raw):
     out = []
     for q in json.loads(raw):
         f = q["fmt"]
-        d = {"fmt": f, "pts": q["pts"], "q": q.get("q", ""), "hint": q.get("hint", ""), "audio": q.get("audio", ""), "exp": q.get("exp", "")}
+        d = {"fmt": f, "pts": q["pts"], "q": q.get("q", ""), "hint": q.get("hint", ""), "audio": q.get("audio", ""), "exp": q.get("exp", ""), "sec": q.get("sec", 0)}
         blank = lambda: {"text": GAP.sub("___", q["text"]), "blanks": GAP.findall(q["text"])}
         if f == "mcq":
             d.update(opts=q["opts"], ok=q["ok"])
@@ -517,7 +522,7 @@ def pub_quiz(raw):
         return None
     out = []
     for q in json.loads(raw):
-        p = {"fmt": q["fmt"], "pts": q["pts"], "q": q.get("q", ""), "hint": q.get("hint", "")}
+        p = {"fmt": q["fmt"], "pts": q["pts"], "q": q.get("q", ""), "hint": q.get("hint", ""), "sec": q.get("sec", 0)}
         if q["fmt"] == "mcq":
             p["opts"] = q["opts"]
             if q.get("say"):

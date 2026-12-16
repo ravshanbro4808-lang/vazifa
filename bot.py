@@ -6,11 +6,15 @@ from aiogram.filters import Command, CommandStart
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from aiogram.fsm.storage.memory import MemoryStorage
-from aiogram.types import Message, CallbackQuery, MenuButtonWebApp, WebAppInfo
+from aiogram.types import Message, CallbackQuery, MenuButtonWebApp, WebAppInfo, InlineKeyboardMarkup, InlineKeyboardButton
 import db
 from server import TOKEN, WEBAPP_URL, OWNERS, make_app, open_kb, tell, give_cert
 
 rt = Router()
+import remind
+LABEL = {"pay": "💳 To’lamaganlarga", "hw": "📚 Vazifa bajarmaganlarga", "test": "📝 Haftalik test topshirmaganlarga", "month": "🗓 Oy oxiri testi topshirmaganlarga"}
+IK = lambda rows: InlineKeyboardMarkup(inline_keyboard=rows)
+BTN = lambda t, d: InlineKeyboardButton(text=t, callback_data=d)
 
 class Login(StatesGroup):
     login = State(); password = State()
@@ -31,7 +35,10 @@ async def start(m: Message, state: FSMContext):
     u = user_of(m.from_user)
     if not u:
         return await m.answer("👋 Haeron Academy botiga xush kelibsiz!\n\nAdmin bergan login va parol bilan kirish uchun /login ni bosing.", reply_markup=open_kb())
-    await m.answer(f"👋 Salom, {u['name']}! Rolingiz: {ROLE[u['role']]}.\nPastdagi tugma yoki chap burchakdagi «Ilovani ochish» orqali kiring.", reply_markup=open_kb())
+    kb = open_kb()
+    if u["role"] != "student" and any(remind.allowed(u, k) for k in remind.KINDS):
+        kb = InlineKeyboardMarkup(inline_keyboard=kb.inline_keyboard + [[BTN("🔔 Eslatma yuborish", "rm:menu")]])
+    await m.answer(f"👋 Salom, {u['name']}! Rolingiz: {ROLE[u['role']]}.\nPastdagi tugma yoki chap burchakdagi «Ilovani ochish» orqali kiring.", reply_markup=kb)
 
 @rt.message(Command("login"))
 async def login(m: Message, state: FSMContext):
@@ -74,6 +81,53 @@ async def navbat(m: Message):
         return await m.answer("🎉 Tekshirilmagan ish yo’q.")
     for r in rows:
         await send_for_review(m.bot, r["id"])
+
+
+# ---- Eslatma yuborish (chatda): tur → guruh → vazifa/oy → yuborish ----
+def _kinds(u):
+    return [k for k in remind.KINDS if u and u["role"] != "student" and remind.allowed(u, k)]
+
+async def _menu(u, edit=None, m=None):
+    ks = _kinds(u)
+    if not ks:
+        return await (edit.answer("Bu buyruqqa ruxsatingiz yo’q", show_alert=True) if edit else m.answer("Bu buyruqqa ruxsatingiz yo’q."))
+    kb = IK([[BTN(LABEL[k], f"rm:k:{k}")] for k in ks])
+    txt = "🔔 Kimlarga eslatma yuboramiz?"
+    if edit: await edit.message.edit_text(txt, reply_markup=kb); await edit.answer()
+    else: await m.answer(txt, reply_markup=kb)
+
+@rt.message(Command("eslatma"))
+async def eslatma(m: Message):
+    await _menu(user_of(m.from_user), m=m)
+
+@rt.callback_query(F.data.startswith("rm:"))
+async def rm(c: CallbackQuery):
+    u = user_of(c.from_user); p = c.data.split(":")
+    if p[1] == "menu": return await _menu(u, edit=c)
+    kind = p[2] if len(p) > 2 else ""
+    if kind not in remind.KINDS or not u or u["role"] == "student" or not remind.allowed(u, kind):
+        return await c.answer("Ruxsat yo’q", show_alert=True)
+    if p[1] == "k":
+        gs = remind.groups_for(u)
+        if not gs: return await c.answer("Sizda o’quvchi yo’q", show_alert=True)
+        rows = [[BTN(f"{g['course']} · {g['code']}", f"rm:g:{kind}:{g['id']}")] for g in gs[:40]] + [[BTN("← Orqaga", "rm:menu")]]
+        await c.message.edit_text(f"{LABEL[kind]}: guruhni tanlang", reply_markup=IK(rows)); return await c.answer()
+    grp = int(p[3])
+    if p[1] == "g":
+        its = remind.items(kind, grp)
+        if not its: return await c.answer("Bu guruhda tanlash uchun hech narsa yo’q", show_alert=True)
+        rows = [[BTN("✅ Hammasi", f"rm:s:{kind}:{grp}:all")]] + [[BTN(x["title"][:40], f"rm:s:{kind}:{grp}:{x['id']}")] for x in its[:12]] + [[BTN("← Orqaga", f"rm:k:{kind}")]]
+        await c.message.edit_text(f"{LABEL[kind]}: qaysi biri bo’yicha?", reply_markup=IK(rows)); return await c.answer()
+    if p[1] == "s":
+        ids = None if p[4] == "all" else [p[4]]
+        P = remind.pending(u, kind, grp, ids)
+        if not P: return await c.answer("Hamma bajargan 🎉", show_alert=True)
+        rows = [[BTN(f"📨 {len(P)} ta o’quvchiga yuborish", f"rm:y:{kind}:{grp}:{p[4]}")], [BTN("← Orqaga", f"rm:g:{kind}:{grp}")]]
+        names = "\n".join("• " + x["name"] for x in P[:25]) + (f"\n… va yana {len(P) - 25} ta" if len(P) > 25 else "")
+        await c.message.edit_text(f"{LABEL[kind]}:\n{names}", reply_markup=IK(rows)); return await c.answer()
+    if p[1] == "y":
+        n = await remind.send(c.bot, u, kind, grp, None if p[4] == "all" else [p[4]])
+        await c.message.edit_text(f"✅ Eslatma {n} ta o’quvchiga yuborildi." if n else "Hamma bajargan 🎉"); return await c.answer()
 
 # ---- Chatda tekshirish: ✅ izohsiz, ❌ izoh bilan ----
 async def finish(bot, u, sid, ok, comment="", score=None, photo=""):

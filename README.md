@@ -24,6 +24,10 @@ Telegram bot + mini app (ingliz va koreys tili o’quv markazi uchun, onlayn/off
 - Sertifikat: haftalik yoki oy oxiri testidan o’tgan o’quvchiga ball yozilgan rag’batlantirish sertifikati (Haeron Academy muhri bilan) avtomatik chatga yuboriladi; Baholar bo’limida «🏅 Sertifikat» tugmasi bilan qayta ko’rish va chatga yuborish mumkin. Haqiqiy muhr rasmi bo’lsa, `stamp.png` (shaffof fon) nomi bilan yuklang. `requirements.txt` ga `Pillow` qo’shilgan bo’lishi shart
 - Kalitli savollar avtomatik tekshiriladi; kalitsiz yozma javoblarni o’qituvchi «Javoblar» tugmasi orqali ko’rib, umumiy ballni qo’lda qo’yadi
 
+- Eslatmalar: To’lovlar, Vazifalar, Haftalik testlar va Oy oxiri testlari bo’limlari pastida «🔔 Eslatma yuborish». Oylar / vazifalar / testlarni tanlang (yoki «Hammasi»), bajarmaganlar ro’yxatidan hammasini yoki qo’lda tanlang. Eslatma chatga (📲 Bajarish tugmasi bilan, bosilsa aynan shu bo’limga kiradi) va o’quvchining «Eslatmalar» bo’limiga tushadi. Chatda ham: /eslatma buyrug’i yoki /start dagi «🔔 Eslatma yuborish» tugmasi
+- Vaqtli testlar: ilova ichida va test yaratish saytida yaratilgan (havola orqali ulanadigan ham) testlarda har savolga kun / soat / daqiqa / soniya belgilanadi, yoki jami vaqt hamma savolga «Teng bo’lish» bilan bo’linadi. Savollar birma-bir chiqadi; vaqtida javob berilmasa keyingisiga o’tadi va javob qabul qilinmaydi. Faylli testlar faqat boshlanish/tugash vaqti bo’yicha ishlaydi
+- Yangi fayllar: remind.py (eslatmalar), timer.py (vaqtli testlar). Ikkalasi ham avtomatik ulanadi
+
 ## 1. Bot yaratish
 1. Telegramda @BotFather → `/newbot` → **BOT_TOKEN** oling.
 2. Rasm qo’yish: BotFather → `/setuserpic`.
