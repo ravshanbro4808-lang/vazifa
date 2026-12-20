@@ -194,7 +194,7 @@ function card(q,i){
   return `<section class="sheet" id="q${i}"><div class="qh"><span class="n">${i+1}</span><h3>${TY[f][1]}</h3><span class="pill ${man?"m":"a"}">${man?"o’qituvchi tekshiradi":"avtomatik"}</span></div>${b}
   <label>To’g’ri javob izohi <span class="tag o">ixtiyoriy</span><small style="font-weight:400">o’quvchi topshirgach ko’radi. Yozmasangiz, sun’iy intellekt yozadi</small><textarea data-i="${i}" data-k="exp" rows="2">${esc(q.exp)}</textarea></label>
   <div class="row"><button class="ghost" data-ai="${i}">✨ Izohni sun’iy intellekt yozsin</button></div>
-  <div class="row"><label style="margin:0;width:120px">Ball<input type="number" min="1" data-i="${i}" data-k="pts" value="${q.pts}"></label>
+  <div class="row"><label style="margin:0;width:120px">Ball<input type="text" inputmode="numeric" autocomplete="off" data-i="${i}" data-k="pts" value="${q.pts}"></label>
   ${E.timed?`<div class="tmrow" data-tmq="${i}"><label style="margin:0">⏱ Shu savol vaqti</label><div class="row" style="margin-top:4px">${tf(tp(q.sec),"data-sec",i)}</div></div>`:""}
   <button data-up="${i}" aria-label="Yuqoriga" ${i?"":"disabled"}>↑</button><button data-dn="${i}" aria-label="Pastga" ${i<E.qs.length-1?"":"disabled"}>↓</button><button data-del="${i}">Savolni o’chirish</button></div></section>`}
 const menu=()=>[...new Set(Object.values(TY).map(v=>v[0]))].map(g=>`<label>${g}</label><div class="row">${Object.entries(TY).filter(e=>e[1][0]==g).map(([k,v])=>`<button data-add="${k}">${v[1]}</button>`).join("")}</div>`).join("");
@@ -205,8 +205,8 @@ function sumUpdate(){if(!$("sum"))return;const t=total(),m=manual(),want=String(
 function timeBox(){return`<div class="sheet"><h3>⏱ Vaqt</h3><label class="sw"><input type="checkbox" data-timed="1" ${E.timed?"checked":""}> Vaqtli test (har savol uchun vaqt)</label>${E.timed?`<p class="hint">Savollar o’quvchiga birma-bir chiqadi. Vaqt tugasa, javobsiz keyingisiga o’tadi. Jami vaqtni yozib «Teng bo’lish»ni bossangiz, hamma savolga teng bo’linadi; xohlasangiz har savolga alohida belgilang.</p><label>Jami vaqt</label><div class="row" style="margin-top:4px">${tf(tp(E.tot||0),"data-tt")}</div><div class="row"><b>Savollar vaqti: <span id="tsum">${fT(secSum())}</span></b><button data-teq="1">⏱ Teng bo’lish</button></div>`:`<p class="hint">Yoqilmasa, o’quvchi savollarni istalgan tartibda yechadi (faqat testning tugash vaqti amal qiladi).</p>`}</div>`}
 function draw(){const m=$("m"),y=scrollY;
   if(E){m.innerHTML=`<div class="sheet"><h2>${E.id?"Testni tahrirlash":"Yangi test"}</h2><label style="margin-top:6px">Test nomi <span class="tag">majburiy</span><input data-t="title" value="${esc(E.title)}" placeholder="Masalan: Unit 5 haftalik testi"></label>
-    <div class="grid2"><label>O’tish bali <span class="tag">majburiy</span><input type="number" min="0" data-t="pass" value="${esc(E.pass)}" placeholder="Masalan: 30"></label>
-    <label>Jami ball <span class="tag o">ixtiyoriy</span><input type="number" min="1" data-t="total" value="${esc(E.total)}" placeholder="bo’sh qolsa, savollar yig’indisi"></label></div>
+    <div class="grid2"><label>O’tish bali <span class="tag">majburiy</span><input type="text" inputmode="numeric" autocomplete="off" data-t="pass" value="${esc(E.pass)}" placeholder="Masalan: 30"></label>
+    <label>Jami ball <span class="tag o">ixtiyoriy</span><input type="text" inputmode="numeric" autocomplete="off" data-t="total" value="${esc(E.total)}" placeholder="bo’sh qolsa, savollar yig’indisi"></label></div>
     <div class="row"><button data-eq="1">Savollarga ballni teng taqsimlash</button><span id="tw" class="hint bad"></span></div></div>${timeBox()}
     ${E.qs.map(card).join("")||`<div class="sheet empty"><b>Hali savol yo’q</b><br>Pastdan savol turini o’zingiz tanlang.</div>`}
     <div class="sheet menu"><h3>Savol qo’shish</h3>${menu()}${pre()}</div>
@@ -264,13 +264,13 @@ document.addEventListener("input",e=>{const t=e.target,d=t.dataset;
   if(E&&d.tt!==undefined){const box=t.closest(".sheet"),g=u=>+box.querySelector(`[data-tt="${u}"]`).value||0;E.tot=g("d")*86400+g("h")*3600+g("m")*60+g("s");return}
   if(d.f){F[d.f]=t.value;return draw()}
   if(!E)return;
-  if(d.t){E[d.t]=t.value;sumUpdate();return}
+  if(d.t){if(d.t=="pass"||d.t=="total"){const c=t.value.replace(/\D/g,"");if(c!==t.value)t.value=c}E[d.t]=t.value;sumUpdate();return}
   if(d.li!==undefined){const q=E.qs[d.li];q[d.lp][d.lj]=t.value;if(d.lp=="bank")q.ans=q.ans.map(a=>q.bank.includes(a)?a:"");depRefresh(+d.li);return}
   if(d.gi!==undefined){E.qs[d.gi].ans[d.gj]=t.value;return}
   if(d.gw!==undefined){const[i,j]=d.gw.split(":");E.qs[i].gI[j].w=t.value;depRefresh(+i);return}
       if(d.okm!==undefined){const q=E.qs[d.okm],j=+d.j;q.okm=t.checked?[...new Set([...q.okm,j])]:q.okm.filter(x=>x!=j);return}
   if(d.i===undefined)return;const q=E.qs[d.i];
-  if(d.k){q[d.k]=t.value;if(d.k=="pts")sumUpdate();if(d.k=="text"&&GAPF.includes(q.fmt)){syncAns(q);depRefresh(+d.i)}}
+  if(d.k){if(d.k=="pts"){const c=t.value.replace(/\D/g,"");if(c!==t.value)t.value=c}q[d.k]=t.value;if(d.k=="pts")sumUpdate();if(d.k=="text"&&GAPF.includes(q.fmt)){syncAns(q);depRefresh(+d.i)}}
   if(d.o!==undefined)q.opts[d.o]=t.value;if(d.r!==undefined)q.ok=+d.r;if(d.c!==undefined)q.cats[d.c][d.s]=t.value});
 document.addEventListener("change",async e=>{const t=e.target,d=t.dataset;
   if(E&&d.k=="text"&&GAPF.includes(E.qs[d.i].fmt)){const q=E.qs[d.i];convGaps(q);t.value=q.text;depRefresh(+d.i)}
