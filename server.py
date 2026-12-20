@@ -1049,13 +1049,13 @@ def teacher(r):
     raise web.HTTPUnauthorized(text="Qaytadan kiring")
 
 @R.get("/studio")
-async def studio(r): return themed("studio.html")
+async def studio(r): return themed("studio.html", own=True)
 
-def themed(name, extra=""):
+def themed(name, extra="", own=False):
     """Sayt ko'rinishi: o'sha sahifa + klassik dizayn (sayt.css). Botdagi ilova o'zgarmaydi."""
     read = lambda f: open(os.path.join(HERE, f), encoding="utf-8").read()
     head, end, tail = read(name).rpartition("</body>")
-    return web.Response(text=head + read("sayt.css") + extra + end + tail, content_type="text/html", headers={"Cache-Control": "no-store, max-age=0"})
+    return web.Response(text=head + ("" if own else read("sayt.css")) + extra + end + tail, content_type="text/html", headers={"Cache-Control": "no-store, max-age=0"})
 
 STAFF_LINK = """<script>fetch("/api/me").then(r=>r.json()).then(d=>{const u=d.user;if(u&&u.role!="student"&&(u.role=="owner"||JSON.stringify(u.perms).includes("tests_manage")))document.body.insertAdjacentHTML("afterbegin",'<a class="to-studio" href="/studio">Test yaratish</a>')})</script>"""
 

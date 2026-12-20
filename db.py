@@ -674,7 +674,7 @@ def grade_quiz(raw, ans):
             ks = GAP.findall(q["text"])
             a = a if isinstance(a, list) else []
             frac = sum(1 for j, k in enumerate(ks) if j < len(a) and norm(a[j]) in [norm(x) for x in k.split("|")]) / len(ks)
-        elif q.get("key"):
+        elif q.get("key") and (q.get("wrong") or q.get("say")):  # xatoni tuzatish / eshitib yozish: avtomatik
             frac = 1.0 if norm(a) in [norm(x) for x in q["key"].split("|")] else 0.0
         else:
             man = True

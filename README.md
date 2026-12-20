@@ -65,3 +65,11 @@ Tekshirish · Tekshirilgan · O’quvchilar (kurs → guruh → o’quvchi → f
 - Topshirdi / topshirmadi va davomat (kirdi / kirmadi) belgilari foizga darhol ta’sir qiladi.
 - O’quvchi paroli: kamida 5 belgi, harf va raqam aralash. Parolni admin o’zi yozadi.
 - Yangilanishdan keyin mavjud xodimlarga yangi ruxsatlar (davomat, topshirdi/topshirmadi) avtomatik berilmaydi: Xodimlar bo’limida yoqing.
+
+## Test yaratish sayti (/studio) — oxirgi o’zgarishlar
+- Yangi test bo’sh ochiladi: birinchi savolni o’zingiz tanlaysiz. «O’tish bali» majburiy, «Jami ball» ixtiyoriy (bo’sh qolsa savollar yig’indisi).
+- Bo’sh joy (variantli): noto’g’ri variantlar alohida qatorda, Enter bosilsa yangi qator ochiladi. «Gap ichidan tanlash» olib tashlangan.
+- Moslashtirish (so’z va tarjima) hamda guruhlarga ajratish: to’g’ri javobni variantni sudrab olib kelib belgilaysiz (telefonda: variantni, keyin joyni bosing).
+- Yozma javob, harflardan so’z tuzish, tarjima qilib tuzish: avtomatik tekshirilmaydi, «Yozma ishlar» bo’limida (ilova va bot chatida) o’qituvchi/admin savolma-savol ball qo’yadi, ball savolga belgilangan balldan oshmaydi.
+- Vaqt: har savolga yoki butun testga kun/soat/daqiqa/soniya; test boshlanishi va tugashi soat-daqiqagacha.
+- Sayt dizayni: klassik (fil suyagi, grafit, antik oltin), yumaloq burchaklar, kunduzgi/tungi rejim.
