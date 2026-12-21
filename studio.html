@@ -200,4 +200,5 @@ const reset=c=>{c.style.removeProperty("--rx");c.style.removeProperty("--ry")};
 addEventListener("pointermove",e=>{const c=e.target.closest&&e.target.closest(".card,.sheet");if(last&&last!==c)reset(last);last=c;if(!c)return;if(c.offsetHeight>420||c.contains(document.activeElement))return reset(c);
 const r=c.getBoundingClientRect();c.style.setProperty("--ry",((e.clientX-r.left)/r.width-.5)*5+"deg");c.style.setProperty("--rx",(.5-(e.clientY-r.top)/r.height)*5+"deg")},{passive:true})}})()}
 </script>
+<script>if(self!==top)document.querySelectorAll("body>header a").forEach(a=>a.hidden=true)</script>
 </body></html>
