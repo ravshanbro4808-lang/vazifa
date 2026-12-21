@@ -201,27 +201,16 @@ def check_login(login):
 def create_student(name, grp, pw, login=None):
     if not pw_ok(pw):
         raise ValueError(PW_MSG)
-    name = clean_name(name, "O’quvchi")
     login = check_login(login) if login else new_login(name)
     run("INSERT INTO used_logins VALUES(?)", (login,))
     uid = run("INSERT INTO users(role,name,login,pw,grp) VALUES('student',?,?,?,?)", (name, login, hpw(pw), grp))
     return uid, login
 
-def clean_name(s, fallback=""):
-    """Ismni tozalaydi: yopishgan belgilar (Zalgo), emoji, ko’rinmas va shriftda yo’q harflar olib tashlanadi.
-    Qoladi: lotin, kirill, koreys harflari, raqam, bo’sh joy, apostrof, nuqta, defis."""
-    import unicodedata
-    s = unicodedata.normalize("NFKC", str(s or ""))
-    ok = lambda c: c in " '’‘ʻʼ.-" or (unicodedata.category(c)[0] in "LN" and (ord(c) <= 0x24F or 0x400 <= ord(c) <= 0x4FF or 0xAC00 <= ord(c) <= 0xD7A3))
-    return " ".join("".join(c for c in s if ok(c)).split())[:40] or fallback
-
 def get_or_make_owner(tg_id, name):
     u = one("SELECT * FROM users WHERE tg_id=?", (tg_id,))
     if not u:
-        run("INSERT INTO users(tg_id,role,name) VALUES(?, 'owner', ?)", (tg_id, clean_name(name, "Ega")))
+        run("INSERT INTO users(tg_id,role,name) VALUES(?, 'owner', ?)", (tg_id, name or "Ega"))
         u = one("SELECT * FROM users WHERE tg_id=?", (tg_id,))
-    elif clean_name(u["name"]) != (u["name"] or ""):  # eski buzilgan ismni tuzatish
-        u["name"] = clean_name(u["name"], "Ega"); run("UPDATE users SET name=? WHERE id=?", (u["name"], u["id"]))
     elif u["role"] != "owner":
         run("UPDATE users SET role='owner' WHERE id=?", (u["id"],))
         u["role"] = "owner"
@@ -329,20 +318,7 @@ def clean_quiz(qs, mx):
                 raise e("eshittiriladigan so’z yoki gapni yozing")
             o.update(say=t("text"), q=o["q"] or "Eshitib, to’g’ri javobni tanlang")
             f = o["fmt"] = "mcq"
-        def words(k):
-            v = q.get(k)
-            if isinstance(v, list):
-                return [str(x).strip() for x in v if str(x).strip()]
-            return [x.strip() for x in t(k).replace("،", ",").split(",") if x.strip()]
-        def chunks(text):
-            """Aralash bo’laklar: «so’z / so’z / bir necha so’z». Bo’sh bo’lsa so’zlarga bo’linadi."""
-            raw = str(q.get("scr") or "")
-            if not raw.strip():
-                return None
-            ch = [x.strip() for x in raw.split("/") if x.strip()]
-            if sorted(norm(" ".join(ch)).split()) != sorted(norm(text).split()):
-                raise e("aralash bo’laklar (slash bilan) to’g’ri gapdagi so’zlar bilan bir xil bo’lsin")
-            return ch
+        words = lambda k: [x.strip() for x in t(k).replace("،", ",").split(",") if x.strip()]
         if f == "tfn":  # matn bo’yicha to’g’ri / noto’g’ri / berilmagan
             cs = [{"n": c.get("n", ""), "it": [x.strip() for x in str(c.get("it") or "").splitlines() if x.strip()]} for c in (q.get("cats") or [])[:3]]
             its = [norm(x) for c in cs for x in c["it"]]
@@ -359,7 +335,7 @@ def clean_quiz(qs, mx):
             ix = [j for j, x in enumerate(w) if "[" in x]
             if len(ix) != 1 or len(w) < 3:
                 raise e("bitta ortiqcha so’zni [qavs] ichida belgilang")
-            o.update(fmt="err", exw=True, words=[re.sub(r"[\[\]]", "", x) for x in w], ok=ix[0], key=t("key"), q=o["q"] or "Ortiqcha so’zni toping")
+            o.update(fmt="err", exw=True, words=[re.sub(r"[\[\]]", "", x) for x in w], ok=ix[0], key="", q=o["q"] or "Ortiqcha so’zni toping")
         elif f in ("trans", "lorder"):  # tarjima / eshitib gap tuzish
             w = t("text").split()
             if len(w) < 2 or (f == "trans" and not o["q"]):
@@ -368,9 +344,7 @@ def clean_quiz(qs, mx):
             if f == "trans":
                 o["xtra"] = words("extra")[:6]
             else:
-                o["say"] = t("heard") or o["text"]
-                ch = chunks(o["text"])
-                if ch: o["chunks"] = ch
+                o["say"] = o["text"]
         elif f in ("lgap", "letters"):  # eshitib to’ldirish / tushib qolgan harflar
             tx = t("text")
             if not GAP.search(tx):
@@ -392,6 +366,9 @@ def clean_quiz(qs, mx):
                 raise e("so’zni to’g’ri yozing")
             if f == "spell":
                 o.update(fmt="order", letters=True, text=w, q=o["q"] or "Harflardan so’z tuzing")
+                xl = [c for x in t("extra").split("/") for c in x.strip()][:8]
+                if xl:
+                    o["xtra"] = xl
             else:
                 o.update(fmt="write", say=w, key=w, q=o["q"] or "Eshitganingizni yozing")
         elif f == "mcq":
@@ -411,17 +388,11 @@ def clean_quiz(qs, mx):
             if len({norm(b) for _, b in pr}) != len(pr):
                 raise e("tarjimalar bir xil bo’lmasin")
             o["pairs"] = pr
-            mx_ = [str(x).strip() for x in (q.get("mextra") or []) if str(x).strip()][:8]
-            if any(norm(x) in {norm(b) for _, b in pr} for x in mx_):
-                raise e("ortiqcha variant to’g’ri javoblardan biri bilan bir xil bo’lmasin")
-            if mx_: o["mextra"] = mx_
         elif f == "order":
             w = t("text").split()
             if len(w) < 2:
                 raise e("gapda kamida 2 ta so’z bo’lsin")
             o["text"] = " ".join(w)
-            ch = chunks(o["text"])
-            if ch: o["chunks"] = ch
         elif f == "write":
             if not o["q"]:
                 raise e("savolni yozing")
@@ -505,11 +476,10 @@ def unclean_quiz(raw):
             if q.get("tfn"): d.update(fmt="tfn", text=q["passage"])
         elif f == "order":
             d["text"] = q["text"]
-            if q.get("chunks"): d["scr"] = " / ".join(q["chunks"])
-            if q.get("letters"): d["fmt"] = "spell"
+            if q.get("letters"): d.update(fmt="spell", extra="/".join(q.get("xtra", [])))
             elif q.get("lines"): d.update(fmt="lines", text="\n".join(q["lines"]))
-            elif q.get("say"): d.update(fmt="lorder", heard=q["say"] if q["say"] != q["text"] else "")
-            elif "xtra" in q: d.update(fmt="trans", extra=list(q["xtra"]))
+            elif q.get("say"): d["fmt"] = "lorder"
+            elif "xtra" in q: d.update(fmt="trans", extra=", ".join(q["xtra"]))
         elif f == "write":
             d["key"] = q.get("key", "")
             if q.get("say"): d.update(fmt="listen", text=q["say"])
@@ -518,16 +488,16 @@ def unclean_quiz(raw):
             if q.get("say"): d.update(fmt="lgap", text=q["text"])
             elif q.get("letter_gap"): d.update(fmt="letters", text=q["text"])
             else: d.update(blank())
-        elif f == "gapopt": d.update(blank(), extra=q["opts"][1:])
+        elif f == "gapopt": d.update(blank(), extra=", ".join(q["opts"][1:]))
         elif f == "bank":
             d.update(blank(), bankw=", ".join([k.split("|")[0] for k in GAP.findall(q["text"])] + q.get("extra", [])))
         elif f == "err":
             w = list(q["words"])
             if q.get("exw"):
                 w[q["ok"]] = "[" + w[q["ok"]] + "]"
-                d.update(fmt="extra", text=" ".join(w), key=q.get("key", ""))
+                d.update(fmt="extra", text=" ".join(w))
             else: d.update(text=" ".join(w), ew=q["ok"], key=q.get("key", ""))
-        elif f == "match": d.update(pairs=q["pairs"], mextra=q.get("mextra", []))
+        elif f == "match": d["pairs"] = q["pairs"]
         else: d["text"] = q.get("text", "")
         out.append(d)
     return out
@@ -595,15 +565,14 @@ def pub_quiz(raw):
             p["tokens"] = w
         elif q["fmt"] == "match":
             p["left"] = [a for a, _ in q["pairs"]]
-            r = [b for _, b in q["pairs"]] + list(q.get("mextra", []))
+            r = [b for _, b in q["pairs"]]
             random.shuffle(r)
             p["right"] = r
         elif q["fmt"] == "order":
-            w = list(q["chunks"]) if q.get("chunks") else q["text"].split()
-            orig = list(w)
+            w = q["text"].split()
             for _ in range(5):
                 random.shuffle(w)
-                if w != orig:
+                if w != q["text"].split():
                     break
             p["tokens"] = w
         elif q["fmt"] == "gap":
@@ -658,10 +627,8 @@ def grade_quiz(raw, ans):
             frac = sum(1 for j, (_, r) in enumerate(q["pairs"]) if j < len(a) and norm(a[j]) == norm(r)) / len(q["pairs"])
         elif f == "multi":
             frac = 1.0 if isinstance(a, list) and sorted(map(str, a)) == sorted(map(str, q["ok"])) else 0.0
-        elif q.get("letters"):  # harflardan so’z tuzish: o’qituvchi tekshiradi
-            man = True
-        elif f == "order" and "xtra" in q:  # tarjima qilib tuzish: o’qituvchi tekshiradi
-            man = True
+        elif q.get("letters"):
+            frac = 1.0 if isinstance(a, list) and norm("".join(map(str, a))) == norm(q["text"]) else 0.0
         elif q.get("lines"):  # dialog: har bir o'z joyidagi gap uchun ball
             frac = sum(1 for x, y in zip(a if isinstance(a, list) else [], q["lines"]) if norm(x) == norm(y)) / len(q["lines"])
         elif f == "order":
@@ -685,7 +652,7 @@ def grade_quiz(raw, ans):
             ks = GAP.findall(q["text"])
             a = a if isinstance(a, list) else []
             frac = sum(1 for j, k in enumerate(ks) if j < len(a) and norm(a[j]) in [norm(x) for x in k.split("|")]) / len(ks)
-        elif q.get("key") and (q.get("wrong") or q.get("say")):  # xatoni tuzatish / eshitib yozish: avtomatik
+        elif q.get("say") and q.get("key"):  # faqat eshitib yozish avtomatik
             frac = 1.0 if norm(a) in [norm(x) for x in q["key"].split("|")] else 0.0
         else:
             man = True

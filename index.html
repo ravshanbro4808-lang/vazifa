@@ -28,7 +28,7 @@ h1,h2,h3{font-weight:800;letter-spacing:-.02em}h1{font-size:23px;margin:22px 4px
 .hero .kr{width:58px;height:58px;border-radius:28px;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.28);display:grid;place-items:center;font:800 28px "Noto Sans KR",sans-serif;font-style:normal;flex:none}
 .who{display:flex;align-items:center;gap:10px;margin-top:16px}
 .av{width:38px;height:38px;border-radius:22px;background:rgba(255,255,255,.18);display:grid;place-items:center;font:800 14px "Plus Jakarta Sans",sans-serif;flex:none}
-.hi{font-weight:800;font-size:15px;line-height:1.3;max-height:1.3em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rl{font-size:12.5px;opacity:.8;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.who{overflow:hidden}.av{overflow:hidden;line-height:1}
+.hi{font-weight:800;font-size:15px}.rl{font-size:12.5px;opacity:.8;font-weight:600}
 .mini{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:16px}.mini div{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.2);border-radius:28px;padding:9px 6px;text-align:center}.mini b{display:block;font-size:18px;font-weight:800}.mini span{font-size:11.5px;font-weight:700;opacity:.85}
 .card{position:relative;background:var(--c);border:1px solid var(--bd);border-radius:34px;padding:18px;margin-top:14px;overflow:hidden}
 details.card[open],.card#focus{border-color:var(--g1)}
@@ -185,36 +185,9 @@ nav div button[aria-pressed="true"]{box-shadow:0 4px 0 #432110}
 #topbar{transition:transform .45s cubic-bezier(.22,.8,.3,1)!important}
 .hero,#topbar .hero,:root[data-theme="dark"] .hero{background:linear-gradient(135deg,#F2711C 0%,#D6336C 100%)!important}
 .hero::before,.hero::after{display:none!important}
-#app .hero{position:relative!important}
+#app .hero{position:sticky!important;top:0!important;z-index:20;transition:transform .35s ease!important}
+.hdown #app .hero{transform:translateY(calc(-100% - 40px))}
 .fl{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.fl .sm[aria-pressed="true"]{background:#6E371B;color:#FFFFFF}
-</style>
-<style>
-/* ---- Navy dizayn: to'q ko'k, indigo gradient, yumaloq kartalar ---- */
-html:root,html.web:root,html:root[data-theme],html.web[data-theme]{--bg:#EEF1FB!important;--c:#FFFFFF!important;--c2:#F2F4FD!important;--fg:#141B3A!important;--mu:#5E6A98!important;--bd:#D5DBF2!important;--ln:#D5DBF2!important;--soft:#E6EAFA!important;--edge:#C4CCEC!important;--a1:#3B5BDB!important;--a2:#3B5BDB!important;--g1:#3B5BDB!important;--gold:#F5B84B!important;--gold2:#F5B84B!important;--warn:#B7700B!important;--ok:#1C7ED6!important;--tile:#FFFFFF!important;--nav:rgba(255,255,255,.96)!important}
-html:root[data-theme="dark"],html.web[data-theme="dark"]{--bg:#0A1029!important;--c:#121A3A!important;--c2:#192245!important;--fg:#FFFFFF!important;--mu:#98A4D4!important;--bd:#263262!important;--ln:#263262!important;--soft:#1B2550!important;--edge:#060A1C!important;--a1:#4C6EF5!important;--a2:#4C6EF5!important;--g1:#6C8CFF!important;--gold:#F5B84B!important;--gold2:#F5B84B!important;--warn:#F5B84B!important;--ok:#4DABF7!important;--tile:#192245!important;--nav:rgba(18,26,58,.97)!important}
-@media (prefers-color-scheme:dark){html:root:not([data-theme="light"]){--bg:#0A1029!important;--c:#121A3A!important;--c2:#192245!important;--fg:#FFFFFF!important;--mu:#98A4D4!important;--bd:#263262!important;--ln:#263262!important;--soft:#1B2550!important;--edge:#060A1C!important;--a1:#4C6EF5!important;--a2:#4C6EF5!important;--g1:#6C8CFF!important;--warn:#F5B84B!important;--ok:#4DABF7!important;--tile:#192245!important;--nav:rgba(18,26,58,.97)!important}}
-html body{background:var(--bg)!important;color:var(--fg)!important}
-html body .hero,html body #app .hero,html body #topbar .hero,html.web body #app .hero{background:radial-gradient(120% 140% at 100% 100%,rgba(130,100,230,.65) 0%,transparent 60%),linear-gradient(135deg,#1B2A8F 0%,#3446C8 55%,#5A5BD6 100%)!important;color:#fff!important;border-radius:0 0 40px 40px!important;box-shadow:0 8px 0 #0A1030,0 22px 30px -16px rgba(10,16,48,.6)!important}
-html body .hero .kr,html body .hero .av,html body .mini div{background:rgba(255,255,255,.18)!important;border-color:rgba(255,255,255,.25)!important}
-html body .card,html body .sheet{background:var(--c)!important;border:1px solid var(--bd)!important;border-left:1px solid var(--bd)!important;border-radius:32px!important;box-shadow:0 7px 0 var(--edge)!important}
-html body .btn:not(.ghost):not(.off):not(.zz),html.web body .btn:not(.ghost):not(.off):not(.zz),html body #lo{background:linear-gradient(135deg,#3B5BDB,#5C4FD6)!important;border:0!important;color:#fff!important;box-shadow:0 6px 0 #1B2A8F!important}
-html body .btn:not(.ghost):not(.off):active{box-shadow:0 1px 0 #1B2A8F!important;transform:translateY(4px)}
-html body .btn.ghost,html body .sm{background:var(--c)!important;color:var(--fg)!important;border:1.5px solid var(--bd)!important;box-shadow:0 4px 0 var(--edge)!important}
-html body nav{background:var(--nav)!important;border:1px solid var(--bd)!important;border-radius:36px!important;box-shadow:0 7px 0 var(--edge),0 -10px 30px rgba(10,16,48,.35)!important}
-html body nav button,html body nav div button{background:var(--c2)!important;color:var(--fg)!important;border:1px solid var(--bd)!important;box-shadow:0 4px 0 var(--edge)!important}
-html body nav button[aria-pressed="true"],html body nav div button[aria-pressed="true"],html.web body nav div button[aria-pressed="true"],html body .mo[aria-pressed="true"],html body .fl .sm[aria-pressed="true"]{background:linear-gradient(160deg,#4C6EF5,#6C48E8)!important;color:#fff!important;border-color:transparent!important;box-shadow:0 4px 0 #1B2A8F!important}
-html body .pill{background:var(--soft)!important;color:var(--fg)!important;border:1px solid var(--bd)!important}
-html body .pill.g,html body .pill.b{background:#3B5BDB!important;color:#fff!important;border-color:transparent!important}
-html body .pill.y,html body .pill.o{background:rgba(245,184,75,.16)!important;color:#C77F0A!important;border-color:rgba(245,184,75,.4)!important}
-html:root[data-theme="dark"] body .pill.y{color:#F5B84B!important}
-html body .pill.r{background:transparent!important;box-shadow:inset 0 0 0 1.5px var(--g1)!important}
-html body .ic,html body .ic.test{background:var(--soft)!important}
-html body input,html body select,html body textarea{background:var(--c2)!important;color:var(--fg)!important;border:1.5px solid var(--bd)!important}
-html body input:focus,html body select:focus,html body textarea:focus{border-color:#4C6EF5!important;outline:none}
-html body .yn .yes,html body .ok{background:linear-gradient(135deg,#3B5BDB,#5C4FD6)!important;border:0!important;box-shadow:0 6px 0 #1B2A8F!important;color:#fff!important}
-html body .yn .no,html body .no{background:var(--c)!important;color:var(--fg)!important;border:2px solid #E03131!important;box-shadow:0 6px 0 var(--edge)!important}
-html body #th{background:var(--c)!important;border-color:var(--bd)!important}
-html body .toast{background:#3B5BDB!important;color:#fff!important}
 </style>
 </head>
 <body>
@@ -235,7 +208,7 @@ const fail=e=>{toast(e.message);buzz("error")};
 const has=p=>S.me&&S.me.perms.indexOf(p)>-1, anyp=(...a)=>a.some(has);
 function tabs(){const m=S.me;if(!m)return[];
  if(m.role=="student")return[["vz","Vazifalar"],["ts","Testlar"],["us","Oy oxiri testi"],["bh","Baholar"],["es","Eslatmalar"],["sz","Sozlamalar"],["tl","To’lovlar"]];
- const t=[];if(has("review"))t.push(["tk","Tekshirish"]);if(anyp("review","mark","grade"))t.push(["tc","Tekshirilgan"]);if(has("grade"))t.push(["yz","Yozma ishlar"]);
+ const t=[];if(has("review"))t.push(["tk","Tekshirish"]);if(anyp("review","mark","grade"))t.push(["tc","Tekshirilgan"]);
  if(anyp("review","analytics","mark","attendance","assign","students_manage","grade"))t.push(["os","O’quvchilar"]);
  if(has("attendance"))t.push(["dv","Davomat"]);
  if(anyp("tasks_add","mark"))t.push(["sv","Vazifalar"]);
@@ -247,7 +220,7 @@ function go(t){S.qo=null;if(S.ed){S.ed=null;S.nt=null}S.fs=S.ft="";S.fk="";S.gen
 function boot(){api("/api/me").then(d=>{S.me=d.user;S.labels=d.labels||{};S.academy=d.academy||"";S.setup=d.setup;
  return S.me&&S.me.role!="student"?api("/api/meta").then(m=>{S.meta=m}):0}).then(()=>{const t=tabs().sort((a,b)=>(a[0]=="tl")-(b[0]=="tl"));if(S.me&&has("students_manage")&&!S.meta.courses.length)S.tab="bs";S.tab=S.tab||(t[0]&&t[0][0])||"";const u=new URLSearchParams(location.search);const gg=u.get("go");if(S.me&&S.me.role=="student"&&gg){const rf=u.get("ref")||"";if(gg=="us"){S.tab="ts";S.gen=1}else S.tab=gg;if(gg!="tl"&&+rf){S.task=+rf;S.scroll=1}if(gg=="tl"&&/^\d{4}-\d\d$/.test(rf)){PY.y=+rf.slice(0,4);PY.m=+rf.slice(5)}if(+u.get("rid"))api("/api/reminders/read",{json:{id:+u.get("rid")}}).catch(()=>{})}if(S.me&&S.me.role=="student"&&+u.get("test")){S.tab="ts";S.gen=+u.get("g")||0;S.task=+u.get("test");S.scroll=1}load()})
  .catch(e=>{$("app").innerHTML='<div class="card"><h2>Telegram ichida oching</h2><p class="mute">'+esc(e.message)+'</p></div>'})}
-const IC={es:'<path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15zM10 21h4"/>',us:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 2.6 15.4 0 18M12 3c-2.6 2.6-2.6 15.4 0 18"/>',ug:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 2.6 15.4 0 18M12 3c-2.6 2.6-2.6 15.4 0 18"/>',vz:'<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M8 9h7M8 13h5"/>',ts:'<path d="M6 3h9l4 4v14H6z"/><path d="M9 14l2 2 4-4"/>',bh:'<path d="M5 20V11M12 20V4M19 20v-7"/>',sz:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',tk:'<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>',tc:'<path d="M4 7h16M6 7v13h12V7M9 12l2 2 4-4"/>',yz:'<path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 7l3 3"/>',os:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.2-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M16 5a3.5 3.5 0 0 1 0 7M18 14.8c2 .7 3.2 2.6 3.7 5.2"/>',dv:'<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/>',sv:'<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M8 9h7M8 13h5"/>',st:'<path d="M6 3h9l4 4v14H6z"/><path d="M9 14l2 2 4-4"/>',bs:'<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',xd:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>'},ROLE={owner:"Ega",admin:"Admin",curator:"O’qituvchi (kurator)",student:"O’quvchi"};
+const IC={es:'<path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15zM10 21h4"/>',us:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 2.6 15.4 0 18M12 3c-2.6 2.6-2.6 15.4 0 18"/>',ug:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 2.6 15.4 0 18M12 3c-2.6 2.6-2.6 15.4 0 18"/>',vz:'<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M8 9h7M8 13h5"/>',ts:'<path d="M6 3h9l4 4v14H6z"/><path d="M9 14l2 2 4-4"/>',bh:'<path d="M5 20V11M12 20V4M19 20v-7"/>',sz:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',tk:'<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>',tc:'<path d="M4 7h16M6 7v13h12V7M9 12l2 2 4-4"/>',os:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.2-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M16 5a3.5 3.5 0 0 1 0 7M18 14.8c2 .7 3.2 2.6 3.7 5.2"/>',dv:'<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/>',sv:'<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M8 9h7M8 13h5"/>',st:'<path d="M6 3h9l4 4v14H6z"/><path d="M9 14l2 2 4-4"/>',bs:'<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',xd:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>'},ROLE={owner:"Ega",admin:"Admin",curator:"O’qituvchi (kurator)",student:"O’quvchi"};
 const meta=()=>api("/api/meta").then(m=>{S.meta=m;load()});
 function load(){const nav=$("nav");if(!S.me){nav.hidden=true;return view()}
  const t=tabs();const si=t.findIndex(x=>x[0]=="st");if(si>=0)t.splice(si+1,0,["ug","Oy oxiri testi"]);nav.hidden=false;$("navin").innerHTML=t.map(x=>`<button data-t="${x[0]}" aria-pressed="${(S.gen?(S.tab=="ts"?"us":"ug"):S.tab)==x[0]}"><svg viewBox="0 0 24 24">${IC[x[0]]||IC[x[0]=="us"?"ts":"st"]}</svg><span>${x[1]}</span></button>`).join("");
@@ -258,16 +231,14 @@ function load(){const nav=$("nav");if(!S.me){nav.hidden=true;return view()}
  if(T=="tp")g("done","/api/pay/done");
  if(T=="tl"||T=="bs")g("p",`/api/pay?grp=${G||0}&ym=${ym()}`);
  if(S.me.role=="student"){g("rm","/api/reminders");g("g","/api/grades");if(T=="vz"||T=="ts")g("t","/api/tasks")}
- else{if(T=="tk")g("q","/api/queue?grp="+G);if(T=="yz"){g("q","/api/queue?grp=0");if(S.tid&&S.qa)g("qa","/api/quizans/"+S.tid+"/"+S.qa)}if(T=="tc")g("c",`/api/checked?grp=${G||0}&sid=${S.fs||0}`);if((T=="tc"||T=="tk")&&S.fs)J.push(api("/api/student/"+S.fs).then(d=>{D.st=d}).catch(()=>{}));if((T=="tk"||T=="tc")&&S.tid&&S.qa)g("qa","/api/quizans/"+S.tid+"/"+S.qa);
+ else{if(T=="tk")g("q","/api/queue?grp="+G);if(T=="tc")g("c",`/api/checked?grp=${G||0}&sid=${S.fs||0}`);if((T=="tc"||T=="tk")&&S.fs)J.push(api("/api/student/"+S.fs).then(d=>{D.st=d}).catch(()=>{}));if((T=="tk"||T=="tc")&&S.tid&&S.qa)g("qa","/api/quizans/"+S.tid+"/"+S.qa);
   if(T=="os"&&G){g("s","/api/students?grp="+G);if(S.sid){g("sd","/api/student/"+S.sid);if(S.tid&&S.qa)g("qa","/api/quizans/"+S.tid+"/"+S.qa)}}
   if((T=="sv"||T=="st")&&(G||(T=="st"&&S.gen))){g("tl","/api/tasklist?grp="+G+"&kind="+(T=="st"?"test":"hw")+"&gen="+(S.gen||0));if(S.tid){g("tm","/api/taskmarks/"+S.tid);if(S.qa)g("qa","/api/quizans/"+S.tid+"/"+S.qa)}}
   if(T=="st"&&S.gen&&G)J.push(api("/api/students?grp="+G).then(d=>{D.s=d}).catch(()=>{}));if(T=="dv"&&G){g("ls","/api/lessons?grp="+G);if(S.lid)g("ld","/api/lesson/"+S.lid)}
   if(T=="xd")g("x","/api/staff")}
  Promise.all(J).then(()=>{if(seq!==SEQ)return;CACHE[key]=D;S.d=D;try{badge()}catch(e){}if(!old||JSON.stringify(old)!==JSON.stringify(D))view()}).catch(fail)}
 const CACHE={};let SEQ=0,LAST="";
-/* Ismni tozalash: yopishgan belgilar (Zalgo), emoji va shriftda yo’q harflar olib tashlanadi */
-const nm=s=>Array.from(String(s||"").normalize("NFKC")).filter(c=>{const x=c.codePointAt(0);return /[ '’‘ʻʼ.\-]/.test(c)||(/[\p{L}\p{N}]/u.test(c)&&(x<=0x24F||(x>=0x400&&x<=0x4FF)||(x>=0xAC00&&x<=0xD7A3)))}).join("").replace(/\s+/g," ").trim().slice(0,40);
-const hero=()=>{const m=S.me,st=m&&m.role=="student"&&S.d.g?S.d.g.stats:null,n=m?(nm(m.name)||ROLE[m.role]||"Foydalanuvchi"):"",ini=n?n.split(/\s+/).map(w=>Array.from(w)[0]).slice(0,2).join("").toUpperCase():"H";
+const hero=()=>{const m=S.me,st=m&&m.role=="student"&&S.d.g?S.d.g.stats:null,n=(m&&m.name||"").trim(),ini=n?n.split(/\s+/).map(w=>Array.from(w)[0]).slice(0,2).join("").toUpperCase():"H";
  return `<header class="hero"><div class="hrow"><div class="grow"><h2>${esc(S.academy||"Haeron Academy").replace(" ","<br>")}</h2><div class="sub">Koreys va ingliz tili · vazifa va testlar</div></div><i class="kr">한</i></div>${m?`<div class="who"><div class="av">${esc(ini)}</div><div class="grow"><div class="hi">${esc(n)}</div><div class="rl">${ROLE[m.role]||""}${m.group?" · "+esc(m.group.code):""}</div></div></div>`:""}${st?`<div class="mini"><div><b>${st.hw}%</b><span>Vazifa</span></div><div><b>${st.test}%</b><span>Test</span></div><div><b>${st.month==null?"—":st.month+"%"}</b><span>Oy oxiri</span></div><div><b>${st.att}%</b><span>Davomat</span></div></div>`:""}</header>`};
 const ring=(v,l)=>v==null?`<div class="stat"><div class="ring"><b>—</b></div><small>${l}</small></div>`:`<div class="stat"><div class="ring ${v<50?"r":v<75?"y":""}" style="--v:${v}"><b>${v}%</b></div><small>${l}</small></div>`;
 const four=s=>`<div class="stats">${ring(s.hw,"Vazifa")}${ring(s.test,"Test topshirish")}${ring(s.score,"Test ball")}${ring(s.month,"Oy oxiri testi")}${ring(s.att,"Davomat")}</div>`;
@@ -327,7 +298,7 @@ function vGrades(){const d=S.d.g||{stats:{hw:0,test:0,att:0},items:[]};let h="<h
   h+=`<div class="card"><div class="row"><b>${esc(x.title)}${x.general?' <span class="pill y">Oy oxiri</span>':""}</b>${p}</div>${x.st=="bad"&&x.comment?`<p class="mute" style="margin:8px 0 0">💬 ${esc(x.comment)}</p>`:""}${x.kind=="test"&&x.score!=null&&x.score>=x.pass_score&&!x.qp?certBtn(x.id):""}</div>`});
  if(!d.items.length)h+=empty("Hali baho yo’q","Birinchi vazifani topshiring.");return h}
 function vSettings(){const m=S.me,it=((S.d.g||{}).items||[]).filter(x=>x.done||x.st);
- return `<h1>Sozlamalar</h1><div class="card"><h2>${esc(nm(m.name)||m.name)}</h2><div class="mute">${m.role=="student"?"Guruh: "+(m.group?esc(m.group.course+" · "+m.group.code):"—")+"<br>":""}Login: <b>${esc(m.login)}</b></div></div>
+ return `<h1>Sozlamalar</h1><div class="card"><h2>${esc(m.name)}</h2><div class="mute">${m.role=="student"?"Guruh: "+(m.group?esc(m.group.course+" · "+m.group.code):"—")+"<br>":""}Login: <b>${esc(m.login)}</b></div></div>
  <div class="card" ${m.role=="student"?"":"hidden"}><h3>Topshirgan vazifalarim (${it.length})</h3>${it.map(x=>`<div class="row" style="padding:6px 0"><span>${esc(x.title)}</span>${lang(x.done?"ok":x.st)}</div>`).join("")||'<p class="mute">Hali yo’q</p>'}</div>
  <div class="card"><h3>Login va parolni o’zgartirish</h3><label>Joriy parol</label><input id="o" type="password"><label>Yangi login (ixtiyoriy)</label><input id="nl" autocapitalize="none"><label>Yangi parol (ixtiyoriy)</label><input id="np" type="password"><p class="mute">Parol kamida 5 belgi, harf va raqam aralash. Ishlatilgan login qayta olinmaydi.</p><button class="btn" id="cred">Saqlash</button></div><button class="btn" id="lo" style="background:#B85625">🚪 Chiqish</button>`}
 const tAsh=w=>{if(!w)return"";const d=new Date(new Date(String(w).replace(" ","T")+"Z").getTime()+5*36e5);if(isNaN(d))return"";const p=n=>String(n).padStart(2,"0");return p(d.getUTCDate())+"."+p(d.getUTCMonth()+1)+" "+p(d.getUTCHours())+":"+p(d.getUTCMinutes())};
@@ -341,10 +312,6 @@ const need3=()=>empty("Avval tanlang","Kurs, guruh kodi va o’quvchini tanlang.
 function taskSel(){const T=(S.d.st||{}).items||[];
  const C=[["Vazifa",x=>x.kind=="hw"],["Haftalik test",x=>x.kind=="test"&&!x.general],["Oy oxiri testi",x=>x.kind=="test"&&x.general]];
  return `<div class="card">${C.map(([n,f],i)=>{const L=T.filter(f);return `<label ${i?"":'style="margin-top:0"'}>${n} (ixtiyoriy)</label><select class="ft" ${L.length?"":"disabled"}><option value="">${L.length?"Tanlang":"Hali berilmagan"}</option>${L.map(t=>`<option value="${t.id}" ${S.ft==t.id?"selected":""}>${esc(t.title)}</option>`).join("")}</select>`}).join("")}</div>`}
-function vManual(){const M=(S.d.q||{}).manual||[];let h="<h1>Yozma ishlar</h1><p class=\"mute\">Yozma javob, harflardan so’z tuzish va tarjima savollari shu yerda tekshiriladi. Har bir savolga ball qo’ying: u savol uchun belgilangan balldan oshmaydi.</p>";
- if(S.qa&&S.d.qa)h+=`<div class="card"><div class="row"><h3>${esc(S.d.qa.name)}</h3><button class="sm b" data-qa="">Yopish</button></div>${exQa(S.d.qa,S.d.qa.max).replace('data-qap="1"','data-yqp="1"')}</div>`;
- if(!M.length)return h+empty("Tekshiriladigan yozma ish yo’q","Hammasi tekshirilgan 🎉");
- return h+M.map(x=>`<button class="task" data-qaq="${x.task}:${x.student}"><div class="grow"><b>${esc(x.name)}</b><div class="mute">${esc(x.title)}${x.code?" · "+esc(x.code):""}${x.general?" · Oy oxiri testi":""}</div></div><span class="pill y">Tekshirish</span></button>`).join("")}
 function vQueue(){let Q=(S.d.q||{}).items||[],M=(S.d.q||{}).manual||[];let h=picker()+"<h1>Tekshirish</h1>"+stuSel();
  if(!picked())return h+need3();
  h+=taskSel();
@@ -436,7 +403,7 @@ function errWords(q,i){const w=q.text.trim().split(/\s+/).filter(Boolean);if(q.e
 function outText(q){if(q.fmt=="err"){const w=q.text.trim().split(/\s+/);return q.ew==null?q.text:w.map((x,k)=>k===q.ew?"["+x+"]":x).join(" ")}
  if(["gap","gapopt","bank"].includes(q.fmt)){let k=0;return q.text.replace(BL,()=>"["+(q.blanks[k++]||"").trim()+"]")}return q.text}
 function qCard(q,i){const B=(p,v,o)=>`<input data-b="qs.${i}.${p}" value="${esc(v)}" ${o||""}>`,TA=(p,v,ph,r)=>`<textarea data-b="qs.${i}.${p}" rows="${r||2}" placeholder="${ph}">${esc(v)}</textarea>`,open=q.kind=="open",TQ=ph=>`<label>Topshiriq (ixtiyoriy)</label>${B("q",q.q,'placeholder="'+ph+'"')}`,
- F=open?[["mcq","🔘 Variantli"],["tf","⚖️ To’g’ri / noto’g’ri"],["odd","🔍 Ortiqchasini top"],["multi","☑️ Bir nechta javob"],["lmcq","👂 Eshitib tushunish"],["gapopt","🧩 Bo’sh joy + variant"],["bank","🗂️ So’zlar banki"],["err","🐞 Xato so’zni top"],["spell","🔡 Harflardan so’z"],["match","🔗 Moslashtirish"],["order","🔀 So’z tartibi"],["lines","💬 Gaplar tartibi"],["cats","🗃️ Guruhlash"],["read","📖 O’qib tushunish"],["tfn","📰 Matn: to’g’ri/noto’g’ri/berilmagan"],["pick","🎯 Gap ichidan tanlash"],["extra","➕ Ortiqcha so’z"],["trans","🌐 So’zlardan tarjima"],["lorder","🎼 Eshitib gap tuzish"]]:[["write","📝 Yozma javob"],["gap","✏️ Bo’sh joy (o’zi yozadi)"],["fix","🛠️ Xatoni tuzatish"],["listen","🎧 Eshitib yozish"],["lgap","🎙️ Eshitib to’ldirish"],["letters","🔠 Tushib qolgan harflar"]];
+ F=open?[["mcq","Variantli"],["tf","To’g’ri / noto’g’ri"],["odd","Ortiqchasini top"],["multi","Bir nechta javob"],["lmcq","🎧 Eshitib tushunish"],["gapopt","Bo’sh joy + variant"],["bank","So’zlar banki"],["err","Xato so’zni top"],["spell","Harflardan so’z"],["match","Moslashtirish"],["order","So’z tartibi"],["lines","Gaplar tartibi"],["cats","Guruhlash"],["read","📖 O’qib tushunish"],["tfn","📖 Matn: to’g’ri/noto’g’ri/berilmagan"],["pick","Gap ichidan tanlash"],["extra","Ortiqcha so’z"],["trans","So’zlardan tarjima"],["lorder","🎧 Eshitib gap tuzish"]]:[["write","Yozma javob"],["gap","Bo’sh joy (o’zi yozadi)"],["fix","Xatoni tuzatish"],["listen","Eshitib yozish"],["lgap","🎧 Eshitib to’ldirish"],["letters","Tushib qolgan harflar"]];
  let b=`<div class="fm">${F.map(f=>`<button data-qf="${i}:${f[0]}" class="${q.fmt==f[0]?"sel":""}">${f[1]}</button>`).join("")}</div>`;
  if(q.fmt=="spell")b+=TQ("Harflardan so’z tuzing")+`<label>To’g’ri javob: so’z (bo’sh joysiz)</label>${B("text",q.text,'placeholder="school / 학교"')}<p class="mute">Siz yozgan so’z to’g’ri javob hisoblanadi. O’quvchiga uning harflari aralashtirib beriladi, u harflarni bosib so’zni yig’adi.</p>`;
  else if(q.fmt=="listen")b+=TQ("Eshitganingizni yozing")+`<label>To’g’ri javob: o’quvchi eshitadigan va yozadigan so’z yoki gap</label>${B("text",q.text,'placeholder="I like apples"')}${audioEd(q,i)}<p class="mute">Bir nechta to’g’ri yozilish bo’lsa | bilan ajrating.</p>`;
@@ -610,7 +577,7 @@ addEventListener("scroll",()=>{const y=Math.max(0,Math.min(scrollY,document.docu
 function view(){const a=$("app"),m=S.me,T=S.tab;let h;
  if(!m&&S.setup){a.innerHTML=hero()+`<div class="card"><h2>Parol qo’ying</h2><label>Login</label><input id="lg" autocapitalize="none"><label>Parol</label><input id="pw" type="password"><p class="mute">Parol kamida 5 belgi, harf va raqam aralash.</p><button class="btn" id="setup">Saqlash</button></div>`;return}
  if(!m){a.innerHTML=hero()+`<div class="card"><h2>Tizimga kirish</h2><label>Login</label><input id="lg" autocapitalize="none" autocomplete="username"><label>Parol</label><input id="pw" type="password" autocomplete="current-password"><button class="btn" id="goin">Kirish</button><p class="mute">Login va parolni admin beradi. Parol esdan chiqsa, adminga ayting.</p></div>`;return}
- h=({vz:()=>vStudentTasks("hw"),ts:()=>vStudentTasks("test"),bh:vGrades,sz:vSettings,tk:vQueue,tc:vChecked,yz:vManual,os:vStudents,dv:vAttend,sv:()=>vTasks("hw"),st:()=>vTasks("test"),bs:vManage,xd:vStaff,tl:vPay,tp:vPaid,mo:vOld,es:vReminders}[T]||(()=>""))();if(T=="bs"&&m.role=="owner")h+=cardBox();
+ h=({vz:()=>vStudentTasks("hw"),ts:()=>vStudentTasks("test"),bh:vGrades,sz:vSettings,tk:vQueue,tc:vChecked,os:vStudents,dv:vAttend,sv:()=>vTasks("hw"),st:()=>vTasks("test"),bs:vManage,xd:vStaff,tl:vPay,tp:vPaid,mo:vOld,es:vReminders}[T]||(()=>""))();if(T=="bs"&&m.role=="owner")h+=cardBox();
  if(m.role!="student"&&!S.nt&&!S.ed){const rk={sv:"hw",st:S.gen?"month":"test",tl:"pay"}[T],okp=rk=="hw"?anyp("tasks_add","mark","review"):rk=="pay"?true:anyp("tests_manage","mark","grade");if(rk&&okp&&(S.gid||rk=="month"))h+=remBox(rk)}
  if(T=="st"&&has("tests_manage"))h=`<button class="btn" data-studio="1">🧪 Test yaratish sayti</button>`+h;
   a.innerHTML=hero()+h;
@@ -670,7 +637,6 @@ document.addEventListener("click",e=>{
   if(id=="mkq"){const e=S.gen&&!(S.gg||[]).length?"Kamida bitta guruhni belgilang":qerr(D);if(e){buzz("error");return toast(e)}
    return post("/api/quiz",{grp:S.gid?+S.gid:0,groups:S.gen?S.gg:[],title:D.title,general:S.gen,due:D.due,starts:D.starts,ends:D.ends,note:D.note,max_score:D.max,pass_score:D.pass,qs:payload(Q)},()=>{toast("Test yaratildi, o’quvchilarga xabar yuborildi");S.nt=null;load()})}}
  if(d.fk!==undefined){S.fk=d.fk;return view()}
- if(d.yqp){const v=[...document.querySelectorAll(".qp")].map(x=>x.value);if(v.includes(""))return toast("Har bir savolga ball qo’ying");return post("/api/qscore",{task:S.tid,student:S.qa,points:v.map(Number)},()=>{toast("Ball saqlandi");S.qa=null;S.tid=null;load()})}
  if(d.qaq!==undefined){const[a,c]=d.qaq.split(":").map(Number);S.tid=a;S.qa=c;scrollTo(0,0);return load()}
  if(d.qsv!==undefined){const[a,c]=d.qsv.split(":").map(Number),el=$("ms"+a+"_"+c);if(!el||el.value==="")return toast("Ballni yozing");return post("/api/score",{task:a,student:c,score:el.value},()=>{toast("Ball saqlandi");S.qa=null;S.tid=null;load()})}
  if(d.mdm!==undefined){S.mdm=d.mdm;S.mdp=null;return view()}

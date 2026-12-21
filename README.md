@@ -22,9 +22,6 @@ Telegram bot + mini app (ingliz va koreys tili o’quv markazi uchun, onlayn/off
 - O’quvchilar → o’quvchi: vazifa / haftalik test / oy oxiri bo’yicha saralanadi, testni bossangiz ball, foiz, o’tish bali, rasm va javoblar ko’rinadi
 - Boshqaruv uch qismga bo’lingan: Kurs va guruh · O’quvchilar · Kuratorga taqsimlash
 - Sertifikat: haftalik yoki oy oxiri testidan o’tgan o’quvchiga ball yozilgan rag’batlantirish sertifikati (Haeron Academy muhri bilan) avtomatik chatga yuboriladi; Baholar bo’limida «🏅 Sertifikat» tugmasi bilan qayta ko’rish va chatga yuborish mumkin. Haqiqiy muhr rasmi bo’lsa, `stamp.png` (shaffof fon) nomi bilan yuklang. `requirements.txt` ga `Pillow` qo’shilgan bo’lishi shart
-- Test yaratish sayti (/studio): test nomi va o’tish bali majburiy, jami ball ixtiyoriy («Teng taqsimlash» tugmasi bor); yangi testda savol o’zi qo’shilmaydi; ro’yxatli maydonlarda Enter bosilsa, pastda yangi qator ochiladi (variantlar, so’zlar banki, moslashtirish, guruhlar); bo’sh joylar ___ bilan belgilanib, to’g’ri javoblar alohida yoziladi; so’z va tarjima hamda guruhlashda to’g’ri javob moslab belgilanadi; xato / ortiqcha so’z alohida maydonlarda; gap tuzishda aralash bo’laklar slash (/) bilan yoziladi; «Gap ichidan tanlash» olib tashlangan; vaqt (kun, soat, daqiqa, soniya) ixtiyoriy yoqiladi
-- Yozma javob (kalitsiz), harflardan so’z tuzish va tarjima qilib tuzish avtomatik tekshirilmaydi: ilovada «Yozma ishlar» bo’limida, chatda esa /yozma buyrug’i orqali o’qituvchi yoki ega har savolga ball qo’yadi (savol balidan oshmaydi)
-- Izoh yozilmagan savollarga sun’iy intellekt izoh yozishi uchun Railway Variables’ga `ANTHROPIC_API_KEY` qo’shing (ixtiyoriy: `ANTHROPIC_MODEL`)
 - Kalitli savollar avtomatik tekshiriladi; kalitsiz yozma javoblarni o’qituvchi «Javoblar» tugmasi orqali ko’rib, umumiy ballni qo’lda qo’yadi
 
 - Eslatmalar: To’lovlar, Vazifalar, Haftalik testlar va Oy oxiri testlari bo’limlari pastida «🔔 Eslatma yuborish». Oylar / vazifalar / testlarni tanlang (yoki «Hammasi»), bajarmaganlar ro’yxatidan hammasini yoki qo’lda tanlang. Eslatma chatga (📲 Bajarish tugmasi bilan, bosilsa aynan shu bo’limga kiradi) va o’quvchining «Eslatmalar» bo’limiga tushadi. Chatda ham: /eslatma buyrug’i yoki /start dagi «🔔 Eslatma yuborish» tugmasi
@@ -65,11 +62,3 @@ Tekshirish · Tekshirilgan · O’quvchilar (kurs → guruh → o’quvchi → f
 - Topshirdi / topshirmadi va davomat (kirdi / kirmadi) belgilari foizga darhol ta’sir qiladi.
 - O’quvchi paroli: kamida 5 belgi, harf va raqam aralash. Parolni admin o’zi yozadi.
 - Yangilanishdan keyin mavjud xodimlarga yangi ruxsatlar (davomat, topshirdi/topshirmadi) avtomatik berilmaydi: Xodimlar bo’limida yoqing.
-
-## Test yaratish sayti (/studio) — oxirgi o’zgarishlar
-- Yangi test bo’sh ochiladi: birinchi savolni o’zingiz tanlaysiz. «O’tish bali» majburiy, «Jami ball» ixtiyoriy (bo’sh qolsa savollar yig’indisi).
-- Bo’sh joy (variantli): noto’g’ri variantlar alohida qatorda, Enter bosilsa yangi qator ochiladi. «Gap ichidan tanlash» olib tashlangan.
-- Moslashtirish (so’z va tarjima) hamda guruhlarga ajratish: to’g’ri javobni variantni sudrab olib kelib belgilaysiz (telefonda: variantni, keyin joyni bosing).
-- Yozma javob, harflardan so’z tuzish, tarjima qilib tuzish: avtomatik tekshirilmaydi, «Yozma ishlar» bo’limida (ilova va bot chatida) o’qituvchi/admin savolma-savol ball qo’yadi, ball savolga belgilangan balldan oshmaydi.
-- Vaqt: har savolga yoki butun testga kun/soat/daqiqa/soniya; test boshlanishi va tugashi soat-daqiqagacha.
-- Sayt dizayni: klassik (fil suyagi, grafit, antik oltin), yumaloq burchaklar, kunduzgi/tungi rejim.

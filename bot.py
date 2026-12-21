@@ -8,7 +8,7 @@ from aiogram.fsm.state import State, StatesGroup
 from aiogram.fsm.storage.memory import MemoryStorage
 from aiogram.types import Message, CallbackQuery, MenuButtonWebApp, WebAppInfo, InlineKeyboardMarkup, InlineKeyboardButton
 import db
-from server import TOKEN, WEBAPP_URL, OWNERS, make_app, open_kb, tell, give_cert, staff_scope, apply_qpts, can_see
+from server import TOKEN, WEBAPP_URL, OWNERS, make_app, open_kb, tell, give_cert
 
 rt = Router()
 import remind
@@ -185,73 +185,6 @@ async def rv_score(m: Message, state: FSMContext):
     try: await finish(m.bot, u, d["sid"], True, "", int((m.text or "").strip()))
     except (ValueError, PermissionError) as e: return await m.answer(f"⚠️ {e}")
     await state.clear(); await m.answer("✅ Ball saqlandi.")
-
-# ---- Yozma ishlar: qo’lda tekshiriladigan savollar (chatda) ----
-class Yz(StatesGroup):
-    pts = State()
-
-def _manual_rows(u):
-    w, a = staff_scope(u, 0)
-    return db.q(f"""SELECT an.task,an.student,t.title,u.name,gr.code FROM answers an
-        JOIN tasks t ON t.id=an.task JOIN users u ON u.id=an.student AND u.grp=t.grp LEFT JOIN groups gr ON gr.id=u.grp
-        WHERE an.pending=1 AND {w} ORDER BY an.created LIMIT 30""", a)
-
-def _show(a):
-    if a is None or a == "" or a == []: return "— javob yo’q —"
-    return " ".join(map(str, a)) if isinstance(a, list) else str(a)
-
-@rt.message(Command("yozma"))
-async def yozma(m: Message, state: FSMContext):
-    await state.clear()
-    u = user_of(m.from_user)
-    if not u or u["role"] == "student" or not db.has(u, "grade"):
-        return await m.answer("Bu buyruqqa ruxsatingiz yo’q.")
-    rows = _manual_rows(u)
-    if not rows:
-        return await m.answer("🎉 Tekshiriladigan yozma ish yo’q.")
-    await m.answer("✍️ Yozma ishlar: tekshirish uchun tanlang", reply_markup=IK([[BTN(f"{r['name']} · {r['title']}"[:60], f"yz:{r['task']}:{r['student']}")] for r in rows]))
-
-async def _ask(m, state):
-    d = await state.get_data(); i = d["todo"][d["pos"]]
-    q, a, mx = d["qs"][i], d["ans"][i], d["mx"][i]
-    right = d["right"][i]
-    await m.answer(f"✍️ {d['pos'] + 1}/{len(d['todo'])} · {q or 'Savol'}\n\n👤 O’quvchi javobi:\n{a}" + (f"\n\n✅ To’g’ri javob: {right}" if right else "") + f"\n\n🏅 Ball yozing (0–{mx}):")
-
-@rt.callback_query(F.data.startswith("yz:"))
-async def yz_open(c: CallbackQuery, state: FSMContext):
-    import json
-    u = user_of(c.from_user)
-    _, tid, sid = c.data.split(":"); tid, sid = int(tid), int(sid)
-    t = db.one("SELECT * FROM tasks WHERE id=? AND quiz IS NOT NULL", (tid,))
-    a = t and db.one("SELECT * FROM answers WHERE task=? AND student=? AND pending=1", (tid, sid))
-    if not u or u["role"] == "student" or not db.has(u, "grade") or not t or not a or not can_see(u, sid):
-        return await c.answer("Ruxsat yo’q yoki allaqachon tekshirilgan", show_alert=True)
-    ans = json.loads(a["data"] or "[]"); qs = json.loads(t["quiz"])
-    _, rows, _ = db.grade_quiz(t["quiz"], ans)
-    todo = [i for i, r in enumerate(rows) if r["manual"]]
-    await state.set_state(Yz.pts)
-    await state.update_data(task=tid, sid=sid, pos=0, todo=todo, pts=[0 if r["manual"] else r["pts"] for r in rows],
-                            qs=[q.get("q", "") or q.get("text", "") for q in qs], mx=[r["max"] for r in rows],
-                            ans=[_show(ans[i] if i < len(ans) else None) for i in range(len(qs))],
-                            right=[db.right_text(q) if q.get("key") or q["fmt"] == "order" else "" for q in qs])
-    await c.message.answer(f"📝 «{t['title']}»: {len(todo)} ta savolni siz baholaysiz.")
-    await _ask(c.message, state); await c.answer()
-
-@rt.message(Yz.pts)
-async def yz_pts(m: Message, state: FSMContext):
-    d = await state.get_data(); u = user_of(m.from_user)
-    try: v = float((m.text or "").replace(",", ".").strip())
-    except ValueError: return await m.answer("Ballni raqam bilan yozing.")
-    i = d["todo"][d["pos"]]
-    if not 0 <= v <= d["mx"][i]: return await m.answer(f"Ball 0 dan {d['mx'][i]} gacha bo’lsin.")
-    d["pts"][i] = v; d["pos"] += 1
-    await state.update_data(pts=d["pts"], pos=d["pos"])
-    if d["pos"] < len(d["todo"]): return await _ask(m, state)
-    t = db.one("SELECT * FROM tasks WHERE id=?", (d["task"],))
-    try: total = await apply_qpts(m.bot, t, d["sid"], d["pts"])
-    except ValueError as e:
-        await state.clear(); return await m.answer(f"⚠️ {e}. Qaytadan: /yozma")
-    await state.clear(); await m.answer(f"✅ Saqlandi: {total}/{t['max_score']} ball. Keyingisi: /yozma")
 
 async def main():
     logging.basicConfig(level=logging.INFO)
