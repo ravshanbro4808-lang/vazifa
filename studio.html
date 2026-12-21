@@ -22,7 +22,28 @@ button,select,input:not([type=checkbox]):not([type=radio]):not([type=range]){bor
 textarea,img,video,audio,iframe,table{border-radius:22px!important;overflow:hidden}
 input[type=checkbox]{border-radius:8px!important}
 header{border-radius:0 0 34px 34px}.bar{border-radius:34px 34px 0 0}
-</style></head><body><header><h1>Haeron test ustaxonasi</h1><a href="/sayt" style="color:#F0D99C">Saytga qaytish</a><button id="th" style="margin-top:10px;color:#fff">🌓 Rejim</button></header><main id="m"></main><div id="msg" role="status"></div>
+</style><link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@500;700;800&display=swap" rel="stylesheet">
+<style id="navy">
+html:root,html.web:root,html:root[data-theme],html.web[data-theme]{color-scheme:dark;--bg:#0B132B!important;--c:#131C3A!important;--p:#131C3A!important;--c2:#1C274A!important;--fg:#F1F3FF!important;--mu:#9AA5C8!important;--bd:#283560!important;--ln:#283560!important;--soft:#1C274A!important;--a:#3D57D6!important;--a1:#8FA2FF!important;--a2:#8FA2FF!important;--g1:#8FA2FF!important;--d:#131C3A!important;--g:#3D57D6!important;--tile:#1C274A!important;--nav:#131C3A!important;--edge:#2E3D73!important}
+html body{background:#0B132B!important;color:#F1F3FF!important;font-family:"Public Sans",system-ui,sans-serif!important}
+html body h1,html body h2,html body h3{font-family:"Public Sans",system-ui,sans-serif!important;font-weight:800!important}
+html body header,html body .hero,html body #topbar .hero{background:linear-gradient(120deg,#1E2A78,#3446C8 60%,#7A45A8)!important;color:#fff!important;border:0!important;border-radius:0 0 36px 36px!important;box-shadow:none!important}
+html body .card,html body .sheet{background:#131C3A!important;border:1px solid #283560!important;border-radius:28px!important;box-shadow:none!important;position:relative;overflow:hidden}
+html body .card::before,html body .sheet::before{content:"";display:block;height:10px;margin:-40px -40px 14px;padding-top:30px;background:linear-gradient(110deg,#25307A,#D04A5A)}
+html body .btn,html body button.main{background:#3D57D6!important;color:#fff!important;border:0!important;border-radius:22px!important;box-shadow:0 4px 0 #26378F!important;font-weight:800}
+html body .btn.ghost,html body .sheet button:not(.main){background:#131C3A!important;color:#F1F3FF!important;border:2px solid #2E3D73!important;border-radius:22px!important;box-shadow:0 4px 0 #2E3D73!important}
+html body .pill,html body .chip{background:#1C274A!important;color:#F1F3FF!important;border-radius:99px!important;font-weight:700}
+html body .chips>:first-child{background:#3D57D6!important}
+html body .pill.y{background:#3A2F14!important;color:#F2C14E!important}
+html body .pill.r{background:#E5505F!important;color:#fff!important}
+html body .pill.g{background:#153D32!important;color:#6FE0B0!important}
+html body input,html body select,html body textarea{background:#0F1833!important;color:#F1F3FF!important;border:2px solid #2E3D73!important;border-radius:18px!important}
+html body input[type=radio],html body input[type=checkbox]{accent-color:#3D57D6}
+html body #nav,html body .bar{left:10px!important;right:10px!important;bottom:10px!important;background:#131C3A!important;border:1px solid #2E3D73!important;border-radius:34px!important;box-shadow:0 10px 28px #0008!important}
+html body #navin .on,html body #navin .sel,html body #navin [aria-current],html body #navin [aria-selected="true"],html body #navin [aria-pressed="true"]{background:#3D57D6!important;color:#fff!important;border-radius:26px!important}
+.to-studio{display:block;width:fit-content;margin:14px auto;padding:12px 24px;border-radius:99px;background:#3D57D6;color:#fff;font-weight:800;text-decoration:none}
+</style>
+</head><body><header><h1>Haeron test ustaxonasi</h1><a href="/sayt" style="color:#F0D99C">Saytga qaytish</a><button id="th" style="margin-top:10px;color:#fff">🌓 Rejim</button></header><main id="m"></main><div id="msg" role="status"></div>
 <script>
 const H=document.documentElement;try{H.dataset.theme=localStorage.getItem("theme")||""}catch(e){}
 H.dataset.theme||=matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light";
