@@ -927,5 +927,25 @@ mq.addEventListener&&mq.addEventListener("change",apply);new MutationObserver(ge
 #app .hero .sub{border-radius:0!important;overflow:visible!important;padding-left:2px;padding-right:2px}
 body.ha-compact #app .hero .sub{overflow:hidden!important}
 </style>
+<style id="ha3d">
+html body .card:not(#_),html body .sheet:not(#_){background-image:linear-gradient(160deg,rgba(120,150,255,.13),transparent 42%)!important;box-shadow:0 8px 0 rgba(43,63,166,.38),0 22px 34px -14px rgba(10,20,80,.55),inset 0 1px 0 rgba(255,255,255,.35)!important;margin-bottom:20px;transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .18s ease-out}
+html body .sheet button:not(.hgb):not(#_),html body .btn:not(#_),html body .bar button:not(#_){border-radius:22px!important;background-image:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,0) 55%)!important;box-shadow:0 6px 0 #26378F,0 12px 18px -8px rgba(10,20,80,.55)!important;transition:transform .12s,box-shadow .12s;font-weight:800}
+html body .sheet button:not(.hgb):hover:not(#_){transform:translateY(-3px) scale(1.03)}
+html body .sheet button:not(.hgb):active:not(#_),html body .btn:active:not(#_),html body .bar button:active:not(#_){transform:translateY(5px);box-shadow:0 1px 0 #26378F!important}
+html body .bar button:not(.main):not(#_){background-color:#E6EAF8!important;color:#1B2870!important;min-width:84px}
+html body .bar button.main:not(#_),html body .sheet button.main:not(#_){background-color:#3D57D6!important;color:#fff!important}
+.ha-stk{display:inline-grid;place-items:center;width:34px;height:34px;margin-right:8px;border-radius:13px;font-size:20px;vertical-align:middle;background:linear-gradient(145deg,#fff,#C9D3FF);box-shadow:0 3px 0 #7A8AD8,0 6px 10px -4px rgba(10,20,80,.5);transform:rotate(-7deg);transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
+button:hover>.ha-stk{transform:rotate(9deg) scale(1.22) translateY(-3px)}
+@media(prefers-reduced-motion:reduce){.card,.sheet,.ha-stk,button{transition:none!important;transform:none!important}}
+</style>
+<script>
+if(!window.__ha3d){window.__ha3d=1;(()=>{const S={gapopt:"🧩",gap:"✏️",bank:"🏦",letters:"🔤",listen:"🎧",lgap:"👂",lmcq:"🔊",lorder:"🎼",mcq:"🔘",multi:"✅",tf:"⚖️",odd:"🕵️",read:"📖",tfn:"📰",order:"🧱",trans:"🌐",lines:"💬",spell:"🐝",match:"🔗",cats:"🗂️",err:"🔍",extra:"✂️",fix:"🛠️",write:"📝",ant:"🔄",def:"💡",qa:"🤝",sort:"🚦",ltf:"📻",ans:"🗣️"};
+const paint=()=>document.querySelectorAll("button[data-add],button[data-pre]").forEach(x=>{const k=x.dataset.add||x.dataset.pre;if(S[k]&&!x.querySelector(".ha-stk")){const i=document.createElement("span");i.className="ha-stk";i.textContent=S[k];x.prepend(i)}});
+new MutationObserver(paint).observe(document.body,{childList:true,subtree:true});paint();
+if(matchMedia("(pointer:fine) and (prefers-reduced-motion:no-preference)").matches){let last;
+const reset=c=>{c.style.removeProperty("--rx");c.style.removeProperty("--ry")};
+addEventListener("pointermove",e=>{const c=e.target.closest&&e.target.closest(".card,.sheet");if(last&&last!==c)reset(last);last=c;if(!c)return;if(c.offsetHeight>420||c.contains(document.activeElement))return reset(c);
+const r=c.getBoundingClientRect();c.style.setProperty("--ry",((e.clientX-r.left)/r.width-.5)*5+"deg");c.style.setProperty("--rx",(.5-(e.clientY-r.top)/r.height)*5+"deg")},{passive:true})}})()}
+</script>
 </body>
 </html>
