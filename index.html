@@ -186,7 +186,7 @@ nav div button[aria-pressed="true"]{box-shadow:0 4px 0 #432110}
 .hero,#topbar .hero,:root[data-theme="dark"] .hero{background:linear-gradient(135deg,#F2711C 0%,#D6336C 100%)!important}
 .hero::before,.hero::after{display:none!important}
 #app .hero{position:sticky!important;top:0!important;z-index:20;transition:transform .35s ease!important}
-.hdown #app .hero{transform:translateY(calc(-100% - 40px))}
+
 .fl{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.fl .sm[aria-pressed="true"]{background:#6E371B;color:#FFFFFF}
 </style>
 <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@500;700;800&display=swap" rel="stylesheet">
@@ -209,6 +209,17 @@ html body input[type=radio],html body input[type=checkbox]{accent-color:#3D57D6}
 html body #nav,html body .bar{left:10px!important;right:10px!important;bottom:10px!important;background:#131C3A!important;border:1px solid #2E3D73!important;border-radius:34px!important;box-shadow:0 10px 28px #0008!important}
 html body #navin .on,html body #navin .sel,html body #navin [aria-current],html body #navin [aria-selected="true"],html body #navin [aria-pressed="true"]{background:#3D57D6!important;color:#fff!important;border-radius:26px!important}
 .to-studio{display:block;width:fit-content;margin:14px auto;padding:12px 24px;border-radius:99px;background:#3D57D6;color:#fff;font-weight:800;text-decoration:none}
+</style>
+<style>/* pastga surilganda sarlavha webapp'dagidek silliq ixchamlashadi */
+#topbar{display:none!important}
+#app .hero{transition:padding .3s,border-radius .3s!important}
+#app .hero h2{transition:font-size .3s}
+#app .hero .kr{transition:width .3s,height .3s,font-size .3s}
+#app .hero .sub,#app .hero>:not(.hrow){max-height:90px;overflow:hidden;transition:max-height .3s,opacity .3s,margin .3s,padding .3s}
+body.sc #app .hero{padding-top:calc(11px + env(safe-area-inset-top,0px))!important;padding-bottom:12px!important;border-radius:0 0 22px 22px!important}
+body.sc #app .hero .sub,body.sc #app .hero>:not(.hrow){max-height:0!important;min-height:0!important;opacity:0;margin-top:0!important;margin-bottom:0!important;padding-top:0!important;padding-bottom:0!important}
+body.sc #app .hero h2{font-size:20px!important}body.sc #app .hero h2 br{display:none}
+body.sc #app .hero .kr{width:38px!important;height:38px!important;font-size:18px!important;animation:none}
 </style>
 </head>
 <body>
@@ -260,7 +271,7 @@ function load(){const nav=$("nav");if(!S.me){nav.hidden=true;return view()}
  Promise.all(J).then(()=>{if(seq!==SEQ)return;CACHE[key]=D;S.d=D;try{badge()}catch(e){}if(!old||JSON.stringify(old)!==JSON.stringify(D))view()}).catch(fail)}
 const CACHE={};let SEQ=0,LAST="";
 const hero=()=>{const m=S.me,st=m&&m.role=="student"&&S.d.g?S.d.g.stats:null,n=(m&&m.name||"").trim(),ini=n?n.split(/\s+/).map(w=>Array.from(w)[0]).slice(0,2).join("").toUpperCase():"H";
- return `<header class="hero"><div class="hrow"><div class="grow"><h2>${esc(S.academy||"Haeron Academy").replace(" ","<br>")}</h2><div class="sub">Koreys va ingliz tili · vazifa va testlar</div></div><i class="kr">한</i></div>${m?`<div class="who"><div class="av">${esc(ini)}</div><div class="grow"><div class="hi">${esc(n)}</div><div class="rl">${ROLE[m.role]||""}${m.group?" · "+esc(m.group.code):""}</div></div></div>`:""}${st?`<div class="mini"><div><b>${st.hw}%</b><span>Vazifa</span></div><div><b>${st.test}%</b><span>Test</span></div><div><b>${st.month==null?"—":st.month+"%"}</b><span>Oy oxiri</span></div><div><b>${st.att}%</b><span>Davomat</span></div></div>`:""}</header>`};
+ return `<header class="hero"><div class="hrow"><div class="grow"><h2>${esc(S.academy||"Haeron Academy").replace(" "," <br>")}</h2><div class="sub">Koreys va ingliz tili · vazifa va testlar</div></div><i class="kr">한</i></div>${m?`<div class="who"><div class="av">${esc(ini)}</div><div class="grow"><div class="hi">${esc(n)}</div><div class="rl">${ROLE[m.role]||""}${m.group?" · "+esc(m.group.code):""}</div></div></div>`:""}${st?`<div class="mini"><div><b>${st.hw}%</b><span>Vazifa</span></div><div><b>${st.test}%</b><span>Test</span></div><div><b>${st.month==null?"—":st.month+"%"}</b><span>Oy oxiri</span></div><div><b>${st.att}%</b><span>Davomat</span></div></div>`:""}</header>`};
 const ring=(v,l)=>v==null?`<div class="stat"><div class="ring"><b>—</b></div><small>${l}</small></div>`:`<div class="stat"><div class="ring ${v<50?"r":v<75?"y":""}" style="--v:${v}"><b>${v}%</b></div><small>${l}</small></div>`;
 const four=s=>`<div class="stats">${ring(s.hw,"Vazifa")}${ring(s.test,"Test topshirish")}${ring(s.score,"Test ball")}${ring(s.month,"Oy oxiri testi")}${ring(s.att,"Davomat")}</div>`;
 function armed(b,fn){if(b.dataset.arm)return fn();b.dataset.arm=1;const o=b.textContent;b.textContent="Aniq? Yana bosing";b.style.background="var(--no)";b.style.color="#FFFFFF";setTimeout(()=>{delete b.dataset.arm;b.textContent=o;b.style.background="";b.style.color=""},3000)}
@@ -593,8 +604,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
 
 new MutationObserver(()=>{const b=document.querySelector('.mo[aria-pressed="true"]');if(b)b.parentNode.scrollLeft=b.offsetLeft-b.parentNode.firstElementChild.offsetLeft}).observe(document.getElementById("app"),{childList:true});
 let lastY=0,acc=0;
-addEventListener("scroll",()=>{const y=Math.max(0,Math.min(scrollY,document.documentElement.scrollHeight-innerHeight)),d=y-lastY;lastY=y;acc=d*acc<0?d:acc+d;
-  const c=document.documentElement.classList;if(y<60||acc<-24)c.remove("hdown");else if(acc>24)c.add("hdown")},{passive:true});
+addEventListener("scroll",()=>{const y=scrollY,c=document.body.classList;if(y>70&&document.documentElement.scrollHeight-innerHeight>220)c.add("sc");else if(y<18)c.remove("sc")},{passive:true});
 function view(){const a=$("app"),m=S.me,T=S.tab;let h;
  if(!m&&S.setup){a.innerHTML=hero()+`<div class="card"><h2>Parol qo’ying</h2><label>Login</label><input id="lg" autocapitalize="none"><label>Parol</label><input id="pw" type="password"><p class="mute">Parol kamida 5 belgi, harf va raqam aralash.</p><button class="btn" id="setup">Saqlash</button></div>`;return}
  if(!m){a.innerHTML=hero()+`<div class="card"><h2>Tizimga kirish</h2><label>Login</label><input id="lg" autocapitalize="none" autocomplete="username"><label>Parol</label><input id="pw" type="password" autocomplete="current-password"><button class="btn" id="goin">Kirish</button><p class="mute">Login va parolni admin beradi. Parol esdan chiqsa, adminga ayting.</p></div>`;return}
