@@ -5,7 +5,7 @@ html body{background:#0B132B!important;color:#F1F3FF!important;font-family:"Publ
 html body h1,html body h2,html body h3{font-family:"Public Sans",system-ui,sans-serif!important;font-weight:800!important}
 html body header,html body .hero,html body #topbar .hero{background:linear-gradient(120deg,#1E2A78,#3446C8 60%,#7A45A8)!important;color:#fff!important;border:0!important;border-radius:0 0 36px 36px!important;box-shadow:none!important}
 html body .card,html body .sheet{background:#131C3A!important;border:1px solid #283560!important;border-radius:28px!important;box-shadow:none!important;position:relative;overflow:hidden}
-html body .card::before,html body .sheet::before{content:"";display:block;height:10px;margin:-40px -40px 14px;padding-top:30px;background:linear-gradient(110deg,#25307A,#D04A5A)}
+html body .card::before,html body .sheet::before{content:"";display:block;height:10px;margin:-40px -40px 14px;padding-top:30px;background:linear-gradient(110deg,#25307A,#3D57D6)}
 html body .btn,html body button.main{background:#3D57D6!important;color:#fff!important;border:0!important;border-radius:22px!important;box-shadow:0 4px 0 #26378F!important;font-weight:800}
 html body .btn.ghost,html body .sheet button:not(.main){background:#131C3A!important;color:#F1F3FF!important;border:2px solid #2E3D73!important;border-radius:22px!important;box-shadow:0 4px 0 #2E3D73!important}
 html body .pill,html body .chip{background:#1C274A!important;color:#F1F3FF!important;border-radius:99px!important;font-weight:700}
