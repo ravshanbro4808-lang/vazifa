@@ -604,7 +604,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
 
 new MutationObserver(()=>{const b=document.querySelector('.mo[aria-pressed="true"]');if(b)b.parentNode.scrollLeft=b.offsetLeft-b.parentNode.firstElementChild.offsetLeft}).observe(document.getElementById("app"),{childList:true});
 let lastY=0,acc=0;
-addEventListener("scroll",()=>{const y=scrollY,c=document.body.classList;if(y>70&&document.documentElement.scrollHeight-innerHeight>220)c.add("sc");else if(y<18)c.remove("sc")},{passive:true});
+addEventListener("scroll",()=>{const y=scrollY,c=document.body.classList;if(y>70)c.add("sc");else if(y<18)c.remove("sc")},{passive:true});
 function view(){const a=$("app"),m=S.me,T=S.tab;let h;
  if(!m&&S.setup){a.innerHTML=hero()+`<div class="card"><h2>Parol qo’ying</h2><label>Login</label><input id="lg" autocapitalize="none"><label>Parol</label><input id="pw" type="password"><p class="mute">Parol kamida 5 belgi, harf va raqam aralash.</p><button class="btn" id="setup">Saqlash</button></div>`;return}
  if(!m){a.innerHTML=hero()+`<div class="card"><h2>Tizimga kirish</h2><label>Login</label><input id="lg" autocapitalize="none" autocomplete="username"><label>Parol</label><input id="pw" type="password" autocomplete="current-password"><button class="btn" id="goin">Kirish</button><p class="mute">Login va parolni admin beradi. Parol esdan chiqsa, adminga ayting.</p></div>`;return}
@@ -884,6 +884,12 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
  if(d.tnext){const c=tQuiz(),T=S.tq;if(c&&T)tStep(c,T.idx,tAns(c,T.idx));return}
  if(d.teq&&S.nt){const D=S.nt.d,tot=tmRead(b.closest(".card"))||D.tot||0,n=D.qs.length;if(!tot||!n)return toast("Avval jami vaqtni yozing");D.tot=tot;const base=Math.floor(tot/n),ex=tot-base*n;D.qs.forEach((q,i)=>q.sec=base+(i<ex?1:0));return view()}
 });
+</script>
+<script>/* sarlavha kichraysa ham sahifa balandligi o'zgarmasin: surish qotmaydi */
+(()=>{const app=document.getElementById("app");if(!app||!window.ResizeObserver)return;let el,full=0;
+const ro=new ResizeObserver(()=>{if(!el)return;const h=el.offsetHeight;if(!h)return;if(!document.body.classList.contains("sc")&&h>full)full=h;el.style.marginBottom=Math.max(0,full-h)+"px"});
+const watch=()=>{const n=app.querySelector(".hero");if(n===el)return;ro.disconnect();el=n;if(n)ro.observe(n)};
+new MutationObserver(watch).observe(app,{childList:true,subtree:true});watch()})();
 </script>
 </body>
 </html>
