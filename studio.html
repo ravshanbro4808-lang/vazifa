@@ -201,4 +201,13 @@ addEventListener("pointermove",e=>{const c=e.target.closest&&e.target.closest(".
 const r=c.getBoundingClientRect();c.style.setProperty("--ry",((e.clientX-r.left)/r.width-.5)*5+"deg");c.style.setProperty("--rx",(.5-(e.clientY-r.top)/r.height)*5+"deg")},{passive:true})}})()}
 </script>
 <script>if(self!==top)document.querySelectorAll("body>header a").forEach(a=>a.hidden=true)</script>
+<style id="ha-check">
+html body input[type=checkbox]:not(.sw):not(#_){border:2px solid #7A88BD!important;border-radius:9px!important;background:transparent!important}
+html body input[type=checkbox]:checked:not(.sw):not(#_){background:#3D57D6!important;border-color:#3D57D6!important}
+html body .cl input[data-ck=yes]:checked:not(#_){background:#15835A!important;border-color:#15835A!important}
+html body .cl input[data-ck=no]:checked:not(#_){background:#D03B4B!important;border-color:#D03B4B!important}
+html body input.sw:not(#_){background:#8A93B8!important;border:0!important}
+html body input.sw:checked:not(#_){background:#3D57D6!important}
+html body input[type=radio]:checked:not(#_){background:#3D57D6!important;box-shadow:inset 0 0 0 4px #fff!important}
+</style>
 </body></html>

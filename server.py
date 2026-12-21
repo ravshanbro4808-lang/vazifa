@@ -1123,6 +1123,20 @@ async def studio_delete(r):
     teacher(r); d = await r.json()
     db.run("DELETE FROM library WHERE id=?", (d.get("id"),)); return ok()
 
+@R.get("/api/tests/list")
+async def tests_list(r):
+    need(r, "tests_manage")
+    return ok({"rows": db.q("SELECT t.id,t.title,t.general,g.course,g.code FROM tasks t LEFT JOIN groups g ON g.id=t.grp WHERE t.kind='test' ORDER BY t.id DESC")})
+
+@R.post("/api/tests/remove")
+async def tests_remove(r):
+    need(r, "tests_manage"); d = await r.json()
+    n = 0
+    for i in d.get("ids", []):
+        if db.one("SELECT 1 FROM tasks WHERE id=? AND kind='test'", (i,)):
+            del_task(i); n += 1
+    return ok({"n": n})
+
 def make_app(bot):
     import pay, remind, timer  # to'lov, eslatma, test vaqti yo'llari
     app_ticker = ticker

@@ -916,7 +916,7 @@ const apply=()=>{h.dataset.theme=get()||(mq.matches?"dark":"light")};
 const gear=()=>{const k=document.querySelector("#app .hero .kr"),s=document.querySelector("body>header");const box=k?k.parentNode:s;if(!box||box.querySelector(".hgb"))return;
 const b=document.createElement("button");b.className="hgb";b.type="button";b.textContent="⚙️";b.setAttribute("aria-label","Sozlamalar");k?box.insertBefore(b,k):box.appendChild(b)};
 document.addEventListener("click",e=>{const m=document.getElementById("hgm"),o=e.target.closest("[data-hg]"),g=e.target.closest(".hgb");
-if(g||o||m)e.stopPropagation();
+if(e.target.closest("[data-tdel]"))return;if(g||o||m)e.stopPropagation();
 if(o){const v=o.dataset.hg;window.__t=v;try{v?localStorage.setItem("theme",v):localStorage.removeItem("theme")}catch(x){}apply()}
 if(m)return m.remove();if(!g)return;const d=document.createElement("div");d.id="hgm";
 d.innerHTML=[["","📱 Telefon sozlamasiga mos"],["light","☀️ Kunduzgi"],["dark","🌙 Tungi"]].map(([v,t])=>`<button data-hg="${v}" class="${get()==v?"on":""}">${t}</button>`).join("");
@@ -961,6 +961,29 @@ const w=document.createElement("div");w.style.cssText="position:fixed;inset:0;z-
 w.innerHTML='<button type="button" class="btn" style="margin:8px">← Mini appga qaytish</button><iframe src="/studio" title="Test yaratish" style="flex:1;width:100%;border:0"></iframe>';
 w.firstChild.onclick=()=>w.remove();document.body.appendChild(w)},true);
 new MutationObserver(add).observe(app,{childList:true,subtree:true});add()})();
+</script>
+<style id="ha-check">
+html body input[type=checkbox]:not(.sw):not(#_){border:2px solid #7A88BD!important;border-radius:9px!important;background:transparent!important}
+html body input[type=checkbox]:checked:not(.sw):not(#_){background:#3D57D6!important;border-color:#3D57D6!important}
+html body .cl input[data-ck=yes]:checked:not(#_){background:#15835A!important;border-color:#15835A!important}
+html body .cl input[data-ck=no]:checked:not(#_){background:#D03B4B!important;border-color:#D03B4B!important}
+html body input.sw:not(#_){background:#8A93B8!important;border:0!important}
+html body input.sw:checked:not(#_){background:#3D57D6!important}
+html body input[type=radio]:checked:not(#_){background:#3D57D6!important;box-shadow:inset 0 0 0 4px #fff!important}
+</style>
+<script>/* sozlama menyusidan: testlarni tanlab yoki hammasini o'chirish */
+(()=>{const add=()=>{const m=document.getElementById("hgm");if(!m||m.querySelector("[data-tdel]"))return;const b=document.createElement("button");b.type="button";b.dataset.tdel=1;b.textContent="🗑 Testlarni o’chirish";m.appendChild(b)};
+new MutationObserver(add).observe(document.body,{childList:true});
+async function open_(){let rows;try{rows=(await api("/api/tests/list")).rows}catch(e){return toast(e.message)}
+const w=document.createElement("div");w.style.cssText="position:fixed;inset:0;z-index:100;overflow:auto;padding:16px 16px 40px;background:var(--bg)";
+w.innerHTML=`<button type="button" class="btn" data-x>← Ortga</button><h2>Testlarni o’chirish</h2>`+(rows.length?`<div class="card"><label style="display:flex;gap:12px;align-items:center"><input type="checkbox" data-all style="width:28px;height:28px;flex:none"><b>Hammasini tanlash (${rows.length})</b></label></div><div class="card">${rows.map(t=>`<label style="display:flex;gap:12px;align-items:center;padding:8px 0"><input type="checkbox" value="${t.id}" style="width:28px;height:28px;flex:none"><span><b>${esc(t.title)}</b><br><small>${t.general?"Umumiy / oy oxiri":esc((t.course||"")+" "+(t.code||""))}</small></span></label>`).join("")}</div><button type="button" class="btn" data-go disabled>Tanlanganlarni o’chirish</button>`:`<div class="card">Testlar yo’q.</div>`);
+let armed=0;const boxes=()=>[...w.querySelectorAll("input[value]")],ids=()=>boxes().filter(c=>c.checked).map(c=>+c.value);
+w.onchange=e=>{if(e.target.dataset.all!==undefined)boxes().forEach(c=>c.checked=e.target.checked);armed=0;const g=w.querySelector("[data-go]"),n=ids().length;g.disabled=!n;g.textContent=n?`Tanlanganlarni o’chirish (${n})`:"Tanlanganlarni o’chirish"};
+w.onclick=async e=>{if(e.target.closest("[data-x]")){w.remove();return armed<0&&location.reload()}const g=e.target.closest("[data-go]");if(!g)return;
+if(!armed){armed=1;g.textContent=`⚠️ ${ids().length} ta test butunlay o’chadi. Yana bir marta bosing`;return}
+g.disabled=true;try{const r=await api("/api/tests/remove",{json:{ids:ids()}});toast(r.n+" ta test o’chirildi");location.reload()}catch(x){g.disabled=false;armed=0;toast(x.message)}};
+document.body.appendChild(w)}
+document.addEventListener("click",e=>{if(e.target.closest("[data-tdel]")){e.stopPropagation();document.getElementById("hgm")?.remove();open_()}},true)})();
 </script>
 </body>
 </html>
