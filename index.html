@@ -185,9 +185,36 @@ nav div button[aria-pressed="true"]{box-shadow:0 4px 0 #432110}
 #topbar{transition:transform .45s cubic-bezier(.22,.8,.3,1)!important}
 .hero,#topbar .hero,:root[data-theme="dark"] .hero{background:linear-gradient(135deg,#F2711C 0%,#D6336C 100%)!important}
 .hero::before,.hero::after{display:none!important}
-#app .hero{position:sticky!important;top:0!important;z-index:20;transition:transform .35s ease!important}
-.hdown #app .hero{transform:translateY(calc(-100% - 40px))}
+#app .hero{position:relative!important}
 .fl{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.fl .sm[aria-pressed="true"]{background:#6E371B;color:#FFFFFF}
+</style>
+<style>
+/* ---- Navy dizayn: to'q ko'k, indigo gradient, yumaloq kartalar ---- */
+html:root,html.web:root,html:root[data-theme],html.web[data-theme]{--bg:#EEF1FB!important;--c:#FFFFFF!important;--c2:#F2F4FD!important;--fg:#141B3A!important;--mu:#5E6A98!important;--bd:#D5DBF2!important;--ln:#D5DBF2!important;--soft:#E6EAFA!important;--edge:#C4CCEC!important;--a1:#3B5BDB!important;--a2:#3B5BDB!important;--g1:#3B5BDB!important;--gold:#F5B84B!important;--gold2:#F5B84B!important;--warn:#B7700B!important;--ok:#1C7ED6!important;--tile:#FFFFFF!important;--nav:rgba(255,255,255,.96)!important}
+html:root[data-theme="dark"],html.web[data-theme="dark"]{--bg:#0A1029!important;--c:#121A3A!important;--c2:#192245!important;--fg:#FFFFFF!important;--mu:#98A4D4!important;--bd:#263262!important;--ln:#263262!important;--soft:#1B2550!important;--edge:#060A1C!important;--a1:#4C6EF5!important;--a2:#4C6EF5!important;--g1:#6C8CFF!important;--gold:#F5B84B!important;--gold2:#F5B84B!important;--warn:#F5B84B!important;--ok:#4DABF7!important;--tile:#192245!important;--nav:rgba(18,26,58,.97)!important}
+@media (prefers-color-scheme:dark){html:root:not([data-theme="light"]){--bg:#0A1029!important;--c:#121A3A!important;--c2:#192245!important;--fg:#FFFFFF!important;--mu:#98A4D4!important;--bd:#263262!important;--ln:#263262!important;--soft:#1B2550!important;--edge:#060A1C!important;--a1:#4C6EF5!important;--a2:#4C6EF5!important;--g1:#6C8CFF!important;--warn:#F5B84B!important;--ok:#4DABF7!important;--tile:#192245!important;--nav:rgba(18,26,58,.97)!important}}
+html body{background:var(--bg)!important;color:var(--fg)!important}
+html body .hero,html body #app .hero,html body #topbar .hero,html.web body #app .hero{background:radial-gradient(120% 140% at 100% 100%,rgba(130,100,230,.65) 0%,transparent 60%),linear-gradient(135deg,#1B2A8F 0%,#3446C8 55%,#5A5BD6 100%)!important;color:#fff!important;border-radius:0 0 40px 40px!important;box-shadow:0 8px 0 #0A1030,0 22px 30px -16px rgba(10,16,48,.6)!important}
+html body .hero .kr,html body .hero .av,html body .mini div{background:rgba(255,255,255,.18)!important;border-color:rgba(255,255,255,.25)!important}
+html body .card,html body .sheet{background:var(--c)!important;border:1px solid var(--bd)!important;border-left:1px solid var(--bd)!important;border-radius:32px!important;box-shadow:0 7px 0 var(--edge)!important}
+html body .btn:not(.ghost):not(.off):not(.zz),html.web body .btn:not(.ghost):not(.off):not(.zz),html body #lo{background:linear-gradient(135deg,#3B5BDB,#5C4FD6)!important;border:0!important;color:#fff!important;box-shadow:0 6px 0 #1B2A8F!important}
+html body .btn:not(.ghost):not(.off):active{box-shadow:0 1px 0 #1B2A8F!important;transform:translateY(4px)}
+html body .btn.ghost,html body .sm{background:var(--c)!important;color:var(--fg)!important;border:1.5px solid var(--bd)!important;box-shadow:0 4px 0 var(--edge)!important}
+html body nav{background:var(--nav)!important;border:1px solid var(--bd)!important;border-radius:36px!important;box-shadow:0 7px 0 var(--edge),0 -10px 30px rgba(10,16,48,.35)!important}
+html body nav button,html body nav div button{background:var(--c2)!important;color:var(--fg)!important;border:1px solid var(--bd)!important;box-shadow:0 4px 0 var(--edge)!important}
+html body nav button[aria-pressed="true"],html body nav div button[aria-pressed="true"],html.web body nav div button[aria-pressed="true"],html body .mo[aria-pressed="true"],html body .fl .sm[aria-pressed="true"]{background:linear-gradient(160deg,#4C6EF5,#6C48E8)!important;color:#fff!important;border-color:transparent!important;box-shadow:0 4px 0 #1B2A8F!important}
+html body .pill{background:var(--soft)!important;color:var(--fg)!important;border:1px solid var(--bd)!important}
+html body .pill.g,html body .pill.b{background:#3B5BDB!important;color:#fff!important;border-color:transparent!important}
+html body .pill.y,html body .pill.o{background:rgba(245,184,75,.16)!important;color:#C77F0A!important;border-color:rgba(245,184,75,.4)!important}
+html:root[data-theme="dark"] body .pill.y{color:#F5B84B!important}
+html body .pill.r{background:transparent!important;box-shadow:inset 0 0 0 1.5px var(--g1)!important}
+html body .ic,html body .ic.test{background:var(--soft)!important}
+html body input,html body select,html body textarea{background:var(--c2)!important;color:var(--fg)!important;border:1.5px solid var(--bd)!important}
+html body input:focus,html body select:focus,html body textarea:focus{border-color:#4C6EF5!important;outline:none}
+html body .yn .yes,html body .ok{background:linear-gradient(135deg,#3B5BDB,#5C4FD6)!important;border:0!important;box-shadow:0 6px 0 #1B2A8F!important;color:#fff!important}
+html body .yn .no,html body .no{background:var(--c)!important;color:var(--fg)!important;border:2px solid #E03131!important;box-shadow:0 6px 0 var(--edge)!important}
+html body #th{background:var(--c)!important;border-color:var(--bd)!important}
+html body .toast{background:#3B5BDB!important;color:#fff!important}
 </style>
 </head>
 <body>
@@ -409,7 +436,7 @@ function errWords(q,i){const w=q.text.trim().split(/\s+/).filter(Boolean);if(q.e
 function outText(q){if(q.fmt=="err"){const w=q.text.trim().split(/\s+/);return q.ew==null?q.text:w.map((x,k)=>k===q.ew?"["+x+"]":x).join(" ")}
  if(["gap","gapopt","bank"].includes(q.fmt)){let k=0;return q.text.replace(BL,()=>"["+(q.blanks[k++]||"").trim()+"]")}return q.text}
 function qCard(q,i){const B=(p,v,o)=>`<input data-b="qs.${i}.${p}" value="${esc(v)}" ${o||""}>`,TA=(p,v,ph,r)=>`<textarea data-b="qs.${i}.${p}" rows="${r||2}" placeholder="${ph}">${esc(v)}</textarea>`,open=q.kind=="open",TQ=ph=>`<label>Topshiriq (ixtiyoriy)</label>${B("q",q.q,'placeholder="'+ph+'"')}`,
- F=open?[["mcq","Variantli"],["tf","To’g’ri / noto’g’ri"],["odd","Ortiqchasini top"],["multi","Bir nechta javob"],["lmcq","🎧 Eshitib tushunish"],["gapopt","Bo’sh joy + variant"],["bank","So’zlar banki"],["err","Xato so’zni top"],["spell","Harflardan so’z"],["match","Moslashtirish"],["order","So’z tartibi"],["lines","Gaplar tartibi"],["cats","Guruhlash"],["read","📖 O’qib tushunish"],["tfn","📖 Matn: to’g’ri/noto’g’ri/berilmagan"],["pick","Gap ichidan tanlash"],["extra","Ortiqcha so’z"],["trans","So’zlardan tarjima"],["lorder","🎧 Eshitib gap tuzish"]]:[["write","Yozma javob"],["gap","Bo’sh joy (o’zi yozadi)"],["fix","Xatoni tuzatish"],["listen","Eshitib yozish"],["lgap","🎧 Eshitib to’ldirish"],["letters","Tushib qolgan harflar"]];
+ F=open?[["mcq","🔘 Variantli"],["tf","⚖️ To’g’ri / noto’g’ri"],["odd","🔍 Ortiqchasini top"],["multi","☑️ Bir nechta javob"],["lmcq","👂 Eshitib tushunish"],["gapopt","🧩 Bo’sh joy + variant"],["bank","🗂️ So’zlar banki"],["err","🐞 Xato so’zni top"],["spell","🔡 Harflardan so’z"],["match","🔗 Moslashtirish"],["order","🔀 So’z tartibi"],["lines","💬 Gaplar tartibi"],["cats","🗃️ Guruhlash"],["read","📖 O’qib tushunish"],["tfn","📰 Matn: to’g’ri/noto’g’ri/berilmagan"],["pick","🎯 Gap ichidan tanlash"],["extra","➕ Ortiqcha so’z"],["trans","🌐 So’zlardan tarjima"],["lorder","🎼 Eshitib gap tuzish"]]:[["write","📝 Yozma javob"],["gap","✏️ Bo’sh joy (o’zi yozadi)"],["fix","🛠️ Xatoni tuzatish"],["listen","🎧 Eshitib yozish"],["lgap","🎙️ Eshitib to’ldirish"],["letters","🔠 Tushib qolgan harflar"]];
  let b=`<div class="fm">${F.map(f=>`<button data-qf="${i}:${f[0]}" class="${q.fmt==f[0]?"sel":""}">${f[1]}</button>`).join("")}</div>`;
  if(q.fmt=="spell")b+=TQ("Harflardan so’z tuzing")+`<label>To’g’ri javob: so’z (bo’sh joysiz)</label>${B("text",q.text,'placeholder="school / 학교"')}<p class="mute">Siz yozgan so’z to’g’ri javob hisoblanadi. O’quvchiga uning harflari aralashtirib beriladi, u harflarni bosib so’zni yig’adi.</p>`;
  else if(q.fmt=="listen")b+=TQ("Eshitganingizni yozing")+`<label>To’g’ri javob: o’quvchi eshitadigan va yozadigan so’z yoki gap</label>${B("text",q.text,'placeholder="I like apples"')}${audioEd(q,i)}<p class="mute">Bir nechta to’g’ri yozilish bo’lsa | bilan ajrating.</p>`;
