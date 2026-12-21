@@ -1,13 +1,14 @@
 """Rag‘batlantirish sertifikati (PNG). Testdan o‘tgan o‘quvchiga beriladi.
 Shriftlar shu papkada: cert-serif.ttf, cert-sans.ttf, cert-script.ttf.
 Haqiqiy muhr rasmi bo‘lsa, uni stamp.png nomi bilan shu papkaga qo‘ying (fon shaffof PNG) — chizilgan muhr o‘rniga o‘sha qo‘yiladi."""
-import os, io, math, random, time
+import os, io, math, random, time, unicodedata
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 W, H = 2000, 1414
 TEAL, TEAL2, GOLD, GOLD2, INK, MUTE, PAPER = (224,98,24), (245,140,70), (196,146,52), (233,196,120), (44,26,30), (118,100,100), (255,250,244)
 STAMP = (32,72,178)
+PLUMC = (194,37,92)
 
 def F(name, size, wght=None):
     f = ImageFont.truetype(os.path.join(HERE, f"cert-{name}.ttf"), size)
@@ -30,6 +31,29 @@ def wrap(d, text, font, maxw):
         if d.textlength(t, font=font) <= maxw: cur = t
         else: lines.append(cur); cur = w
     return lines + [cur] if cur else lines
+
+def clean(s, fallback=""):
+    """Yopishgan belgilar (Zalgo), emoji va ko‘rinmas belgilarni olib tashlaydi."""
+    s = unicodedata.normalize("NFKC", str(s or ""))
+    ok = lambda c: c in " '’‘ʻʼ.-«»()/" or unicodedata.category(c)[0] in "LN"
+    return " ".join("".join(c for c in s if ok(c)).split()) or fallback
+
+def _glyph(font, ch):
+    im = Image.new("L", (300, 300), 0); ImageDraw.Draw(im).text((40, 40), ch, font=font, fill=255)
+    return im.tobytes()
+
+def safe(text, font, fallback=""):
+    """Shriftda yo‘q harflarni (kvadratcha bo‘lib chiqadiganlarni) olib tashlaydi."""
+    nd = _glyph(font, "\U0010FFFD"); cache = {}
+    ok = lambda c: c.isspace() or cache.setdefault(c, _glyph(font, c) != nd)
+    return " ".join("".join(c for c in text if ok(c)).split()) or fallback
+
+def corner(d, x, y, sx, sy):
+    """Burchak naqshi: ichkariga qaragan yarim doiralar."""
+    a0 = {(1, 1): 0, (-1, 1): 90, (-1, -1): 180, (1, -1): 270}[(sx, sy)]
+    for r, col, w in ((150, GOLD, 4), (118, PLUMC, 3), (86, GOLD, 4), (54, PLUMC, 3)):
+        d.arc([x - r, y - r, x + r, y + r], a0, a0 + 90, fill=col, width=w)
+    d.ellipse([x - 12, y - 12, x + 12, y + 12], fill=GOLD)
 
 def ornament(d, x, y, sx, sy):
     """Burchakdagi naqsh."""
@@ -74,6 +98,10 @@ def make(name, title, kind, score, mx, group="", date=None):
     """PNG baytlarini qaytaradi. kind: 'Haftalik test' yoki 'Oy oxiri testi'."""
     PLUM, DARK, ROSE = (194,37,92), (74,24,36), (240,110,120)
     pct = round(100 * score / mx) if mx else 0
+    name = safe(clean(name), F("script", 140), "") or safe(clean(name), F("sans", 60, 800), "") or "O‘quvchi"
+    title = safe(clean(title, "Test"), F("sans", 36, 500), "Test")
+    if len(title) > 48: title = title[:45].rstrip() + "…"
+    group = safe(clean(group), F("sans", 34, 800))
     date = date or time.strftime("%d.%m.%Y", time.gmtime(time.time() + 5 * 3600))
     im = Image.new("RGBA", (W, H), PAPER + (255,)); d = ImageDraw.Draw(im)
     for r in range(120,700,34):  # giyosh naqsh: ikki burchakdan chiqadigan nozik halqalar
@@ -97,6 +125,11 @@ def make(name, title, kind, score, mx, group="", date=None):
             size -= 4; f = F(face, size, wght)
         return f
 
+    for k, (cx_, cy_) in enumerate(((100, 100), (W - 100, 100), (W - 100, H - 100), (100, H - 100))):
+        corner(d, cx_, cy_, 1 if cx_ < W / 2 else -1, 1 if cy_ < H / 2 else -1)
+    for sx_ in (-1, 1):  # sarlavha yonidagi chiziq va rombchalar
+        x0 = W / 2 + sx_ * 360; x1 = W / 2 + sx_ * 640
+        d.line([x0, 153, x1, 153], fill=GOLD, width=3); d.polygon([(x1 + sx_ * 14, 153), (x1, 143), (x1 - sx_ * 2, 153), (x1, 163)], fill=GOLD)
     center(d, 135, "HAERON ACADEMY", F("sans", 36, 800), PLUM, track=14)
     mid(345, "SERTIFIKAT", F("serif", 150, 800), DARK)
     center(d, 390, "RAG‘BATLANTIRISH SERTIFIKATI", F("sans", 27, 700), GOLD, track=9)
@@ -110,14 +143,22 @@ def make(name, title, kind, score, mx, group="", date=None):
     for i, ln in enumerate(lines):
         mid(808 + i * 54, ln, bf, INK)
 
-    # medal va lentalar
-    cx, cy = W / 2, 1080
-    for k, col in ((-1, ROSE), (1, PLUM)):
-        d.polygon([(cx + k * 15, cy + 50), (cx + k * 85, cy + 50), (cx + k * 115, cy + 165), (cx + k * 75, cy + 140), (cx + k * 45, cy + 170)], fill=col)
-    d.polygon([(cx + (118 if j % 2 == 0 else 104) * math.cos(math.pi * j / 24), cy + (118 if j % 2 == 0 else 104) * math.sin(math.pi * j / 24)) for j in range(48)], fill=GOLD)
-    d.ellipse([cx - 92, cy - 92, cx + 92, cy + 92], fill=DARK, outline=GOLD2, width=5)
-    d.text((cx, cy - 16), f"{score}/{mx}", font=fit(f"{score}/{mx}", "serif", 56, 150, 800), fill=(255,255,255), anchor="mm")
-    d.text((cx, cy + 40), f"{pct}%", font=F("sans", 32, 800), fill=GOLD2, anchor="mm")
+    # medal: soya, ikki dumli lenta, tishli oltin chekka, ichki halqalar
+    cx, cy = W / 2, 1062
+    sh = Image.new("RGBA", (W, H), (0, 0, 0, 0)); sd = ImageDraw.Draw(sh)
+    sd.ellipse([cx - 120, cy - 100, cx + 120, cy + 150], fill=(74, 24, 36, 90))
+    im.alpha_composite(sh.filter(ImageFilter.GaussianBlur(22)))
+    for k, col, dk in ((-1, ROSE, (214, 84, 98)), (1, PLUM, (150, 24, 70))):
+        d.polygon([(cx + k * 22, cy + 55), (cx + k * 96, cy + 70), (cx + k * 138, cy + 165), (cx + k * 98, cy + 145), (cx + k * 70, cy + 175)], fill=col)
+        d.polygon([(cx + k * 22, cy + 55), (cx + k * 52, cy + 62), (cx + k * 84, cy + 170), (cx + k * 70, cy + 175), (cx + k * 62, cy + 110)], fill=dk)
+    n = 56
+    d.polygon([(cx + (128 if j % 2 == 0 else 112) * math.cos(math.pi * j / (n / 2)), cy + (128 if j % 2 == 0 else 112) * math.sin(math.pi * j / (n / 2))) for j in range(n)], fill=GOLD)
+    d.ellipse([cx - 104, cy - 104, cx + 104, cy + 104], fill=GOLD2)
+    d.ellipse([cx - 98, cy - 98, cx + 98, cy + 98], fill=DARK)
+    d.ellipse([cx - 84, cy - 84, cx + 84, cy + 84], outline=GOLD2, width=3)
+    d.text((cx, cy - 20), f"{score}/{mx}", font=fit(f"{score}/{mx}", "serif", 60, 138, 800), fill=(255, 255, 255), anchor="mm")
+    d.line([cx - 44, cy + 12, cx + 44, cy + 12], fill=GOLD2, width=2)
+    d.text((cx, cy + 46), f"{pct}%", font=F("sans", 34, 800), fill=GOLD2, anchor="mm")
 
     lf, vf = F("sans", 24, 600), F("sans", 34, 800)
     d.text((250, 1030), "Sana", font=lf, fill=MUTE); d.text((250, 1064), date, font=vf, fill=INK)

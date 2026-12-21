@@ -201,16 +201,27 @@ def check_login(login):
 def create_student(name, grp, pw, login=None):
     if not pw_ok(pw):
         raise ValueError(PW_MSG)
+    name = clean_name(name, "O’quvchi")
     login = check_login(login) if login else new_login(name)
     run("INSERT INTO used_logins VALUES(?)", (login,))
     uid = run("INSERT INTO users(role,name,login,pw,grp) VALUES('student',?,?,?,?)", (name, login, hpw(pw), grp))
     return uid, login
 
+def clean_name(s, fallback=""):
+    """Ismni tozalaydi: yopishgan belgilar (Zalgo), emoji, ko’rinmas va shriftda yo’q harflar olib tashlanadi.
+    Qoladi: lotin, kirill, koreys harflari, raqam, bo’sh joy, apostrof, nuqta, defis."""
+    import unicodedata
+    s = unicodedata.normalize("NFKC", str(s or ""))
+    ok = lambda c: c in " '’‘ʻʼ.-" or (unicodedata.category(c)[0] in "LN" and (ord(c) <= 0x24F or 0x400 <= ord(c) <= 0x4FF or 0xAC00 <= ord(c) <= 0xD7A3))
+    return " ".join("".join(c for c in s if ok(c)).split())[:40] or fallback
+
 def get_or_make_owner(tg_id, name):
     u = one("SELECT * FROM users WHERE tg_id=?", (tg_id,))
     if not u:
-        run("INSERT INTO users(tg_id,role,name) VALUES(?, 'owner', ?)", (tg_id, name or "Ega"))
+        run("INSERT INTO users(tg_id,role,name) VALUES(?, 'owner', ?)", (tg_id, clean_name(name, "Ega")))
         u = one("SELECT * FROM users WHERE tg_id=?", (tg_id,))
+    elif clean_name(u["name"]) != (u["name"] or ""):  # eski buzilgan ismni tuzatish
+        u["name"] = clean_name(u["name"], "Ega"); run("UPDATE users SET name=? WHERE id=?", (u["name"], u["id"]))
     elif u["role"] != "owner":
         run("UPDATE users SET role='owner' WHERE id=?", (u["id"],))
         u["role"] = "owner"

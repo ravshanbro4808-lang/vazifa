@@ -67,22 +67,7 @@ input,select,textarea{background:var(--soft);border:1.5px solid var(--ln)}input:
 .gcol h4{flex:1 1 100%;margin:0 0 2px;font:700 14px Figtree,sans-serif;color:var(--mu);text-transform:uppercase;letter-spacing:.06em}
 .box2{background:var(--soft);border-style:solid;border-width:1px}
 @media(max-width:560px){h1{font-size:28px}.sheet{padding:14px;border-radius:26px}.mr{flex-wrap:wrap}.slot{flex-basis:100%}}
-
-/* --- dizayn 2 --- */
-header{padding:26px max(18px,calc(50% - 390px)) 24px}header h1{font-size:38px;color:#FFFDF8}header p{font-family:Figtree,sans-serif;letter-spacing:.04em;color:#E8D9A8;opacity:.95}
-h3.sec{margin:26px 4px 0;font-size:26px;display:flex;align-items:center;gap:8px}
-.mh{margin:18px 0 8px;font:700 12px Figtree,sans-serif;text-transform:uppercase;letter-spacing:.12em;color:var(--mu);display:flex;align-items:center;gap:10px}.mh::after{content:"";flex:1;height:1px;background:var(--ln)}
-.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
-.tile{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:12px 14px;border-radius:22px;background:var(--soft);border:1.5px solid var(--ln);color:var(--fg)}
-.tile:hover{border-color:var(--g);background:var(--p);box-shadow:0 6px 14px rgba(60,48,20,.12)}
-.tile .ti{font-size:24px;line-height:1.1}.tile b{font:700 14px/1.25 Figtree,sans-serif}.tile small{font-size:11.5px;color:var(--mu)}
-.qh .sm{display:none;flex:1;color:var(--mu);font:400 13px Figtree,sans-serif;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.sheet.col .qh .sm{display:block}.sheet.col>*:not(.qh):not(:first-child){display:none}.sheet.col .qh h3{flex:none}
-.sheet.col::before{display:none}.sheet.col{padding-top:12px;padding-bottom:12px}
-.meta{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}
-.chip2{font:600 12.5px Figtree,sans-serif;padding:4px 11px;border-radius:99px;background:var(--soft);border:1px solid var(--ln)}.chip2.m{background:#F3E2B0;color:#5A4210;border-color:#E0C77C}
-.sheet h2{margin-bottom:2px}
-</style></head><body><header><h1>Haeron test ustaxonasi</h1><a href="/sayt" style="color:#F0D99C">Saytga qaytish</a><button id="th" style="color:#fff">🌓 Rejim</button><p>1 · test nomi va ball &nbsp; 2 · savollar &nbsp; 3 · vaqt va guruhlar</p></header><main id="m"></main><div id="msg" role="status"></div>
+</style></head><body><header><h1>Haeron test ustaxonasi</h1><a href="/sayt" style="color:#F0D99C">Saytga qaytish</a><button id="th" style="color:#fff">🌓 Rejim</button><p>Savollarni tuzing, ball va vaqtni belgilang, guruhlarga biriktiring.</p></header><main id="m"></main><div id="msg" role="status"></div>
 <script>
 const H=document.documentElement;try{H.dataset.theme=localStorage.getItem("theme")||""}catch(e){}
 H.dataset.theme||=matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light";
@@ -206,14 +191,13 @@ function card(q,i){
   else if(f=="write")b=inp("q","Savol yoki topshiriq",{a:1,rows:2})+inp("key","Namunaviy javob <span class=\"tag o\">ixtiyoriy</span>")+`<p class="hint">Yozma javobni o’qituvchi yoki admin o’zi tekshiradi va ball qo’yadi (savol balidan oshmaydi). Namunaviy javob faqat tekshiruvchiga yordam beradi.</p>`;
   b+=aud;
   const man=MAN(q);
-  return `<section class="sheet${q.col?" col":""}" id="q${i}"><div class="qh"><span class="n">${i+1}</span><h3>${IC[f]||""} ${TY[f][1]}</h3><span class="sm">${esc(String(q.q||q.text||"").slice(0,44))}</span><span class="pill ${man?"m":"a"}">${man?"o’qituvchi tekshiradi":"avtomatik"}</span><button class="x" data-col="${i}" aria-label="Yig’ish / ochish">${q.col?"▾":"▴"}</button></div>${b}
+  return `<section class="sheet" id="q${i}"><div class="qh"><span class="n">${i+1}</span><h3>${TY[f][1]}</h3><span class="pill ${man?"m":"a"}">${man?"o’qituvchi tekshiradi":"avtomatik"}</span></div>${b}
   <label>To’g’ri javob izohi <span class="tag o">ixtiyoriy</span><small style="font-weight:400">o’quvchi topshirgach ko’radi. Yozmasangiz, sun’iy intellekt yozadi</small><textarea data-i="${i}" data-k="exp" rows="2">${esc(q.exp)}</textarea></label>
   <div class="row"><button class="ghost" data-ai="${i}">✨ Izohni sun’iy intellekt yozsin</button></div>
   <div class="row"><label style="margin:0;width:120px">Ball<input type="text" inputmode="numeric" autocomplete="off" data-i="${i}" data-k="pts" value="${q.pts}"></label>
   ${E.timed?`<div class="tmrow" data-tmq="${i}"><label style="margin:0">⏱ Shu savol vaqti</label><div class="row" style="margin-top:4px">${tf(tp(q.sec),"data-sec",i)}</div></div>`:""}
   <button data-up="${i}" aria-label="Yuqoriga" ${i?"":"disabled"}>↑</button><button data-dn="${i}" aria-label="Pastga" ${i<E.qs.length-1?"":"disabled"}>↓</button><button data-del="${i}">Savolni o’chirish</button></div></section>`}
-const IC={gapopt:"✏️",gap:"✍️",bank:"🧩",letters:"🔤",listen:"🎧",lgap:"🎧",lmcq:"👂",lorder:"🔊",mcq:"🔘",multi:"☑️",tf:"⚖️",odd:"🎯",read:"📖",tfn:"📰",order:"🧱",trans:"🌐",lines:"💬",spell:"🔡",match:"🔗",cats:"🗂️",err:"🔍",extra:"➖",fix:"🛠️",write:"📝"};
-const menu=()=>[...new Set(Object.values(TY).map(v=>v[0]))].map(g=>`<h4 class="mh">${g}</h4><div class="tiles">${Object.entries(TY).filter(e=>e[1][0]==g).map(([k,v])=>`<button class="tile" data-add="${k}"><span class="ti">${IC[k]||"•"}</span><b>${v[1]}</b><small>${MAN({fmt:k})?"o’qituvchi tekshiradi":"avtomatik"}</small></button>`).join("")}</div>`).join("");
+const menu=()=>[...new Set(Object.values(TY).map(v=>v[0]))].map(g=>`<label>${g}</label><div class="row">${Object.entries(TY).filter(e=>e[1][0]==g).map(([k,v])=>`<button data-add="${k}">${v[1]}</button>`).join("")}</div>`).join("");
 const pre=()=>`<label>Tayyor mashqlar</label><div class="row">${Object.entries(PRE).map(([k,v])=>`<button data-pre="${k}">${v[0]}</button>`).join("")}</div>`;
 const total=()=>E.qs.reduce((a,q)=>a+(+q.pts||0),0),manual=()=>E.qs.reduce((a,q)=>a+(MAN(q)?+q.pts||0:0),0);
 function sumUpdate(){if(!$("sum"))return;const t=total(),m=manual(),want=String(E.total||"").trim();$("sum").textContent=t;$("man").textContent=m;$("aut").textContent=t-m;
@@ -224,13 +208,13 @@ function draw(){const m=$("m"),y=scrollY;
     <div class="grid2"><label>O’tish bali <span class="tag">majburiy</span><input type="text" inputmode="numeric" autocomplete="off" data-t="pass" value="${esc(E.pass)}" placeholder="Masalan: 30"></label>
     <label>Jami ball <span class="tag o">ixtiyoriy</span><input type="text" inputmode="numeric" autocomplete="off" data-t="total" value="${esc(E.total)}" placeholder="bo’sh qolsa, savollar yig’indisi"></label></div>
     <div class="row"><button data-eq="1">Savollarga ballni teng taqsimlash</button><span id="tw" class="hint bad"></span></div></div>${timeBox()}
-    <h3 class="sec">Savollar <span class="tag o">${E.qs.length} ta</span></h3>${E.qs.map(card).join("")||`<div class="sheet empty"><b>Hali savol yo’q</b><br>Pastdan savol turini o’zingiz tanlang.</div>`}
+    ${E.qs.map(card).join("")||`<div class="sheet empty"><b>Hali savol yo’q</b><br>Pastdan savol turini o’zingiz tanlang.</div>`}
     <div class="sheet menu"><h3>Savol qo’shish</h3>${menu()}${pre()}</div>
     <div class="bar"><button data-back="1">Ortga</button><div class="sumline"><b>Jami: <span id="sum">0</span> ball</b><small>avtomatik <span id="aut">0</span> · o’qituvchi <span id="man">0</span></small></div><button class="main" data-save="1">Saqlash</button></div>`;sumUpdate();scrollTo(0,y);return}
-  if(A)return m.innerHTML=`<div class="sheet"><h2>${esc(A.title)}</h2><label>Qayerga qo’shiladi<select id="kind"><option value="0">Haftalik test</option><option value="1">Oy oxiri testi</option></select></label><label>Guruhlar</label>${D.groups.map(g=>`<label class="ck"><input type="checkbox" value="${g.id}">${esc(g.code)}</label>`).join("")||"Avval ilovada guruh oching."}<label>Boshlanish kuni va vaqti <small style="font-weight:400">(Toshkent vaqti)</small></label><div class="row" style="margin-top:4px"><input type="date" id="sd" style="flex:1 1 170px" aria-label="Boshlanish kuni"><input type="time" id="stt" value="09:00" style="flex:1 1 120px" aria-label="Boshlanish vaqti"></div><p class="hint">Kunni tanlamasangiz, test darhol ochiladi. O’quvchilarga shu vaqtda xabar boradi.</p><label>Tugash kuni va vaqti <span class="tag o">ixtiyoriy</span></label><div class="row" style="margin-top:4px"><input type="date" id="ed" style="flex:1 1 170px" aria-label="Tugash kuni"><input type="time" id="ett" value="23:59" style="flex:1 1 120px" aria-label="Tugash vaqti"></div><div class="row"><button data-back="1">Ortga</button><button class="main" data-att="1">Testga qo’shish</button></div></div>`;
+  if(A)return m.innerHTML=`<div class="sheet"><h2>${esc(A.title)}</h2><label>Qayerga qo’shiladi<select id="kind"><option value="0">Haftalik test</option><option value="1">Oy oxiri testi</option></select></label><label>Guruhlar</label>${D.groups.map(g=>`<label class="ck"><input type="checkbox" value="${g.id}">${esc(g.code)}</label>`).join("")||"Avval ilovada guruh oching."}<label>Boshlanishi (Toshkent vaqti)<input type="datetime-local" id="s"></label><label>Tugashi<input type="datetime-local" id="e"></label><div class="row"><button data-back="1">Ortga</button><button class="main" data-att="1">Testga qo’shish</button></div></div>`;
   let L=D.tests,h=`<div class="row"><button class="main" data-new="1">+ Yangi test yaratish</button></div><div class="row">`;
   [["y",0,4,"Barcha yillar",v=>v],["m",5,7,"Barcha oylar",v=>MN[v-1]],["d",8,10,"Barcha sanalar",v=>+v]].forEach(([k,a,b,all,n])=>{const V=[...new Set(L.map(t=>t.day.slice(a,b)))].sort();h+=`<select style="width:auto" data-f="${k}" aria-label="${all}"><option value="">${all}</option>${V.map(v=>`<option value="${v}" ${F[k]==v?"selected":""}>${n(v)}</option>`).join("")}</select>`;if(F[k])L=L.filter(t=>t.day.slice(a,b)==F[k])});
-  m.innerHTML=h+`</div>`+(L.map(t=>{const mn=t.qs.reduce((a,q)=>a+(MAN(q)?q.pts:0),0),tm=t.qs.reduce((a,q)=>a+(+q.sec||0),0);return`<section class="sheet"><h3>${esc(t.title)}</h3><p class="meta"><span class="chip2">📅 ${t.day}</span><span class="chip2">❓ ${t.qs.length} savol</span><span class="chip2">🏅 ${t.mx} ball</span><span class="chip2">✅ o’tish ${t.pass}</span>${mn?`<span class="chip2 m">✍️ ${mn} ball: o’qituvchi tekshiradi</span>`:""}${tm?`<span class="chip2">⏱ ${fT(tm)}</span>`:""}</p><div class="row"><button class="main" data-to="${t.id}">Testga qo’shish</button><button data-copy="${t.code}">Havolani nusxalash</button><button data-edit="${t.id}">Tahrirlash</button><button data-rm="${t.id}">O’chirish</button></div></section>`}).join("")||`<div class="sheet empty">Test topilmadi. «Yangi test yaratish» tugmasidan boshlang.</div>`);scrollTo(0,y)}
+  m.innerHTML=h+`</div>`+(L.map(t=>{const mn=t.qs.reduce((a,q)=>a+(MAN(q)?q.pts:0),0),tm=t.qs.reduce((a,q)=>a+(+q.sec||0),0);return`<section class="sheet"><h3>${esc(t.title)}</h3><p>Yaratilgan: ${t.day}. ${t.qs.length} ta savol · ${t.mx} ball · o’tish bali ${t.pass}${mn?` · o’qituvchi tekshiradigan ${mn} ball`:""}${tm?` · ⏱ ${fT(tm)}`:""}</p><div class="row"><button class="main" data-to="${t.id}">Testga qo’shish</button><button data-copy="${t.code}">Havolani nusxalash</button><button data-edit="${t.id}">Tahrirlash</button><button data-rm="${t.id}">O’chirish</button></div></section>`}).join("")||`<div class="sheet empty">Test topilmadi. «Yangi test yaratish» tugmasidan boshlang.</div>`);scrollTo(0,y)}
 // ---- saqlangan testni formaga qaytarish ----
 function back(s){const r={...blank(s.fmt),...s},f=s.fmt;
   const min=(a,n,v)=>{a=a&&a.length?a:[];while(a.length<n)a.push(v);return a};
@@ -304,7 +288,6 @@ document.addEventListener("click",async e=>{const b=e.target.closest("button");i
   if(d.teq&&E){const box=b.closest(".sheet"),g=u=>+box.querySelector(`[data-tt="${u}"]`).value||0,tot=g("d")*86400+g("h")*3600+g("m")*60+g("s"),n=E.qs.length;if(!n)return say("Avval savollar qo’shing");if(!tot)return say("Avval jami vaqtni yozing");E.tot=tot;const base=Math.floor(tot/n),ex=tot-base*n;E.qs.forEach((q,i)=>q.sec=base+(i<ex?1:0));return draw()}
   if(d.eq&&E){const t=+E.total,n=E.qs.length;if(!n)return say("Avval savollar qo’shing");if(!(t>=n))return say("Jami ballni yozing (savollar sonidan kam bo’lmasin)");const base=Math.floor(t/n),ex=t-base*n;E.qs.forEach((q,i)=>q.pts=base+(i<ex?1:0));return draw()}
   if(d.ins&&E){const q=E.qs[d.ins],ta=document.querySelector(`[data-i="${d.ins}"][data-k="text"]`),p=ta.selectionStart??q.text.length;q.text=q.text.slice(0,p)+"___"+q.text.slice(ta.selectionEnd??p);ta.value=q.text;syncAns(q);depRefresh(+d.ins);ta.focus();ta.setSelectionRange(p+3,p+3);return}
-  if(d.col!==undefined&&E){const q=E.qs[d.col];q.col=!q.col;return draw()}
   if(d.mclr&&E){const[i,j]=d.mclr.split(":");E.qs[i].mA[j]=-1;depRefresh(+i);return}
   if(d.la&&E){const[i,p,j]=d.la.split(":"),q=E.qs[i],at=lmod(q,p,"add",+j);draw();return focusRow(i,p,at)}
   if(d.lx&&E){const[i,p,j]=d.lx.split(":");lmod(E.qs[i],p,"del",+j);return draw()}
@@ -321,8 +304,8 @@ document.addEventListener("click",async e=>{const b=e.target.closest("button");i
   if(d.save){if(!E.title.trim())return say("Test nomini yozing");if(String(E.pass).trim()==="")return say("O’tish balini yozing (majburiy)");if(!E.qs.length)return say("Kamida bitta savol qo’shing");
     if(E.timed){const bad=E.qs.findIndex(q=>!(+q.sec>0));if(bad>-1)return say((bad+1)+"-savol: vaqtni belgilang (kun, soat, daqiqa yoki soniya)")}
     const qs=E.qs.map(pack);if(String(E.total).trim()&&+E.total!=total())return say(`Jami ball ${E.total}, savollar yig’indisi ${total()}. «Teng taqsimlash»ni bosing`);
-    b.disabled=true;say("Saqlanmoqda…");try{await api("/save",{id:E.id,title:E.title,pass:E.pass,total:E.total,qs})}finally{b.disabled=false}const isNew=!E.id;E=null;await load();if(isNew&&D.tests[0]){A=D.tests[0];draw();return say("Test saqlandi. Endi boshlanish kunini va vaqtini belgilang")}return say("Test saqlandi")}
-  if(d.att){b.disabled=true;await api("/attach",{id:A.id,general:+$("kind").value,groups:[...document.querySelectorAll(".ck input:checked")].map(x=>x.value),starts:$("sd").value?$("sd").value+"T"+($("stt").value||"00:00"):"",ends:$("ed").value?$("ed").value+"T"+($("ett").value||"23:59"):""});A=null;say("Test qo’shildi, o’quvchilarga boshlanish vaqtida xabar boradi")}
+    b.disabled=true;say("Saqlanmoqda…");try{await api("/save",{id:E.id,title:E.title,pass:E.pass,total:E.total,qs})}finally{b.disabled=false}E=null;say("Test saqlandi");return load()}
+  if(d.att){b.disabled=true;await api("/attach",{id:A.id,general:+$("kind").value,groups:[...document.querySelectorAll(".ck input:checked")].map(x=>x.value),starts:$("s").value,ends:$("e").value});A=null;say("Test qo’shildi, o’quvchilarga boshlanish vaqtida xabar boradi")}
   if(d.rm){if(confirm("Ustaxonadan o’chirilsinmi? Berilgan testlar qoladi."))await api("/delete",{id:+d.rm});return load()}
   draw();
  }catch(x){b.disabled=false;say(x.message)}});

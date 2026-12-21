@@ -213,7 +213,7 @@ async def api_me(r):
     u = db.active(u)
     if not u: return ok({"user": None, "academy": NAME})
     g = db.one("SELECT * FROM groups WHERE id=?", (u["grp"],)) if u["grp"] else None
-    return ok({"user": {"id": u["id"], "name": u["name"], "role": u["role"], "login": u["login"], "group": g,
+    return ok({"user": {"id": u["id"], "name": db.clean_name(u["name"], "Foydalanuvchi"), "role": u["role"], "login": u["login"], "group": g,
                         "perms": db.perms_of(u)}, "labels": db.PERMS, "academy": NAME})
 
 @R.post("/api/login")
@@ -941,9 +941,9 @@ async def api_staff_add(r):
             db.check_login(login)
         except ValueError as e: return err(str(e))
     if ex:
-        db.run("UPDATE users SET role=?,name=? WHERE id=?", (role, d.get("name") or ex["name"], ex["id"]))
+        db.run("UPDATE users SET role=?,name=? WHERE id=?", (role, db.clean_name(d.get("name")) or ex["name"], ex["id"]))
     else:
-        uid = db.run("INSERT INTO users(tg_id,role,name) VALUES(?,?,?)", (tg, role, str(d.get("name", "")).strip() or "Xodim"))
+        uid = db.run("INSERT INTO users(tg_id,role,name) VALUES(?,?,?)", (tg, role, db.clean_name(d.get("name"), "Xodim")))
         db.set_perms(uid, db.DEFAULTS[role])
     try: db.set_cred(db.one("SELECT * FROM users WHERE tg_id=?", (tg,)), login, pw)
     except ValueError as e: return err(str(e))
