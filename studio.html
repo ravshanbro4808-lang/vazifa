@@ -43,7 +43,7 @@ html body #nav,html body .bar{left:10px!important;right:10px!important;bottom:10
 html body #navin .on,html body #navin .sel,html body #navin [aria-current],html body #navin [aria-selected="true"],html body #navin [aria-pressed="true"]{background:#3D57D6!important;color:#fff!important;border-radius:26px!important}
 .to-studio{display:block;width:fit-content;margin:14px auto;padding:12px 24px;border-radius:99px;background:#3D57D6;color:#fff;font-weight:800;text-decoration:none}
 </style>
-</head><body><header><h1>Haeron test ustaxonasi</h1><a href="/sayt" style="color:#F0D99C">Saytga qaytish</a><button id="th" style="margin-top:10px;color:#fff">🌓 Rejim</button></header><main id="m"></main><div id="msg" role="status"></div>
+</head><body><header><h1>Haeron test ustaxonasi</h1><a href="/sayt" onclick="if(history.length>1){history.back();return false}" style="color:#fff">← Ortga qaytish</a><button id="th" style="margin-top:10px;color:#fff">🌓 Rejim</button></header><main id="m"></main><div id="msg" role="status"></div>
 <script>
 const H=document.documentElement;try{H.dataset.theme=localStorage.getItem("theme")||""}catch(e){}
 H.dataset.theme||=matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light";
