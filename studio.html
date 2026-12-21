@@ -1,5 +1,5 @@
 <!doctype html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Haeron test ustaxonasi</title>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Lora:wght@400;600;700&family=Figtree:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 *{border-radius:20px}html,body{border-radius:0}
 
@@ -67,6 +67,26 @@ input,select,textarea{background:var(--soft);border:1.5px solid var(--ln)}input:
 .gcol h4{flex:1 1 100%;margin:0 0 2px;font:700 14px Figtree,sans-serif;color:var(--mu);text-transform:uppercase;letter-spacing:.06em}
 .box2{background:var(--soft);border-style:solid;border-width:1px}
 @media(max-width:560px){h1{font-size:28px}.sheet{padding:14px;border-radius:26px}.mr{flex-wrap:wrap}.slot{flex-basis:100%}}
+
+/* --- Haeron dizayni (ilova bilan bir xil: to'q sariq-pushti, krem) --- */
+:root{--bg:#FBF4EC;--p:#FFFFFF;--fg:#2C1A1E;--mu:#7A6468;--ln:#EBDDD2;--a:#D6336C;--d:#3A1A0A;--g:#F2711C;--soft:#FBF1E8;--sh:#E4CDBE}
+:root[data-theme="dark"]{--bg:#171013;--p:#231A1E;--fg:#F7ECE8;--mu:#B49DA0;--ln:#3A2B30;--a:#FF7AA2;--d:#0E0A0C;--g:#FF9A57;--soft:#2D2025;--sh:#0E0A0C}
+body,h1,h2,h3,label,button,.pill,.tag,.hint,small,.bar,.chip,.qh .n,.gcol h4{font-family:"Plus Jakarta Sans",system-ui,sans-serif!important;font-variant-numeric:lining-nums tabular-nums;letter-spacing:0}
+body{font-weight:500}h1,h2,h3{font-weight:800;letter-spacing:-.02em}h1{font-size:32px}h2{font-size:26px}.qh h3{font-size:18px}
+header{background:linear-gradient(135deg,#F2711C 0%,#D6336C 100%);border-bottom:0;box-shadow:0 8px 0 #3A1A0A;color:#fff}
+header a{color:#fff!important;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.3);border-radius:99px;padding:8px 16px}
+header #th{background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.3);color:#fff}
+.sheet{border:1px solid var(--ln);border-radius:28px;box-shadow:0 5px 0 var(--sh)}.sheet::before{background:linear-gradient(90deg,#F2711C,#D6336C);width:56px}
+button{border:2px solid var(--ln);background:var(--p);box-shadow:0 3px 0 var(--sh)}button:hover:not(:disabled){border-color:var(--a);transform:none}button:active:not(:disabled){transform:translateY(3px);box-shadow:none}
+button.x,button.ghost{box-shadow:none}
+button.main,:root[data-theme="dark"] button.main{background:linear-gradient(135deg,#F2711C,#D6336C);color:#fff;border:0;box-shadow:0 4px 0 #8E1F47}button.main:active{box-shadow:none}
+input,select,textarea{background:var(--soft);border:2px solid var(--ln)}input:focus,select:focus,textarea:focus{border-color:var(--a);background:var(--p);outline:none}
+.bar{background:#3A1A0A;border-top:0;box-shadow:0 -8px 24px rgba(58,26,10,.3)}.bar button{background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.3);box-shadow:none}.bar button.main{background:linear-gradient(135deg,#F2711C,#D6336C);border:0}
+.qh .n,:root[data-theme="dark"] .qh .n{background:linear-gradient(135deg,#F2711C,#D6336C);color:#fff;border:0}
+.pill.a{background:#DDF3E6;color:#14532D}.pill.m{background:#FFF0D2;color:#7A4A00}.tag{background:var(--a);color:#fff}
+.chip{border:2px solid var(--ln);background:var(--p)}.chip.sel,:root[data-theme="dark"] .chip.sel{background:#FFC53D;color:#2C1A1E;border-color:var(--a);box-shadow:none}
+.slot.full{border-color:var(--a)}.slot.over,.tray.over,.gcol.over{border-color:var(--a);background:rgba(214,51,108,.1)}
+#msg{background:var(--a);color:#fff}:focus-visible{outline-color:#FFC53D}
 </style></head><body><header><h1>Haeron test ustaxonasi</h1><a href="/sayt" style="color:#F0D99C">Saytga qaytish</a><button id="th" style="color:#fff">🌓 Rejim</button><p>Savollarni tuzing, ball va vaqtni belgilang, guruhlarga biriktiring.</p></header><main id="m"></main><div id="msg" role="status"></div>
 <script>
 const H=document.documentElement;try{H.dataset.theme=localStorage.getItem("theme")||""}catch(e){}
