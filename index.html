@@ -216,10 +216,10 @@ html body #navin .on,html body #navin .sel,html body #navin [aria-current],html 
 #app .hero h2{transition:font-size .3s}
 #app .hero .kr{transition:width .3s,height .3s,font-size .3s}
 #app .hero .sub,#app .hero>:not(.hrow){max-height:90px;overflow:hidden;transition:max-height .3s,opacity .3s,margin .3s,padding .3s}
-body.sc #app .hero{padding-top:calc(11px + env(safe-area-inset-top,0px))!important;padding-bottom:12px!important;border-radius:0 0 22px 22px!important}
-body.sc #app .hero .sub,body.sc #app .hero>:not(.hrow){max-height:0!important;min-height:0!important;opacity:0;margin-top:0!important;margin-bottom:0!important;padding-top:0!important;padding-bottom:0!important}
-body.sc #app .hero h2{font-size:20px!important}body.sc #app .hero h2 br{display:none}
-body.sc #app .hero .kr{width:38px!important;height:38px!important;font-size:18px!important;animation:none}
+body.mini #app .hero{padding-top:calc(11px + env(safe-area-inset-top,0px))!important;padding-bottom:12px!important;border-radius:0 0 22px 22px!important}
+body.mini #app .hero .sub,body.mini #app .hero>:not(.hrow){max-height:0!important;min-height:0!important;opacity:0;margin-top:0!important;margin-bottom:0!important;padding-top:0!important;padding-bottom:0!important}
+body.mini #app .hero h2{font-size:20px!important}body.mini #app .hero h2 br{display:none}
+body.mini #app .hero .kr{width:38px!important;height:38px!important;font-size:18px!important;animation:none}
 </style>
 </head>
 <body>
@@ -604,7 +604,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
 
 new MutationObserver(()=>{const b=document.querySelector('.mo[aria-pressed="true"]');if(b)b.parentNode.scrollLeft=b.offsetLeft-b.parentNode.firstElementChild.offsetLeft}).observe(document.getElementById("app"),{childList:true});
 let lastY=0,acc=0;
-addEventListener("scroll",()=>{const y=scrollY,c=document.body.classList;if(y>70)c.add("sc");else if(y<18)c.remove("sc")},{passive:true});
+addEventListener("scroll",()=>{const y=scrollY,c=document.body.classList;if(y>70)c.add("mini");else if(y<18)c.remove("mini")},{passive:true});
 function view(){const a=$("app"),m=S.me,T=S.tab;let h;
  if(!m&&S.setup){a.innerHTML=hero()+`<div class="card"><h2>Parol qo’ying</h2><label>Login</label><input id="lg" autocapitalize="none"><label>Parol</label><input id="pw" type="password"><p class="mute">Parol kamida 5 belgi, harf va raqam aralash.</p><button class="btn" id="setup">Saqlash</button></div>`;return}
  if(!m){a.innerHTML=hero()+`<div class="card"><h2>Tizimga kirish</h2><label>Login</label><input id="lg" autocapitalize="none" autocomplete="username"><label>Parol</label><input id="pw" type="password" autocomplete="current-password"><button class="btn" id="goin">Kirish</button><p class="mute">Login va parolni admin beradi. Parol esdan chiqsa, adminga ayting.</p></div>`;return}
@@ -887,9 +887,41 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
 </script>
 <script>/* sarlavha kichraysa ham sahifa balandligi o'zgarmasin: surish qotmaydi */
 (()=>{const app=document.getElementById("app");if(!app||!window.ResizeObserver)return;let el,full=0;
-const ro=new ResizeObserver(()=>{if(!el)return;const h=el.offsetHeight;if(!h)return;if(!document.body.classList.contains("sc")&&h>full)full=h;el.style.marginBottom=Math.max(0,full-h)+"px"});
+const ro=new ResizeObserver(()=>{if(!el)return;const h=el.offsetHeight;if(!h)return;if(!document.body.classList.contains("mini")&&h>full)full=h;el.style.marginBottom=Math.max(0,full-h)+"px"});
 const watch=()=>{const n=app.querySelector(".hero");if(n===el)return;ro.disconnect();el=n;if(n)ro.observe(n)};
 new MutationObserver(watch).observe(app,{childList:true,subtree:true});watch()})();
+</script>
+<style id="hg-css">
+html.web body .hero,html body .hero,html body header{background:linear-gradient(120deg,#1E2A78,#3446C8 60%,#7A45A8)!important;color:#fff!important}
+#th{display:none!important}
+html body #navin button:not(.on):not(.sel):not([aria-current]):not([aria-selected="true"]):not([aria-pressed="true"]),html body #nav .arr{background:#1C274A!important;color:#C9D0F0!important;box-shadow:0 3px 0 #2E3D73!important}
+html:root[data-theme="light"],html.web[data-theme="light"]{color-scheme:light;--bg:#EEF1FB!important;--c:#FFF!important;--p:#FFF!important;--c2:#E6EAF8!important;--fg:#0F1A3A!important;--mu:#5B678A!important;--bd:#D3DAF0!important;--ln:#D3DAF0!important;--soft:#E6EAF8!important;--a1:#2B3FA6!important;--a2:#2B3FA6!important;--g1:#2B3FA6!important;--tile:#FFF!important;--nav:#FFF!important;--edge:#C3CCEB!important;--d:#FFF!important}
+html[data-theme="light"] body{background:#EEF1FB!important;color:#0F1A3A!important}
+html[data-theme="light"] body .card,html[data-theme="light"] body .sheet,html[data-theme="light"] body #nav,html[data-theme="light"] body .bar{background:#FFF!important;border-color:#D3DAF0!important;color:#0F1A3A!important}
+html[data-theme="light"] body input,html[data-theme="light"] body select,html[data-theme="light"] body textarea{background:#F6F8FF!important;color:#0F1A3A!important;border-color:#C3CCEB!important}
+html[data-theme="light"] body .pill:not(.r):not(.y):not(.g),html[data-theme="light"] body .chip,html[data-theme="light"] body .btn.ghost,html[data-theme="light"] body .sheet button:not(.main){background:#FFF!important;color:#0F1A3A!important;border-color:#C3CCEB!important;box-shadow:0 3px 0 #C3CCEB!important}
+html[data-theme="light"] body .chips>:first-child{background:#3D57D6!important;color:#fff!important}
+html[data-theme="light"] body #nav #navin button:not(.on):not(.sel):not([aria-current]):not([aria-selected="true"]):not([aria-pressed="true"]),html[data-theme="light"] body #nav .arr{background:#E6EAF8!important;color:#2B3766!important;box-shadow:0 3px 0 #C3CCEB!important}
+html body .hgb{flex:none;width:46px!important;height:46px;min-height:0!important;padding:0!important;margin:0 8px 0 0!important;border:0!important;border-radius:16px!important;background:rgba(255,255,255,.2)!important;box-shadow:none!important;color:#fff!important;font-size:22px}
+html body>header .hgb{position:absolute;right:14px;top:14px;margin:0!important}
+html body>header{position:relative}
+#hgm{position:fixed;z-index:99;display:grid;gap:6px;padding:10px;border-radius:22px;background:#131C3A;border:1px solid #2E3D73;box-shadow:0 14px 30px #0008}
+#hgm button{width:auto;margin:0;padding:11px 16px;border:0;border-radius:16px;background:#1C274A;color:#F1F3FF;font:700 14px "Public Sans",sans-serif;text-align:left}
+#hgm button.on{background:#3D57D6}
+</style>
+<script id="hg-js">
+if(!window.__hg){window.__hg=1;(()=>{const h=document.documentElement,mq=matchMedia("(prefers-color-scheme:dark)");
+const get=()=>{try{return localStorage.getItem("theme")||""}catch(e){return window.__t||""}};
+const apply=()=>{h.dataset.theme=get()||(mq.matches?"dark":"light")};
+const gear=()=>{const k=document.querySelector("#app .hero .kr"),s=document.querySelector("body>header");const box=k?k.parentNode:s;if(!box||box.querySelector(".hgb"))return;
+const b=document.createElement("button");b.className="hgb";b.type="button";b.textContent="⚙️";b.setAttribute("aria-label","Sozlamalar");k?box.insertBefore(b,k):box.appendChild(b)};
+document.addEventListener("click",e=>{const m=document.getElementById("hgm"),o=e.target.closest("[data-hg]"),g=e.target.closest(".hgb");
+if(g||o||m)e.stopPropagation();
+if(o){const v=o.dataset.hg;window.__t=v;try{v?localStorage.setItem("theme",v):localStorage.removeItem("theme")}catch(x){}apply()}
+if(m)return m.remove();if(!g)return;const d=document.createElement("div");d.id="hgm";
+d.innerHTML=[["","📱 Telefon sozlamasiga mos"],["light","☀️ Kunduzgi"],["dark","🌙 Tungi"]].map(([v,t])=>`<button data-hg="${v}" class="${get()==v?"on":""}">${t}</button>`).join("");
+const r=g.getBoundingClientRect();d.style.top=r.bottom+8+"px";d.style.right=Math.max(8,innerWidth-r.right)+"px";document.body.appendChild(d)},true);
+mq.addEventListener&&mq.addEventListener("change",apply);new MutationObserver(gear).observe(document.body,{childList:true,subtree:true});apply();gear()})()}
 </script>
 </body>
 </html>

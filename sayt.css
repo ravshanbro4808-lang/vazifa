@@ -19,3 +19,35 @@ html body #nav,html body .bar{left:10px!important;right:10px!important;bottom:10
 html body #navin .on,html body #navin .sel,html body #navin [aria-current],html body #navin [aria-selected="true"],html body #navin [aria-pressed="true"]{background:#3D57D6!important;color:#fff!important;border-radius:26px!important}
 .to-studio{display:block;width:fit-content;margin:14px auto;padding:12px 24px;border-radius:99px;background:#3D57D6;color:#fff;font-weight:800;text-decoration:none}
 </style>
+<style id="hg-css">
+html.web body .hero,html body .hero,html body header{background:linear-gradient(120deg,#1E2A78,#3446C8 60%,#7A45A8)!important;color:#fff!important}
+#th{display:none!important}
+html body #navin button:not(.on):not(.sel):not([aria-current]):not([aria-selected="true"]):not([aria-pressed="true"]),html body #nav .arr{background:#1C274A!important;color:#C9D0F0!important;box-shadow:0 3px 0 #2E3D73!important}
+html:root[data-theme="light"],html.web[data-theme="light"]{color-scheme:light;--bg:#EEF1FB!important;--c:#FFF!important;--p:#FFF!important;--c2:#E6EAF8!important;--fg:#0F1A3A!important;--mu:#5B678A!important;--bd:#D3DAF0!important;--ln:#D3DAF0!important;--soft:#E6EAF8!important;--a1:#2B3FA6!important;--a2:#2B3FA6!important;--g1:#2B3FA6!important;--tile:#FFF!important;--nav:#FFF!important;--edge:#C3CCEB!important;--d:#FFF!important}
+html[data-theme="light"] body{background:#EEF1FB!important;color:#0F1A3A!important}
+html[data-theme="light"] body .card,html[data-theme="light"] body .sheet,html[data-theme="light"] body #nav,html[data-theme="light"] body .bar{background:#FFF!important;border-color:#D3DAF0!important;color:#0F1A3A!important}
+html[data-theme="light"] body input,html[data-theme="light"] body select,html[data-theme="light"] body textarea{background:#F6F8FF!important;color:#0F1A3A!important;border-color:#C3CCEB!important}
+html[data-theme="light"] body .pill:not(.r):not(.y):not(.g),html[data-theme="light"] body .chip,html[data-theme="light"] body .btn.ghost,html[data-theme="light"] body .sheet button:not(.main){background:#FFF!important;color:#0F1A3A!important;border-color:#C3CCEB!important;box-shadow:0 3px 0 #C3CCEB!important}
+html[data-theme="light"] body .chips>:first-child{background:#3D57D6!important;color:#fff!important}
+html[data-theme="light"] body #nav #navin button:not(.on):not(.sel):not([aria-current]):not([aria-selected="true"]):not([aria-pressed="true"]),html[data-theme="light"] body #nav .arr{background:#E6EAF8!important;color:#2B3766!important;box-shadow:0 3px 0 #C3CCEB!important}
+html body .hgb{flex:none;width:46px!important;height:46px;min-height:0!important;padding:0!important;margin:0 8px 0 0!important;border:0!important;border-radius:16px!important;background:rgba(255,255,255,.2)!important;box-shadow:none!important;color:#fff!important;font-size:22px}
+html body>header .hgb{position:absolute;right:14px;top:14px;margin:0!important}
+html body>header{position:relative}
+#hgm{position:fixed;z-index:99;display:grid;gap:6px;padding:10px;border-radius:22px;background:#131C3A;border:1px solid #2E3D73;box-shadow:0 14px 30px #0008}
+#hgm button{width:auto;margin:0;padding:11px 16px;border:0;border-radius:16px;background:#1C274A;color:#F1F3FF;font:700 14px "Public Sans",sans-serif;text-align:left}
+#hgm button.on{background:#3D57D6}
+</style>
+<script id="hg-js">
+if(!window.__hg){window.__hg=1;(()=>{const h=document.documentElement,mq=matchMedia("(prefers-color-scheme:dark)");
+const get=()=>{try{return localStorage.getItem("theme")||""}catch(e){return window.__t||""}};
+const apply=()=>{h.dataset.theme=get()||(mq.matches?"dark":"light")};
+const gear=()=>{const k=document.querySelector("#app .hero .kr"),s=document.querySelector("body>header");const box=k?k.parentNode:s;if(!box||box.querySelector(".hgb"))return;
+const b=document.createElement("button");b.className="hgb";b.type="button";b.textContent="⚙️";b.setAttribute("aria-label","Sozlamalar");k?box.insertBefore(b,k):box.appendChild(b)};
+document.addEventListener("click",e=>{const m=document.getElementById("hgm"),o=e.target.closest("[data-hg]"),g=e.target.closest(".hgb");
+if(g||o||m)e.stopPropagation();
+if(o){const v=o.dataset.hg;window.__t=v;try{v?localStorage.setItem("theme",v):localStorage.removeItem("theme")}catch(x){}apply()}
+if(m)return m.remove();if(!g)return;const d=document.createElement("div");d.id="hgm";
+d.innerHTML=[["","📱 Telefon sozlamasiga mos"],["light","☀️ Kunduzgi"],["dark","🌙 Tungi"]].map(([v,t])=>`<button data-hg="${v}" class="${get()==v?"on":""}">${t}</button>`).join("");
+const r=g.getBoundingClientRect();d.style.top=r.bottom+8+"px";d.style.right=Math.max(8,innerWidth-r.right)+"px";document.body.appendChild(d)},true);
+mq.addEventListener&&mq.addEventListener("change",apply);new MutationObserver(gear).observe(document.body,{childList:true,subtree:true});apply();gear()})()}
+</script>
