@@ -350,7 +350,7 @@ async def api_queue(r):
     # kalitsiz yozma javobli testlar: ball qo’yilishini kutadi
     manual = db.q(f"""SELECT an.task,an.student,t.title,t.max_score,COALESCE(t.general,0) AS general,u.name,gr.code FROM answers an
         JOIN tasks t ON t.id=an.task JOIN users u ON u.id=an.student AND u.grp=t.grp LEFT JOIN groups gr ON gr.id=u.grp
-        WHERE an.pending=1 AND {w} ORDER BY an.created""", a) if db.has(u, "grade") else []
+        WHERE an.pending=1 AND {w} ORDER BY an.created""", a) if db.has(u, "grade") or db.has(u, "review") else []
     return ok({"items": rows, "manual": manual})
 
 @R.get("/api/checked")
@@ -497,7 +497,7 @@ async def api_task(r):
     if kind == "test":
         try: mx, ps = int(f["max_score"]), int(f["pass_score"])
         except Exception: return err("Eng yuqori ball va o’tish balini kiriting")
-        if mx < 1 or not 0 <= ps <= mx: return err("O’tish bali 0 dan eng yuqori ballgacha bo’lsin")
+        if mx < 1 or not 1 <= ps <= mx: return err("Jami ball va o’tish bali majburiy: o’tish bali 1 dan jami ballgacha bo’lsin")
     fl = f.get("file")
     hf = fl is not None and hasattr(fl, "file") and getattr(fl, "filename", "")
     g = lambda k: str(f.get(k, "") or "").strip()
@@ -540,7 +540,7 @@ async def api_quiz(r):
         targets = pick_groups(d.get("groups") or []) if gen else [grp] if db.one("SELECT 1 FROM groups WHERE id=?", (grp,)) else []
         if not targets: return err("Kamida bitta guruhni belgilang" if gen else "Guruhni tanlang")
         mx, ps = int(d["max_score"]), int(d["pass_score"])
-        if mx < 1 or not 0 <= ps <= mx: return err("O’tish bali 0 dan eng yuqori ballgacha bo’lsin")
+        if mx < 1 or not 1 <= ps <= mx: return err("Jami ball va o’tish bali majburiy: o’tish bali 1 dan jami ballgacha bo’lsin")
         qs = db.clean_quiz(d.get("qs"), mx)
     except ValueError as e: return err(str(e))
     except (KeyError, TypeError): return err("Ballarni to’g’ri kiriting")
@@ -569,7 +569,7 @@ async def api_quizedit(r):
     if not t: return err("Test topilmadi")
     try:
         mx, ps = int(d["max_score"]), int(d["pass_score"])
-        if mx < 1 or not 0 <= ps <= mx: return err("O’tish bali 0 dan eng yuqori ballgacha bo’lsin")
+        if mx < 1 or not 1 <= ps <= mx: return err("Jami ball va o’tish bali majburiy: o’tish bali 1 dan jami ballgacha bo’lsin")
         qs = db.clean_quiz(d.get("qs"), mx)
     except ValueError as e: return err(str(e))
     except (KeyError, TypeError): return err("Ballarni to’g’ri kiriting")
@@ -714,7 +714,7 @@ except Exception: pass
 
 @R.post("/api/qscore")
 async def api_qscore(r):
-    u, d = staff(r, "grade"), await r.json()
+    u, d = staff(r, "grade", "review"), await r.json()
     t = db.one("SELECT * FROM tasks WHERE id=? AND kind='test' AND quiz IS NOT NULL", (d.get("task"),))
     sid = int(d.get("student") or 0)
     st = db.one("SELECT grp FROM users WHERE id=? AND role='student'", (sid,))
@@ -1085,9 +1085,12 @@ async def studio_save(r):
     try:
         title = str(d.get("title", "")).strip()
         if not title: return err("Test nomini yozing")
-        mx = sum(int(x["pts"]) for x in d["qs"])
-        ps = int(d["pass"])
-        if not 0 <= ps <= mx: return err(f"O’tish bali 0 dan {mx} gacha bo’lsin")
+        try: mx, ps = int(d["total"]), int(d["pass"])
+        except (KeyError, TypeError, ValueError): return err("Jami ball va o’tish balini yozing")
+        n = len(d["qs"])
+        if not n or mx < n: return err(f"Jami ball savollar sonidan ({n}) kam bo’lmasin")
+        if not 1 <= ps <= mx: return err(f"O’tish bali 1 dan {mx} gacha bo’lsin")
+        for i, x in enumerate(d["qs"]): x["pts"] = mx // n + (i < mx % n)
         qs = json.dumps(db.clean_quiz(d["qs"], mx), ensure_ascii=False)
     except ValueError as e: return err(str(e))
     except (KeyError, TypeError): return err("Savollarni to’liq to’ldiring")
@@ -1122,20 +1125,6 @@ async def studio_audio(r):
 async def studio_delete(r):
     teacher(r); d = await r.json()
     db.run("DELETE FROM library WHERE id=?", (d.get("id"),)); return ok()
-
-@R.get("/api/tests/list")
-async def tests_list(r):
-    need(r, "tests_manage")
-    return ok({"rows": db.q("SELECT t.id,t.title,t.general,g.course,g.code FROM tasks t LEFT JOIN groups g ON g.id=t.grp WHERE t.kind='test' ORDER BY t.id DESC")})
-
-@R.post("/api/tests/remove")
-async def tests_remove(r):
-    need(r, "tests_manage"); d = await r.json()
-    n = 0
-    for i in d.get("ids", []):
-        if db.one("SELECT 1 FROM tasks WHERE id=? AND kind='test'", (i,)):
-            del_task(i); n += 1
-    return ok({"n": n})
 
 def make_app(bot):
     import pay, remind, timer  # to'lov, eslatma, test vaqti yo'llari

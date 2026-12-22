@@ -581,6 +581,10 @@ def pub_quiz(raw):
             p["passage"] = q["passage"]
         if q.get("say") and q["fmt"] in ("gap", "order"):
             p.update(say=say_id(q["say"]), audio=q.get("audio", ""))
+        if q["fmt"] == "write" and not (q.get("say") and q.get("key")):
+            p["man"] = True
+        if q.get("tfn"):
+            p["tfn"] = True
         if q.get("xtra"):
             p["tokens"] = random.sample(p["tokens"] + q["xtra"], len(p["tokens"]) + len(q["xtra"]))
         out.append(p)

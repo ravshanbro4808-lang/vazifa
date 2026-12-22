@@ -92,7 +92,7 @@ a.lnk{color:var(--g1);font-weight:800;word-break:break-all}
 .qb{padding:14px 0;border-top:1px solid var(--bd);margin-top:10px}
 .fm{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.fm button{border:1.5px solid var(--bd);background:var(--c2);color:var(--fg);border-radius:22px;padding:7px 11px;font:700 12.5px "Plus Jakarta Sans",sans-serif;cursor:pointer}.fm button.sel{background:var(--g1);border-color:var(--g1);color:#FFFFFF}
 .pr{display:grid;grid-template-columns:1fr 1fr auto;gap:6px;align-items:center}
-.mr{display:flex;gap:10px;align-items:center;margin:8px 0;flex-wrap:wrap}.mr b{flex:1;min-width:90px}.slot{flex:1;min-height:42px;border:1.5px dashed var(--mu);border-radius:22px;background:none;color:inherit;font:inherit}.drag{touch-action:none;position:relative;z-index:5}
+.mr{display:flex;gap:10px;align-items:center;margin:8px 0;flex-wrap:wrap}.mr b{flex:1;min-width:90px}.slot{flex:1;min-height:42px;border:1.5px dashed var(--mu);border-radius:22px;background:none;color:inherit;font:inherit}.drag{touch-action:none;position:relative;z-index:5}.dr{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}.dz{border:1.5px dashed var(--mu);border-radius:22px;padding:10px;margin:8px 0}
 .mode .btn{text-align:left}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -288,6 +288,8 @@ function extras(c){let h="";if(c.body)h+=`<p>${esc(c.body)}</p>`;
  if(c.quiz)h+=`<div class="chips"><span class="pill">🤖 ${typeof c.quiz=="string"?JSON.parse(c.quiz).length:c.quiz.length} ta savol</span></div>`;
  if(c.link&&!(c.quiz&&S.me.role=="student"))h+=`<p><a class="lnk" data-open="${esc(c.link)}" href="${esc(c.link)}" target="_blank" rel="noopener">🔗 Havola</a></p>`;
  if(c.file)h+=`<p><a class="lnk" data-open="/f/${esc(c.file)}" href="/f/${esc(c.file)}" target="_blank" rel="noopener">📎 Faylni ochish</a></p>`;return h}
+function catBox(q,i,a){const w=k=>`<button class="wd dr ${S.sel==i+":"+k?"sel":""}" data-d="c:${i}:${k}">${esc(q.items[k])}</button>`,free=q.items.map((x,k)=>k).filter(k=>a[k]==null);
+ return `<div class="chips dz" data-z="cz:${i}:x" style="min-height:52px">${free.map(w).join("")||'<span class="mute" style="background:none!important">Hammasi joylandi</span>'}</div>`+q.names.map((n,c)=>`<div class="dz" data-z="cz:${i}:${c}"><b>${esc(n)}</b><div class="chips">${q.items.map((x,k)=>a[k]===c?w(k):"").join("")||'<span class="mute" style="background:none!important">shu yerga sudrab keling</span>'}</div></div>`).join("")}
 function quizAll(c,arr){const Q=c.quiz;
  if(!S.ans||S.ansT!=c.id){S.ansT=c.id;S.ans=Q.map(q=>q.fmt=="mcq"||q.fmt=="err"?null:q.fmt=="pick"?q.choices.map(()=>""):q.fmt=="match"?q.left.map(()=>""):q.fmt=="gap"||q.fmt=="bank"?q.parts.filter(p=>p===null).map(()=>""):q.fmt=="order"||q.fmt=="multi"?[]:q.fmt=="cats"?q.items.map(()=>null):q.wrong||"")}
  const say=(t,au)=>`<button class="wd" data-say="${esc(t)}" ${au?`data-au="${esc(au)}"`:""} style="margin-top:8px">🔊 Tinglash</button>`;
@@ -297,15 +299,16 @@ function quizAll(c,arr){const Q=c.quiz;
   else if(q.fmt=="multi")b=q.opts.map((o,j)=>`<button class="opt ${a.includes(j)?"sel":""}" data-mu="${i}:${j}"><i>${"ABCDEF"[j]}</i><span>${esc(o)}</span></button>`).join("");
   else if(q.fmt=="listen")b=say(q.say,q.audio)+`<input data-aw="${i}" value="${esc(a)}" placeholder="Eshitganingizni yozing">`;
   else if(q.fmt=="match")b=q.left.map((l,j)=>`<div class="mr"><b>${esc(l)}</b><button class="slot" data-slot="${i}:${j}">${esc(a[j]||"shu yerga")}</button></div>`).join("")+`<div class="chips">${q.right.filter(r=>!a.includes(r)).map(r=>`<button class="wd drag" data-drag="${i}" data-w="${esc(r)}">${esc(r)}</button>`).join("")}</div>`;
-  else if(q.fmt=="order"){const L=q.lines?" ln":"";b=`<div class="chips" style="min-height:44px;${L?"display:block":""}">${a.map((k,p)=>`<button class="wd sel${L}" data-ar="${i}:${p}">${esc(q.tokens[k])}</button>`).join("")||`<span class="mute">${L?"Gaplarni birinchisidan boshlab bosing":"So’zlarni bosib gap tuzing"}</span>`}</div><div class="chips" style="${L?"display:block":""}">${q.tokens.map((w,k)=>a.includes(k)?"":`<button class="wd${L}" data-at="${i}:${k}">${esc(w)}</button>`).join("")}</div>`}
+  else if(q.fmt=="order"){const L=q.lines?" ln":"";b=`<div class="chips dz" data-z="o:${i}" style="min-height:52px;${L?"display:block":""}">${a.map((k,p)=>`<button class="wd sel dr${L}" data-d="oa:${i}:${p}" data-z="o:${i}:${p}" data-ar="${i}:${p}">${esc(q.tokens[k])}</button>`).join("")||`<span class="mute" style="background:none!important">${L?"Gaplarni shu yerga tartib bilan sudrab keling":q.letters?"Harflarni shu yerga sudrab keling":"So’zlarni shu yerga sudrab keling"}</span>`}</div><div class="chips" data-z="op:${i}" style="${L?"display:block":""}">${q.tokens.map((w,k)=>a.includes(k)?"":`<button class="wd dr${L}" data-d="op:${i}:${k}" data-at="${i}:${k}">${esc(w)}</button>`).join("")}</div>`}
   else if(q.fmt=="gap")b='<p class="sent">'+q.parts.map(p=>p===null?`<input class="gp" data-ag="${i}:${gi}" value="${esc(a[gi++])}" autocomplete="off" autocapitalize="none">`:esc(p)).join("")+"</p>";
   else if(q.fmt=="gapopt")b='<p class="sent">'+q.parts.map(p=>p===null?`<span class="gs ${a?"f":""}">${esc(a||"……")}</span>`:esc(p)).join("")+`</p><div class="chips">${q.opts.map(o=>`<button class="wd ${a===o?"sel":""}" data-go="${i}" data-w="${esc(o)}">${esc(o)}</button>`).join("")}</div>`;
   else if(q.fmt=="bank"){const left=q.bank.slice();a.forEach(x=>{const k=left.indexOf(x);if(x&&k>-1)left[k]=null});
-   b=`<div class="bankbox"><span class="mute">So’zlar banki</span><div class="chips">${q.bank.map((w,k)=>left[k]===null?`<span class="wd used">${esc(w)}</span>`:`<button class="wd" data-wb="${i}:${k}">${esc(w)}</button>`).join("")}</div></div><p class="sent" style="white-space:pre-line">`+q.parts.map(p=>{if(p!==null)return esc(p);const g=gi++;return `<button class="gs ${a[g]?"f":""}" data-wbc="${i}:${g}">${esc(a[g]||"……")}</button>`}).join("")+`</p><p class="mute" style="margin:6px 0 0">So’zni bossangiz, birinchi bo’sh joyga tushadi. Bo’sh joyni bossangiz, tozalanadi.</p>`}
+   b=`<div class="bankbox" data-z="bb:${i}"><span class="mute">So’zlar banki</span><div class="chips">${q.bank.map((w,k)=>left[k]===null?`<span class="wd used">${esc(w)}</span>`:`<button class="wd dr" data-d="bp:${i}:${k}" data-w="${esc(w)}" data-wb="${i}:${k}">${esc(w)}</button>`).join("")}</div></div><p class="sent" style="white-space:pre-line">`+q.parts.map(p=>{if(p!==null)return esc(p);const g=gi++;return `<button class="gs ${a[g]?"f dr":""}" ${a[g]?`data-d="bg:${i}:${g}" data-w="${esc(a[g])}"`:""} data-z="bg:${i}:${g}" data-wbc="${i}:${g}">${esc(a[g]||"……")}</button>`}).join("")+`</p><p class="mute" style="margin:6px 0 0">So’zni kerakli bo’sh joyga sudrab olib keling. Bo’sh joyni bossangiz, tozalanadi.</p>`}
   else if(q.fmt=="err")b='<p class="sent">'+q.words.map((w,k)=>`<button class="tok ${a===k?"sel":""}" data-ef="${i}:${k}">${esc(w)}</button>`).join(" ")+"</p>";
+  else if(q.fmt=="cats"&&!q.tfn)b=catBox(q,i,a);
   else if(q.fmt=="cats")b=q.items.map((it,k)=>`<div class="mr"><b>${esc(it)}</b><div class="chips" style="margin:0">${q.names.map((n,c)=>`<button class="wd ${a[k]===c?"sel":""}" data-ct="${i}:${k}:${c}">${esc(n)}</button>`).join("")}</div></div>`).join("");
   else b=(q.wrong?`<p class="sent" style="margin-bottom:0"><s style="text-decoration-color:var(--red)">${esc(q.wrong)}</s></p><label>To’g’ri shaklini yozing</label>`:"")+`<textarea data-aw="${i}" rows="${q.wrong?2:3}">${esc(a)}</textarea>`;
-  return `<div class="qb"><div class="row"><b>${i+1}. ${esc(q.q)}</b><span class="pill">${q.pts} ball</span></div>${q.hint?`<p class="mute" style="margin:4px 0 0">${esc(q.hint)}</p>`:""}${q.passage?`<p style="white-space:pre-wrap;background:var(--c2);border-radius:28px;padding:12px">${esc(q.passage)}</p>`:""}${q.say&&(q.fmt=="gap"||q.fmt=="order")?say(q.say,q.audio):""}${b}</div>`});return arr?R_:R_.join("")}
+  return `<div class="qb"><div class="row"><b>${i+1}. ${esc(q.q)}</b><span class="pill">${q.pts} ball</span><span class="pill ${q.man?"y":""}">${q.man?"👤 Kurator tekshiradi":"🤖 Avtomatik tekshiriladi"}</span></div>${q.hint?`<p class="mute" style="margin:4px 0 0">${esc(q.hint)}</p>`:""}${q.passage?`<p style="white-space:pre-wrap;background:var(--c2);border-radius:28px;padding:12px">${esc(q.passage)}</p>`:""}${q.say&&(q.fmt=="gap"||q.fmt=="order")?say(q.say,q.audio):""}${b}</div>`});return arr?R_:R_.join("")}
 function quizForm(c){const Q=c.quiz;if(!Q.some(q=>q.sec>0))return quizAll(c);
  if(!S.ans||S.ansT!=c.id)quizAll(c);const T=S.tq;
  if(!T||T.id!=c.id)return `<div class="card"><h3>⏱ Vaqtli test</h3><p>${Q.length} ta savol, jami <b>${fmtT(Q.reduce((a,q)=>a+(q.sec||0),0))}</b>. Savollar birma-bir chiqadi, har biriga alohida vaqt beriladi. Vaqtida javob bermasangiz, keyingisiga o’tiladi va javob qabul qilinmaydi.</p><button class="btn" data-tstart="${c.id}">▶ Boshlash</button></div>`;
@@ -407,7 +410,7 @@ const OPT=["mcq","tf","odd","multi","lmcq"],GAPRX=/\[[^\[\]]+\]/g;
 const blankMiss=q=>{const n=(q.text.match(BL)||[]).length;return q.blanks.slice(0,n).filter(x=>x.trim()).length<n};
 const NW={read:1,tfn:1,pick:["Gap: har qavsda avval to’g’ri, keyin xato","She [goes|go] to school"],extra:["Gap: ortiqcha so’zni qavsga oling","She is very [the] happy"],trans:["To’g’ri tarjima","I like apples"],lorder:["O’quvchi eshitadigan gap","I like apples"],lgap:["Gap: yashiriladigan so’zlarni qavsga oling","I [like] apples"],letters:["So’z: yashiriladigan harflarni qavsga oling","sch[oo]l"]};
 function qerr(d){const e0=qerr0(d);if(e0)return e0;if(!S.ed)for(let i=0;i<d.qs.length;i++)if(!(+d.qs[i].sec>0))return "Savol "+(i+1)+": vaqtni belgilang (kun, soat, daqiqa yoki soniya)";return ""}
-function qerr0(d){const mx=+d.max;let s=0;for(let i=0;i<d.qs.length;i++){const q=d.qs[i],n="Savol "+(i+1)+": ",p=parseInt(q.pts),g=(q.text.match(GAPRX)||[]).length,ex=q.extra.split(",").filter(x=>x.trim()).length;if(!(p>=1))return n+"ball kamida 1 bo’lsin";s+=p;
+function qerr0(d){const mx=+d.max,ps=+d.pass;if(!(mx>=1))return "Jami ballni yozing";if(!(ps>=1&&ps<=mx))return "O’tish bali 1 dan "+mx+" gacha bo’lsin";if(mx<d.qs.length)return "Jami ball savollar sonidan kam bo’lmasin";eqPts(d);let s=0;for(let i=0;i<d.qs.length;i++){const q=d.qs[i],n="Savol "+(i+1)+": ",p=parseInt(q.pts),g=(q.text.match(GAPRX)||[]).length,ex=q.extra.split(",").filter(x=>x.trim()).length;if(!(p>=1))return n+"ball kamida 1 bo’lsin";s+=p;
  if(NW[q.fmt]){if(q.fmt=="read"&&(!q.q.trim()||q.opts.some(o=>!o.trim())))return n+"savol va variantlarni to’ldiring";if(q.fmt!="tfn"&&!q.text.trim())return n+"matnni yozing";continue}
  if(q.fmt=="spell"||q.fmt=="listen"){if(q.text.trim().length<2)return n+"so’zni yozing"}
  else if(OPT.includes(q.fmt)&&q.fmt!="multi"){if(q.fmt=="lmcq"&&!q.text.trim())return n+"eshittiriladigan matnni yozing";if(q.fmt!="lmcq"&&!q.q.trim())return n+"savolni yozing";if(q.opts.some(o=>!o.trim()))return n+"variantlarni to’ldiring"}
@@ -455,7 +458,7 @@ function qCard(q,i){const B=(p,v,o)=>`<input data-b="qs.${i}.${p}" value="${esc(
   else if(q.fmt=="tfn"){["To’g’ri","Noto’g’ri","Berilmagan"].forEach((n,j)=>{q.cats[j]=q.cats[j]||{n,it:""};q.cats[j].n=n});b+=T("Matn","O’qish uchun matn")+q.cats.map((c,j)=>`<label>${c.n} gaplar (har biri yangi qatorda)</label>${TA("cats."+j+".it",c.it,"",2)}`).join("")}
   else{if(q.fmt=="trans")b+=`<label>Tarjima qilinadigan gap</label>${B("q",q.q)}`;b+=T(NW[q.fmt][0],NW[q.fmt][1]);if(q.fmt=="trans")b+=`<label>Chalg’ituvchi so’zlar (vergul bilan, ixtiyoriy)</label>${B("extra",q.extra)}`;if(q.fmt=="lorder"||q.fmt=="lgap")b+=audioEd(q,i)}}
  b+=`<label>Izoh: o’quvchi nima qilishi kerak (ixtiyoriy)</label>${B("hint",q.hint)}<label>To’g’ri javob izohi (topshirgandan keyin ko’rinadi)</label>${B("exp",q.exp||"")}`;
- return `<div class="card"><div class="row"><b>${i+1}-savol, ${open?"ochiq":"yopiq"}</b><label class="mute" style="margin:0">Ball <input class="sc" data-b="qs.${i}.pts" type="number" min="1" value="${esc(q.pts)}"></label></div>${tmRow(q,i)}${b}</div>`}
+ return `<div class="card"><div class="row"><b>${i+1}-savol, ${open?"ochiq":"yopiq"}</b><span class="pill">${["write","fix"].includes(q.fmt)?"👤 Kurator tekshiradi":"🤖 Avtomatik"}</span><label class="mute" style="margin:0">Ball <input class="sc" data-b="qs.${i}.pts" type="number" readonly value="${esc(q.pts)}"></label></div>${tmRow(q,i)}${b}</div>`}
 function genGroups(){const G=S.meta.groups;if(!S.gg)S.gg=G.map(g=>g.id);
  return `<label>Qaysi guruhlar topshiradi</label><div class="chips">${G.map(g=>`<button class="wd ${S.gg.includes(g.id)?"sel":""}" data-gg="${g.id}">${esc(g.code)}</button>`).join("")||'<span class="mute">Guruh yo’q</span>'}</div><div class="chips"><button class="sm b" data-gg="all">Hammasi</button><button class="sm b" data-gg="none">Hech biri</button></div>`}
 function vNewTest(){const N=S.nt,m=N&&N.mode,d=N&&N.d,back='<button class="back" data-nm="">← Boshqa usul</button>',
@@ -466,7 +469,7 @@ function vNewTest(){const N=S.nt,m=N&&N.mode,d=N&&N.d,back='<button class="back"
  else if(m=="file")b=back+head+`<label>Fayl</label><input name="file" type="file"><label>Nima haqida?</label><textarea name="note" rows="2"></textarea>${common}</form><button class="btn" id="addt">Qo’shish</button>`;
  else if(d.step==1){const I=(k,l,t)=>`<label>${l}</label><input data-b="${k}" type="${t||"text"}" value="${esc(d[k])}">`;
   b=back+I("title","Test nomi")+I("n","Nechta savol","number")+I("open","Ulardan nechtasi ochiq","number")+'<p class="mute">Ochiq: tayyor javoblardan tanlanadi, moslashtiriladi, tartiblanadi yoki guruhlanadi. Yopiq: o’quvchi javobni o’zi yozadi (bo’sh joy, xatoni tuzatish, eshitib yozish).</p>'+I("max","Eng yuqori ball","number")+I("pass","O’tish bali","number")+I("starts","Boshlanishi","datetime-local")+I("ends","Tugashi","datetime-local")+`<label>Izoh (ixtiyoriy)</label><textarea data-b="note" rows="2">${esc(d.note)}</textarea><button class="btn" id="qnext">Davom etish</button>`}
- else b=`<button class="back" data-nq="1">← Sozlamalar</button><div class="row" style="margin-top:10px"><b>Ballar: <span id="qsum">${d.qs.reduce((a,q)=>a+(parseInt(q.pts)||0),0)}</span> / ${esc(d.max)}</b><button class="sm b" data-eq="1">Teng bo’lish</button></div>`+tmBox(d)+d.qs.map(qCard).join("")+'<button class="btn" id="mkq">Testni yaratish</button>';
+ else b=`<button class="back" data-nq="1">← Sozlamalar</button><div class="row" style="margin-top:10px"><b>Ballar: <span id="qsum">${d.qs.reduce((a,q)=>a+(parseInt(q.pts)||0),0)}</span> / ${esc(d.max)}</b></div>`+tmBox(d)+(eqPts(d),d.qs).map(qCard).join("")+'<button class="btn" id="mkq">Testni yaratish</button>';
  return `<details class="card" ${N?"open":""}><summary>${S.gen?"Oy oxiri testini qo’shish":"Haftalik test qo’shish"}</summary>${S.gen?genGroups():""}${b}</details>`}
 function qaItem(x,i){const q=x.q,a=x.a,r=x.r,first=t=>(t.match(GAPRX)||[]).map(z=>z.slice(1,-1).split("|")[0]);let ans,cor;
  if(q.fmt=="mcq"){ans=a==null?"—":q.opts[a];cor=q.opts[q.ok]}
@@ -555,14 +558,14 @@ function vPaid(){const D=S.d.done||{},y=new Date().getFullYear(),o=(v,t,c)=>`<op
  h+=L.map(x=>`<div class="card"><h3>✔️ ${esc(x.sname)}</h3><p>Kim tushirdi: <b>${esc(x.payer||"—")}</b><br>Qaysi kartaga: <b>${esc(x.card||"Qo’lda belgilangan")}</b><br>Tasdiqladi: ${esc(x.by||"—")}${x.created?"<br>To’lov yuborilgan vaqti: <b>"+tAsh(x.created)+"</b>":""}</p>${x.id?`<button class="sm b" data-pimg="${x.id}">Chekni ko’rish</button>`:""}</div>`).join("");
  return P.length||L.length?h:h+empty("Bu tanlovga mos to’lov yo’q")}
 const EX={id:0,d:null,qa:null,sid:0};
-function exQa(Q,max){const can=has("grade");const P=Q.items.map((x,i)=>Q.qpts?Q.qpts[i]:x.r.manual?"":x.r.pts);
+function exQa(Q,max){const can=has("grade")||has("review");const P=Q.items.map((x,i)=>Q.qpts?Q.qpts[i]:x.r.manual?"":x.r.pts);
  const h=Q.items.map((x,i)=>{const b=qaItem(x,i);return can?b.slice(0,-6)+`<label>Bu savolga ball (0–${x.r.max})</label><input class="qp clamp" type="number" step="0.5" min="0" max="${x.r.max}" value="${P[i]}"></div>`:b}).join("");
  return can?h+`<p><b>Jami: <span id="qsum">${Math.round(P.reduce((a,v)=>a+(+v||0),0))}</span> / ${max}</b></p><button class="btn" data-qap="1">Tatbiq etish</button>`:h}
 document.addEventListener("input",e=>{const t=e.target;if(!t.classList.contains("clamp"))return;
  if(t.value!==""&&+t.value>+t.max){t.value=t.max;toast("Eng yuqori ball: "+t.max)}if(+t.value<0)t.value=0;
  const s=$("qsum");if(s)s.textContent=Math.round([...document.querySelectorAll(".qp")].reduce((a,x)=>a+(+x.value||0),0))});
 const payload=Q=>Q.map(q=>({fmt:q.fmt,pts:parseInt(q.pts),sec:+q.sec||0,q:q.q,hint:q.hint,exp:q.exp,opts:q.opts,ok:q.ok,pairs:q.pairs,audio:q.audio,text:outText(q),key:q.fmt=="multi"?q.okm.slice().sort().map(j=>"ABCDEF"[j]).join(","):q.key,extra:q.fmt=="bank"?(()=>{const w=bankW(q);q.blanks.forEach(x=>{const k=w.indexOf(x);if(k>-1)w.splice(k,1)});return w.join(",")})():q.extra,cats:q.cats}));
-function vEdit(){const d=S.nt.d;return `<button class="sm b" data-edx="1">← Bekor qilish</button><div class="card"><h3>${esc(S.ed.title)}: tahrirlash</h3><label>Eng yuqori ball</label><input data-b="max" type="number" value="${esc(d.max)}"><label>O’tish bali</label><input data-b="pass" type="number" value="${esc(d.pass)}"><p><b>Ballar: <span id="qsum">${d.qs.reduce((a,q)=>a+(parseInt(q.pts)||0),0)}</span></b></p><button class="sm b" data-eq="1">Teng bo’lish</button></div>`+tmBox(d)+d.qs.map((q,i)=>qCard(q,i)+(d.qs.length>1?`<button class="sm" data-edd="${i}">🗑 ${i+1}-savolni o’chirish</button>`:"")).join("")+`<button class="btn ghost" data-eda="open">＋ Variantli savol</button><button class="btn ghost" data-eda="closed">＋ Yozma savol</button><label class="cl"><input type="checkbox" id="edr" ${d.regrade?"checked":""}><i>Eski ballarni yangi javoblar bo’yicha qayta hisoblash</i></label><button class="btn" data-eds="1">Saqlash</button>`}
+function vEdit(){const d=S.nt.d;return `<button class="sm b" data-edx="1">← Bekor qilish</button><div class="card"><h3>${esc(S.ed.title)}: tahrirlash</h3><label>Eng yuqori ball</label><input data-b="max" type="number" value="${esc(d.max)}"><label>O’tish bali</label><input data-b="pass" type="number" value="${esc(d.pass)}"><p><b>Ballar: <span id="qsum">${d.qs.reduce((a,q)=>a+(parseInt(q.pts)||0),0)}</span></b></p></div>`+tmBox(d)+(eqPts(d),d.qs).map((q,i)=>qCard(q,i)+(d.qs.length>1?`<button class="sm" data-edd="${i}">🗑 ${i+1}-savolni o’chirish</button>`:"")).join("")+`<button class="btn ghost" data-eda="open">＋ Variantli savol</button><button class="btn ghost" data-eda="closed">＋ Yozma savol</button><label class="cl"><input type="checkbox" id="edr" ${d.regrade?"checked":""}><i>Eski ballarni yangi javoblar bo’yicha qayta hisoblash</i></label><button class="btn" data-eds="1">Saqlash</button>`}
 function oldList(T){const chip=(a,v,t)=>`<button class="sm b" data-${a}="${v}" aria-pressed="${String(EX[a])==String(v)}">${t}</button>`;
   let h=`<div class="fl">${chip("xk",0,"📝 Haftalik test")}${chip("xk",1,"🗓 Oy oxiri testi")}</div>`;
   if(EX.xk==null)return h+empty("Qaysi birini ko’rmoqchisiz?","Yuqoridan tanlang.");
@@ -711,7 +714,7 @@ document.addEventListener("click",e=>{
 document.addEventListener("input",e=>{const t=e.target;
  if(t.dataset.b&&S.nt&&S.nt.d){const k=t.dataset.b.split(".");let x=S.nt.d;for(let i=0;i<k.length-1;i++)x=x[k[i]];x[k[k.length-1]]=t.value;
   if(k[2]=="bankw"){const bf=$("bf"+k[1]),q=S.nt.d.qs[+k[1]];if(bf)bf.innerHTML=bankSel(q,+k[1],bankW(q))}
-  if(k[2]=="text"){const q=S.nt.d.qs[+k[1]],bf=$("bf"+k[1]),ew=$("ew"+k[1]);if(bf&&q.fmt=="bank")bf.innerHTML=bankSel(q,+k[1],bankW(q));else if(bf&&(q.text.match(BL)||[]).length!=bf.querySelectorAll("input").length)bf.innerHTML=blankList(q,+k[1]);if(ew)ew.innerHTML=errWords(q,+k[1])}if(/\.pts$/.test(t.dataset.b)){const e2=$("qsum");if(e2)e2.textContent=S.nt.d.qs.reduce((a,q)=>a+(parseInt(q.pts)||0),0)}}
+  if(k[2]=="text"){const q=S.nt.d.qs[+k[1]],bf=$("bf"+k[1]),ew=$("ew"+k[1]);if(bf&&q.fmt=="bank")bf.innerHTML=bankSel(q,+k[1],bankW(q));else if(bf&&(q.text.match(BL)||[]).length!=bf.querySelectorAll("input").length)bf.innerHTML=blankList(q,+k[1]);if(ew)ew.innerHTML=errWords(q,+k[1])}if(t.dataset.b=="max"&&S.nt.d.qs){eqPts(S.nt.d);document.querySelectorAll("input.sc").forEach((x,i)=>x.value=S.nt.d.qs[i].pts);const e3=$("qsum");if(e3)e3.textContent=+t.value||0}if(/\.pts$/.test(t.dataset.b)){const e2=$("qsum");if(e2)e2.textContent=S.nt.d.qs.reduce((a,q)=>a+(parseInt(q.pts)||0),0)}}
  if(t.dataset.ag!==undefined){const[i,k]=t.dataset.ag.split(":").map(Number);S.ans[i][k]=t.value}
  if(t.dataset.aw!==undefined)S.ans[+t.dataset.aw]=t.value;
  if(t.id=="mdq"){const v=t.value.toLowerCase();document.querySelectorAll(".mdrow").forEach(b=>{b.style.display=b.textContent.toLowerCase().includes(v)?"":"none"})}
@@ -752,6 +755,23 @@ boot();
 addEventListener("click",e=>{const b=e.target.closest("[data-mu],[data-say]");if(!b)return;
  if(b.dataset.say){const p=new Audio(b.dataset.au?"/a/"+b.dataset.au:"/tts/"+b.dataset.say);if(window.PL&&!PL.paused){PL.pause();if(PL.k==b.dataset.say)return}p.k=b.dataset.say;window.PL=p;p.play().catch(()=>toast("Ovozni ochib bo’lmadi, yana bir bosing"));return}
  const[i,j]=b.dataset.mu.split(":").map(Number),a=S.ans[i],k=a.indexOf(j);k<0?a.push(j):a.splice(k,1);view()});
+let Z=null,dropT=0;
+addEventListener("pointerdown",e=>{const el=e.target.closest("[data-d]");if(el)Z={el,x:e.clientX,y:e.clientY,g:null}});
+addEventListener("pointermove",e=>{if(!Z)return;const dx=e.clientX-Z.x,dy=e.clientY-Z.y;
+ if(!Z.g){if(Math.hypot(dx,dy)<8)return;const r=Z.el.getBoundingClientRect();Z.g=Z.el.cloneNode(true);Z.r=r;Z.g.style.cssText+=`;position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;margin:0;z-index:99;pointer-events:none;opacity:.92`;document.body.appendChild(Z.g)}
+ Z.g.style.left=Z.r.left+dx+"px";Z.g.style.top=Z.r.top+dy+"px";if(e.clientY<80)scrollBy(0,-14);else if(e.clientY>innerHeight-110)scrollBy(0,14)});
+addEventListener("pointerup",e=>{if(!Z)return;const{el,g}=Z;Z=null;if(!g)return;g.remove();dropT=Date.now();const t=document.elementFromPoint(e.clientX,e.clientY)?.closest("[data-z]");if(t)drop(el,t)});
+addEventListener("pointercancel",()=>{if(Z){Z.g&&Z.g.remove();Z=null}});
+function drop(el,t){const[s,i,k]=el.dataset.d.split(":"),[z,j,p]=t.dataset.z.split(":"),a=S.ans&&S.ans[+i];if(i!==j||!a)return;
+ if((s=="op"||s=="oa")&&(z=="o"||z=="op")){const v=s=="oa"?a.splice(+k,1)[0]:+k;if(z=="o")a.splice(p===undefined?a.length:+p,0,v)}
+ else if((s=="bp"||s=="bg")&&z=="bg"){if(s=="bg")a[+k]=a[+p];a[+p]=el.dataset.w}
+ else if(s=="bg"&&z=="bb")a[+k]="";
+ else if(s=="c"&&z=="cz")a[+k]=p=="x"?null:+p;
+ else return;S.sel=null;view()}
+addEventListener("click",e=>{if(Date.now()-dropT<300){e.stopPropagation();e.preventDefault();return}
+ const w=e.target.closest('[data-d^="c:"]'),z=e.target.closest('[data-z^="cz:"]');
+ if(S.sel&&z&&(!w||w.dataset.d!="c:"+S.sel)){const[i,k]=S.sel.split(":"),[,j,p]=z.dataset.z.split(":");if(i==j){S.ans[+i][+k]=p=="x"?null:+p;S.sel=null;view()}}
+ else if(w){const id=w.dataset.d.slice(2);S.sel=S.sel==id?null:id;view()}},true);
 let DG=null;
 addEventListener("pointerdown",e=>{const b=e.target.closest(".drag");if(b){DG={b,x:e.clientX,y:e.clientY};b.setPointerCapture(e.pointerId)}});
 addEventListener("pointermove",e=>{if(DG)DG.b.style.transform=`translate(${e.clientX-DG.x}px,${e.clientY-DG.y}px)`});
@@ -916,7 +936,7 @@ const apply=()=>{h.dataset.theme=get()||(mq.matches?"dark":"light")};
 const gear=()=>{const k=document.querySelector("#app .hero .kr"),s=document.querySelector("body>header");const box=k?k.parentNode:s;if(!box||box.querySelector(".hgb"))return;
 const b=document.createElement("button");b.className="hgb";b.type="button";b.textContent="⚙️";b.setAttribute("aria-label","Sozlamalar");k?box.insertBefore(b,k):box.appendChild(b)};
 document.addEventListener("click",e=>{const m=document.getElementById("hgm"),o=e.target.closest("[data-hg]"),g=e.target.closest(".hgb");
-if(e.target.closest("[data-tdel]"))return;if(g||o||m)e.stopPropagation();
+if(g||o||m)e.stopPropagation();
 if(o){const v=o.dataset.hg;window.__t=v;try{v?localStorage.setItem("theme",v):localStorage.removeItem("theme")}catch(x){}apply()}
 if(m)return m.remove();if(!g)return;const d=document.createElement("div");d.id="hgm";
 d.innerHTML=[["","📱 Telefon sozlamasiga mos"],["light","☀️ Kunduzgi"],["dark","🌙 Tungi"]].map(([v,t])=>`<button data-hg="${v}" class="${get()==v?"on":""}">${t}</button>`).join("");
@@ -971,19 +991,5 @@ html body input.sw:not(#_){background:#8A93B8!important;border:0!important}
 html body input.sw:checked:not(#_){background:#3D57D6!important}
 html body input[type=radio]:checked:not(#_){background:#3D57D6!important;box-shadow:inset 0 0 0 4px #fff!important}
 </style>
-<script>/* sozlama menyusidan: testlarni tanlab yoki hammasini o'chirish */
-(()=>{const add=()=>{const m=document.getElementById("hgm");if(!m||m.querySelector("[data-tdel]"))return;const b=document.createElement("button");b.type="button";b.dataset.tdel=1;b.textContent="🗑 Testlarni o’chirish";m.appendChild(b)};
-new MutationObserver(add).observe(document.body,{childList:true});
-async function open_(){let rows;try{rows=(await api("/api/tests/list")).rows}catch(e){return toast(e.message)}
-const w=document.createElement("div");w.style.cssText="position:fixed;inset:0;z-index:100;overflow:auto;padding:16px 16px 40px;background:var(--bg)";
-w.innerHTML=`<button type="button" class="btn" data-x>← Ortga</button><h2>Testlarni o’chirish</h2>`+(rows.length?`<div class="card"><label style="display:flex;gap:12px;align-items:center"><input type="checkbox" data-all style="width:28px;height:28px;flex:none"><b>Hammasini tanlash (${rows.length})</b></label></div><div class="card">${rows.map(t=>`<label style="display:flex;gap:12px;align-items:center;padding:8px 0"><input type="checkbox" value="${t.id}" style="width:28px;height:28px;flex:none"><span><b>${esc(t.title)}</b><br><small>${t.general?"Umumiy / oy oxiri":esc((t.course||"")+" "+(t.code||""))}</small></span></label>`).join("")}</div><button type="button" class="btn" data-go disabled>Tanlanganlarni o’chirish</button>`:`<div class="card">Testlar yo’q.</div>`);
-let armed=0;const boxes=()=>[...w.querySelectorAll("input[value]")],ids=()=>boxes().filter(c=>c.checked).map(c=>+c.value);
-w.onchange=e=>{if(e.target.dataset.all!==undefined)boxes().forEach(c=>c.checked=e.target.checked);armed=0;const g=w.querySelector("[data-go]"),n=ids().length;g.disabled=!n;g.textContent=n?`Tanlanganlarni o’chirish (${n})`:"Tanlanganlarni o’chirish"};
-w.onclick=async e=>{if(e.target.closest("[data-x]")){w.remove();return armed<0&&location.reload()}const g=e.target.closest("[data-go]");if(!g)return;
-if(!armed){armed=1;g.textContent=`⚠️ ${ids().length} ta test butunlay o’chadi. Yana bir marta bosing`;return}
-g.disabled=true;try{const r=await api("/api/tests/remove",{json:{ids:ids()}});toast(r.n+" ta test o’chirildi");location.reload()}catch(x){g.disabled=false;armed=0;toast(x.message)}};
-document.body.appendChild(w)}
-document.addEventListener("click",e=>{if(e.target.closest("[data-tdel]")){e.stopPropagation();document.getElementById("hgm")?.remove();open_()}},true)})();
-</script>
 </body>
 </html>
