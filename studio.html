@@ -43,7 +43,65 @@ html body #nav,html body .bar{left:10px!important;right:10px!important;bottom:10
 html body #navin .on,html body #navin .sel,html body #navin [aria-current],html body #navin [aria-selected="true"],html body #navin [aria-pressed="true"]{background:#3D57D6!important;color:#fff!important;border-radius:26px!important}
 .to-studio{display:block;width:fit-content;margin:14px auto;padding:12px 24px;border-radius:99px;background:#3D57D6;color:#fff;font-weight:800;text-decoration:none}
 </style>
-</head><body><header><h1>Haeron test ustaxonasi</h1><a href="/sayt" onclick="if(history.length>1){history.back();return false}" style="color:#fff">← Ortga qaytish</a><button id="th" style="margin-top:10px;color:#fff">🌓 Rejim</button></header><main id="m"></main><div id="msg" role="status"></div>
+</head><body><style>.dec{display:inline-flex;align-items:center;gap:6px;margin:4px;padding:8px 14px;border-radius:16px;background:#3D57D6;color:#fff;font-weight:700;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}.dez{border:2px dashed #7A88BD;border-radius:18px;padding:8px;min-height:52px;margin:6px 0}.dex{cursor:pointer;opacity:.8;padding:0 4px}</style>
+<script>
+const DE=(()=>{const SEQ=["order","trans","lorder","lines","spell"],ALL=[...SEQ,"match","cats","bank"];
+const APP=()=>typeof E=="undefined",qs=()=>APP()?S.nt.d.qs:E.qs,redraw=()=>APP()?view():draw();
+const h=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const list=(s,r)=>String(s||"").split(r).map(x=>x.trim()).filter(Boolean),G=/\[([^\[\]]+)\]/g;
+function st(q){if(q.de&&q.de.f==q.fmt)return q.de;const d=q.de={f:q.fmt,w:[],s:[],bs:""},f=q.fmt;
+ if(SEQ.includes(f)){const a=f=="lines"?list(q.text,"\n"):f=="spell"?[...String(q.text||"").replace(/\s/g,"")]:list(q.text,/\s+/);
+  d.s=a.map((x,k)=>k);d.w=[...a,...(f=="trans"?list(q.extra,","):f=="spell"?list(q.extra,"/"):[])]}
+ else if(f=="match")d.s=q.pairs.map(p=>p[1]?d.w.push(p[1])-1:null);
+ else if(f=="cats")q.cats.forEach((c,j)=>list(c.it,",").forEach(x=>{d.w.push(x);d.s.push(j)}));
+ else if(APP()){d.bs=q.text;d.w=list(q.bankw,",");const used=[];d.s=Array.from({length:(q.text.match(/_{3,}/g)||[]).length},(x,g)=>{const k=d.w.findIndex((w,k)=>w==q.blanks[g]&&!used.includes(k));if(k<0)return null;used.push(k);return k})}
+ else{const a=[...String(q.text||"").matchAll(G)].map(m=>m[1]);d.bs=String(q.text||"").replace(G,"___");d.w=[...a,...list(q.extra,",")];d.s=a.map((x,k)=>k)}
+ return d}
+const free=d=>d.w.map((x,k)=>k).filter(k=>d.f=="cats"?d.s[k]==null:!d.s.includes(k));
+function sync(q){const d=q.de,f=q.fmt,W=k=>k==null?"":d.w[k];
+ if(SEQ.includes(f)){q.text=d.s.map(W).join(f=="lines"?"\n":f=="spell"?"":" ");if(f=="trans")q.extra=free(d).map(W).join(", ");if(f=="spell")q.extra=free(d).map(W).join("/")}
+ else if(f=="match")q.pairs.forEach((p,j)=>p[1]=W(d.s[j]));
+ else if(f=="cats")q.cats.forEach((c,j)=>c.it=d.w.filter((x,k)=>d.s[k]==j).join(", "));
+ else{let g=0;const n=(d.bs.match(/_{3,}/g)||[]).length;d.s=Array.from({length:n},(x,k)=>d.s[k]??null);
+  if(APP()){q.text=d.bs;q.blanks=d.s.map(W);q.bankw=d.w.join(", ")}else{q.text=d.bs.replace(/_{3,}/g,()=>{const k=d.s[g++];return k==null?"___":"["+d.w[k]+"]"});q.extra=free(d).map(W).join(", ")}}}
+function html(q,i){const d=st(q),f=q.fmt,chip=(k,from,x)=>`<span class="dec" data-de="${i}:${k}:${from}">${h(d.w[k])}${x?`<span class="dex" data-dedel="${i}:${k}">✕</span>`:""}</span>`,
+ zone=(t,c,ph)=>`<div class="dez" data-dez="${i}:${t}">${c||`<small>${ph||"shu yerga sudrang"}</small>`}</div>`;
+ let top="",body="";
+ if(SEQ.includes(f))body=`<label>To’g’ri javob: bo’laklarni tartib bilan shu yerga sudrang</label>`+zone("end",d.s.map((k,p)=>`<span data-dez="${i}:${p}">${chip(k,p)}</span>`).join(""));
+ if(f=="match")body=q.pairs.map((p,j)=>`<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:center"><input data-del="" data-del2="${i}:${j}" value="${h(p[0])}" placeholder="So’z">${zone(j,d.s[j]!=null&&chip(d.s[j],j),"tarjimasini sudrang")}</div>`).join("").replace(/ data-del=""/g,"")+`<button type="button" data-derow="${i}">Juftlik qo’shish</button>`;
+ if(f=="cats")body=q.cats.map((c,j)=>`<input data-deg="${i}:${j}" value="${h(c.n)}" placeholder="${j+1}-guruh nomi">`+zone("g"+j,d.w.map((x,k)=>d.s[k]==j?chip(k,k):"").join(""))).join("")+(q.cats.length<4?`<button type="button" data-derow="${i}">Guruh qo’shish</button>`:"");
+ if(f=="bank"){top=`<label>Gap (so’z tushadigan joyga ___ yozing)</label><textarea data-debs="${i}">${h(d.bs)}</textarea>`;body=d.s.map((k,g)=>`<label>${g+1}-bo’sh joy</label>`+zone(g,k!=null&&chip(k,g))).join("")}
+ const ph={match:"Tarjima yozing",cats:"So’z (vergul bilan bir nechta)",bank:"So’z (vergul bilan bir nechta)",lines:"Gap yozing",spell:"So’z yozing (harflarga bo’linadi)"}[f]||"So’z yoki gap yozing";
+ return top+`<label>1. Yozib «Qo’shish»ni bosing</label><div style="display:flex;gap:8px"><input data-dein="${i}" placeholder="${ph}"><button type="button" data-deadd="${i}">Qo’shish</button></div><label>2. Bo’laklarni sudrab to’g’ri joyiga qo’ying</label>`+zone("p",free(d).map(k=>chip(k,"p",1)).join(""),"qo’shilgan bo’laklar shu yerda turadi")+body+`<p><small>O’quvchiga aralashtirib beriladi.</small></p>`}
+function place(i,k,from,t){const q=qs()[i],d=st(q);
+ if(d.f=="cats"){if(t=="p")d.s[k]=null;else if(t[0]=="g")d.s[k]=+t.slice(1);else return}
+ else if(SEQ.includes(d.f)){if(t[0]=="g")return;if(from!="p")d.s.splice(+from,1);if(t!="p")d.s.splice(t=="end"?d.s.length:+t,0,k)}
+ else{if(t=="end"||t[0]=="g")return;const old=t=="p"?null:d.s[+t];if(from!="p")d.s[+from]=old??null;if(t!="p")d.s[+t]=k}
+ sync(q);redraw()}
+function add(i){const q=qs()[i],d=st(q),el=document.querySelector(`[data-dein="${i}"]`),v=el.value,f=d.f;
+ const a=f=="spell"?[...v.replace(/\s/g,"")]:["cats","bank"].includes(f)?list(v,","):["lines","match"].includes(f)?list(v,"\n"):list(v,/\s+/);
+ a.forEach(x=>{d.w.push(x);if(f=="cats")d.s.push(null)});sync(q);redraw();document.querySelector(`[data-dein="${i}"]`)?.focus()}
+let Z=null,T=0;
+addEventListener("pointerdown",e=>{const el=e.target.closest("[data-de]");if(el&&!e.target.closest(".dex"))Z={el,x:e.clientX,y:e.clientY,g:null}});
+addEventListener("pointermove",e=>{if(!Z)return;const dx=e.clientX-Z.x,dy=e.clientY-Z.y;if(!Z.g){if(Math.hypot(dx,dy)<8)return;Z.r=Z.el.getBoundingClientRect();Z.g=Z.el.cloneNode(true);Z.g.style.cssText+=`;position:fixed;margin:0;z-index:999;pointer-events:none`;document.body.appendChild(Z.g)}
+ Z.g.style.left=Z.r.left+dx+"px";Z.g.style.top=Z.r.top+dy+"px";if(e.clientY<80)scrollBy(0,-14);else if(e.clientY>innerHeight-110)scrollBy(0,14)});
+addEventListener("pointerup",e=>{if(!Z)return;const{el,g}=Z;Z=null;if(!g)return;g.remove();T=Date.now();const[i,k,from]=el.dataset.de.split(":"),t=document.elementFromPoint(e.clientX,e.clientY)?.closest("[data-dez]");if(!t)return;const[j,z]=t.dataset.dez.split(":");if(i==j)place(+i,+k,from,z)});
+addEventListener("pointercancel",()=>{Z?.g?.remove();Z=null});
+addEventListener("click",e=>{const b=e.target.closest("[data-de],[data-deadd],[data-derow]");if(!b)return;e.stopPropagation();e.preventDefault();if(Date.now()-T<300)return;
+ const x=e.target.closest(".dex");
+ if(x){const[i,k]=x.dataset.dedel.split(":").map(Number),q=qs()[i],d=st(q);d.w.splice(k,1);if(d.f=="cats")d.s.splice(k,1);else d.s=d.s.map(n=>n==null?n:n>k?n-1:n);sync(q);return redraw()}
+ if(b.dataset.deadd)return add(+b.dataset.deadd);
+ if(b.dataset.derow){const q=qs()[b.dataset.derow];if(q.fmt=="match"){if(q.pairs.length<12){q.pairs.push(["",""]);st(q).s.push(null)}}else q.cats.push({n:"",it:""});return redraw()}
+ const[i,k,from]=b.dataset.de.split(":"),f=st(qs()[i]).f;
+ if(from!="p")place(+i,+k,from,"p");else if(SEQ.includes(f))place(+i,+k,from,"end");else if(f!="cats"){const n=st(qs()[i]).s.indexOf(null);if(n>-1)place(+i,+k,from,String(n))}},true);
+addEventListener("keydown",e=>{const i=e.target.dataset?.dein;if(e.key=="Enter"&&i!=null){e.preventDefault();add(+i)}});
+addEventListener("input",e=>{const d=e.target.dataset||{},a=d.del2||d.deg||d.debs;if(a==null)return;const[i,j]=a.split(":").map(Number),q=qs()[i];st(q);
+ if(d.del2)q.pairs[j][0]=e.target.value;if(d.deg)q.cats[j].n=e.target.value;if(d.debs!=null){q.de.bs=e.target.value;sync(q)}});
+addEventListener("change",e=>{if(e.target.dataset?.debs!=null)redraw()});
+const bad=q=>{if(!q.de||q.de.f!=q.fmt)return"";return["order","lorder","lines"].includes(q.fmt)&&free(q.de).length?"barcha bo’laklarni javob joyiga sudrang":""};
+return{has:f=>ALL.includes(f),html,bad}})();
+</script>
+<header><h1>Haeron test ustaxonasi</h1><a href="/sayt" onclick="if(history.length>1){history.back();return false}" style="color:#fff">← Ortga qaytish</a><button id="th" style="margin-top:10px;color:#fff">🌓 Rejim</button></header><main id="m"></main><div id="msg" role="status"></div>
 <script>
 const H=document.documentElement;try{H.dataset.theme=localStorage.getItem("theme")||""}catch(e){}
 H.dataset.theme||=matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light";
@@ -104,6 +162,7 @@ function card(q,i){const F_=TY[q.fmt][2],inp=(k,l,area)=>`<label>${l}${area?`<te
   if(F_.x)b+=inp("extra",F_.x);if(F_.k)b+=inp("key",F_.k);
   if(F_.c)b+=q.cats.map((c,j)=>`<div class="opt">${q.fmt=="tfn"?`<b>${c.n}</b>`:`<input data-i="${i}" data-c="${j}" data-s="n" value="${esc(c.n)}" placeholder="Guruh nomi">`}<textarea data-i="${i}" data-c="${j}" data-s="it" placeholder="${q.fmt=="tfn"?"Gaplar, har biri yangi qatorda":"So’zlar, vergul bilan"}">${esc(c.it)}</textarea></div>`).join("")+(q.fmt=="cats"&&q.cats.length<4?`<div class="row"><button data-addc="${i}">Guruh qo’shish</button></div>`:"");
   if(q.fmt=="match")b+=q.pairs.map((p,j)=>`<div class="opt">${[0,1].map(s=>`<input data-i="${i}" data-p="${j}" data-s="${s}" value="${esc(p[s])}" placeholder="${s?"Tarjimasi":"So’z"}">`).join("")}</div>`).join("")+`<div class="row"><button data-addp="${i}">Juftlik qo’shish</button></div>`;
+  if(DE.has(q.fmt))b=inp("q",q.fmt=="trans"?"Asl gap (tarjima qilinadigan)":"Savol yoki topshiriq")+DE.html(q,i);
   if(AU.includes(q.fmt))b+=`<label>Audio (ixtiyoriy, yuklanmasa matn o’qib beriladi)<input type="file" accept="audio/*" data-au="${i}"></label>${q.audio?`<audio controls src="/a/${esc(q.audio)}"></audio>`:""}`;
   b+=inp("exp","To’g’ri javob izohi (o’quvchi topshirgach ko’radi)",1);
   return `<section class="sheet" id="q${i}"><h3>${i+1}. ${TY[q.fmt][1]}</h3><span class="pill">${["write","fix"].includes(q.fmt)?"👤 Kurator tekshiradi":"🤖 Avtomatik tekshiriladi"}</span>${b}<div class="row"><b>Ball: <span data-bl="${i}">${q.pts}</span></b><button data-del="${i}">Savolni o’chirish</button></div><div class="tmrow" data-tmq="${i}" style="margin-top:8px"><label style="margin:0">⏱ Shu savol uchun vaqt</label><div class="row" style="margin-top:4px">${tf(tp(q.sec),"data-sec",i)}</div></div></section>`}
@@ -141,7 +200,7 @@ document.addEventListener("click",async e=>{const b=e.target.closest("button");i
   if(d.add){E.qs.push(blank(d.add));draw();return $("q"+(E.qs.length-1)).scrollIntoView({behavior:"smooth"})}if(d.del&&confirm("Savol o’chirilsinmi?"))E.qs.splice(d.del,1);
   if(d.pre){const p=PRE[d.pre];E.qs.push({...blank(p[1]),...structuredClone(p[2])})}if(d.addc)E.qs[d.addc].cats.push({n:"",it:""});if(d.addl){const q=E.qs[d.addl];q.text=(q.text||"\n")+"\n"}if(d.addo)E.qs[d.addo].opts.push("");if(d.addp)E.qs[d.addp].pairs.push(["",""]);
   if(d.copy){const u=location.origin+"/t/"+d.copy;try{await navigator.clipboard.writeText(u);say("Havola nusxalandi")}catch(x){prompt("Havola",u)}return}
-  if(d.save){if(!(+E.total>=1))return say("Jami ballni yozing");if(!(+E.pass>=1&&+E.pass<=+E.total))return say("O’tish balini yozing (jami balldan oshmasin)");if(+E.total<E.qs.length)return say("Jami ball savollar sonidan kam bo’lmasin");eq();const bad=E.qs.findIndex(q=>!(+q.sec>0));if(bad>-1){say((bad+1)+"-savol: vaqtni belgilang (kun, soat, daqiqa yoki soniya)");return}const g=E.qs.findIndex(q=>q.fmt=="gapopt"&&(!q.text.includes("___")||!(q.opts[q.ok]||"").trim()));if(g>-1)return say((g+1)+"-savol: gapga ___ qo’ying va to’g’ri variantni yozib belgilang");
+  if(d.save){const z=E.qs.findIndex(q=>DE.bad(q));if(z>-1)return say((z+1)+"-savol: "+DE.bad(E.qs[z]));if(!(+E.total>=1))return say("Jami ballni yozing");if(!(+E.pass>=1&&+E.pass<=+E.total))return say("O’tish balini yozing (jami balldan oshmasin)");if(+E.total<E.qs.length)return say("Jami ball savollar sonidan kam bo’lmasin");eq();const bad=E.qs.findIndex(q=>!(+q.sec>0));if(bad>-1){say((bad+1)+"-savol: vaqtni belgilang (kun, soat, daqiqa yoki soniya)");return}const g=E.qs.findIndex(q=>q.fmt=="gapopt"&&(!q.text.includes("___")||!(q.opts[q.ok]||"").trim()));if(g>-1)return say((g+1)+"-savol: gapga ___ qo’ying va to’g’ri variantni yozib belgilang");
     b.disabled=true;await api("/save",{...E,qs:E.qs.map(q=>q.fmt=="gapopt"?{...q,text:q.text.replace("___",()=>"["+q.opts[q.ok].trim()+"]"),extra:q.opts.filter((o,j)=>j!=q.ok&&o.trim()).join(", "),cats:undefined}:q).map(q=>({...q,opts:q.fmt=="tf"?undefined:q.opts,cats:["cats","tfn"].includes(q.fmt)?q.cats:undefined}))});E=null;say("Test saqlandi");return load()}
   if(d.att){b.disabled=true;await api("/attach",{id:A.id,general:+$("kind").value,groups:[...document.querySelectorAll(".ck input:checked")].map(x=>x.value),starts:$("s").value,ends:$("e").value});A=null;say("Test qo’shildi, o’quvchilarga boshlanish vaqtida xabar boradi")}
   if(d.rm){if(confirm("Ustaxonadan o’chirilsinmi? Berilgan testlar qoladi."))await api("/delete",{id:+d.rm});return load()}
