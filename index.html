@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Haeron Academy</title>
-<style>.dec{display:inline-flex;align-items:center;gap:6px;margin:4px;padding:8px 14px;border-radius:16px;background:#3D57D6;color:#fff;font-weight:700;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}.dez{border:2px dashed #7A88BD;border-radius:18px;padding:8px;min-height:52px;margin:6px 0}.dex{cursor:pointer;opacity:.8;padding:0 4px}</style>
+<style>.dec{display:inline-flex;align-items:center;gap:6px;margin:4px;padding:8px 14px;border-radius:16px;background:#3D57D6;color:#fff;font-weight:700;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}.dez{border:2px dashed #7A88BD;border-radius:18px;padding:8px;min-height:52px;margin:6px 0}.dex{cursor:pointer;opacity:.8;padding:0 4px}.deh{padding:4px 2px;font-size:18px}html body .dec input{width:auto!important;min-width:0;max-width:200px;margin:0!important;padding:6px 10px!important;border:0!important;border-radius:10px!important;background:#fff!important;color:#111!important;touch-action:auto;user-select:text;-webkit-user-select:text;font-size:16px}</style>
 <script>
 const DE=(()=>{const SEQ=["order","trans","lorder","lines","spell"],ALL=[...SEQ,"match","cats","bank"];
 const APP=()=>typeof E=="undefined",qs=()=>APP()?S.nt.d.qs:E.qs,redraw=()=>APP()?view():draw();
@@ -19,46 +19,46 @@ function st(q){if(q.de&&q.de.f==q.fmt)return q.de;const d=q.de={f:q.fmt,w:[],s:[
  else{const a=[...String(q.text||"").matchAll(G)].map(m=>m[1]);d.bs=String(q.text||"").replace(G,"___");d.w=[...a,...list(q.extra,",")];d.s=a.map((x,k)=>k)}
  return d}
 const free=d=>d.w.map((x,k)=>k).filter(k=>d.f=="cats"?d.s[k]==null:!d.s.includes(k));
-function sync(q){const d=q.de,f=q.fmt,W=k=>k==null?"":d.w[k];
- if(SEQ.includes(f)){q.text=d.s.map(W).join(f=="lines"?"\n":f=="spell"?"":" ");if(f=="trans")q.extra=free(d).map(W).join(", ");if(f=="spell")q.extra=free(d).map(W).join("/")}
+function sync(q){const d=q.de,f=q.fmt,W=k=>k==null?"":d.w[k],some=a=>a.map(W).filter(x=>x.trim());
+ if(SEQ.includes(f)){q.text=some(d.s).join(f=="lines"?"\n":f=="spell"?"":" ");if(f=="trans")q.extra=some(free(d)).join(", ");if(f=="spell")q.extra=some(free(d)).join("/")}
  else if(f=="match")q.pairs.forEach((p,j)=>p[1]=W(d.s[j]));
- else if(f=="cats")q.cats.forEach((c,j)=>c.it=d.w.filter((x,k)=>d.s[k]==j).join(", "));
+ else if(f=="cats")q.cats.forEach((c,j)=>c.it=d.w.filter((x,k)=>x.trim()&&d.s[k]==j).join(", "));
  else{let g=0;const n=(d.bs.match(/_{3,}/g)||[]).length;d.s=Array.from({length:n},(x,k)=>d.s[k]??null);
-  if(APP()){q.text=d.bs;q.blanks=d.s.map(W);q.bankw=d.w.join(", ")}else{q.text=d.bs.replace(/_{3,}/g,()=>{const k=d.s[g++];return k==null?"___":"["+d.w[k]+"]"});q.extra=free(d).map(W).join(", ")}}}
-function html(q,i){const d=st(q),f=q.fmt,chip=(k,from,x)=>`<span class="dec" data-de="${i}:${k}:${from}">${h(d.w[k])}${x?`<span class="dex" data-dedel="${i}:${k}">✕</span>`:""}</span>`,
+  if(APP()){q.text=d.bs;q.blanks=d.s.map(W);q.bankw=d.w.filter(x=>x.trim()).join(", ")}else{q.text=d.bs.replace(/_{3,}/g,()=>{const k=d.s[g++];return k==null||!d.w[k].trim()?"___":"["+d.w[k]+"]"});q.extra=some(free(d)).join(", ")}}}
+function html(q,i){const d=st(q),f=q.fmt,chip=(k,from,x)=>`<span class="dec" data-de="${i}:${k}:${from}"><span class="deh">⠿</span><input data-dew="${i}:${k}" size="${Math.max(5,d.w[k].length+1)}" value="${h(d.w[k])}" placeholder="yozing">${x?`<span class="dex" data-dedel="${i}:${k}">✕</span>`:""}</span>`,
  zone=(t,c,ph)=>`<div class="dez" data-dez="${i}:${t}">${c||`<small>${ph||"shu yerga sudrang"}</small>`}</div>`;
  let top="",body="";
  if(SEQ.includes(f))body=`<label>To’g’ri javob: bo’laklarni tartib bilan shu yerga sudrang</label>`+zone("end",d.s.map((k,p)=>`<span data-dez="${i}:${p}">${chip(k,p)}</span>`).join(""));
  if(f=="match")body=q.pairs.map((p,j)=>`<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:center"><input data-del="" data-del2="${i}:${j}" value="${h(p[0])}" placeholder="So’z">${zone(j,d.s[j]!=null&&chip(d.s[j],j),"tarjimasini sudrang")}</div>`).join("").replace(/ data-del=""/g,"")+`<button type="button" data-derow="${i}">Juftlik qo’shish</button>`;
  if(f=="cats")body=q.cats.map((c,j)=>`<input data-deg="${i}:${j}" value="${h(c.n)}" placeholder="${j+1}-guruh nomi">`+zone("g"+j,d.w.map((x,k)=>d.s[k]==j?chip(k,k):"").join(""))).join("")+(q.cats.length<4?`<button type="button" data-derow="${i}">Guruh qo’shish</button>`:"");
  if(f=="bank"){top=`<label>Gap (so’z tushadigan joyga ___ yozing)</label><textarea data-debs="${i}">${h(d.bs)}</textarea>`;body=d.s.map((k,g)=>`<label>${g+1}-bo’sh joy</label>`+zone(g,k!=null&&chip(k,g))).join("")}
- const ph={match:"Tarjima yozing",cats:"So’z (vergul bilan bir nechta)",bank:"So’z (vergul bilan bir nechta)",lines:"Gap yozing",spell:"So’z yozing (harflarga bo’linadi)"}[f]||"So’z yoki gap yozing";
- return top+`<label>1. Yozib «Qo’shish»ni bosing</label><div style="display:flex;gap:8px"><input data-dein="${i}" placeholder="${ph}"><button type="button" data-deadd="${i}">Qo’shish</button></div><label>2. Bo’laklarni sudrab to’g’ri joyiga qo’ying</label>`+zone("p",free(d).map(k=>chip(k,"p",1)).join(""),"qo’shilgan bo’laklar shu yerda turadi")+body+`<p><small>O’quvchiga aralashtirib beriladi.</small></p>`}
+  return top+`<label>Katak qo’shing, ichiga yozing, ⠿ belgisidan ushlab sudrang</label><button type="button" data-deadd="${i}">＋ Katak qo’shish</button>`+zone("p",free(d).map(k=>chip(k,"p",1)).join(""),"yangi kataklar shu yerda turadi")+body+`<p><small>O’quvchiga aralashtirib beriladi.</small></p>`}
 function place(i,k,from,t){const q=qs()[i],d=st(q);
  if(d.f=="cats"){if(t=="p")d.s[k]=null;else if(t[0]=="g")d.s[k]=+t.slice(1);else return}
  else if(SEQ.includes(d.f)){if(t[0]=="g")return;if(from!="p")d.s.splice(+from,1);if(t!="p")d.s.splice(t=="end"?d.s.length:+t,0,k)}
  else{if(t=="end"||t[0]=="g")return;const old=t=="p"?null:d.s[+t];if(from!="p")d.s[+from]=old??null;if(t!="p")d.s[+t]=k}
  sync(q);redraw()}
-function add(i){const q=qs()[i],d=st(q),el=document.querySelector(`[data-dein="${i}"]`),v=el.value,f=d.f;
- const a=f=="spell"?[...v.replace(/\s/g,"")]:["cats","bank"].includes(f)?list(v,","):["lines","match"].includes(f)?list(v,"\n"):list(v,/\s+/);
- a.forEach(x=>{d.w.push(x);if(f=="cats")d.s.push(null)});sync(q);redraw();document.querySelector(`[data-dein="${i}"]`)?.focus()}
+function add(i){const q=qs()[i],d=st(q),k=d.w.push("")-1;if(d.f=="cats")d.s.push(null);sync(q);redraw();document.querySelector(`[data-dew="${i}:${k}"]`)?.focus()}
+function split(i,k){const q=qs()[i],d=st(q),v=d.w[k],a=d.f=="spell"?[...v.replace(/\s/g,"")]:["order","trans","lorder"].includes(d.f)?list(v,/\s+/):[v];if(a.length<2)return;
+ const n=a.length-1,p=d.s.indexOf(k);d.w.splice(k,1,...a);d.s=d.s.map(x=>x!=null&&x>k?x+n:x);if(p>-1)d.s.splice(p,1,...a.map((x,j)=>k+j));sync(q);redraw()}
 let Z=null,T=0;
-addEventListener("pointerdown",e=>{const el=e.target.closest("[data-de]");if(el&&!e.target.closest(".dex"))Z={el,x:e.clientX,y:e.clientY,g:null}});
+addEventListener("pointerdown",e=>{const el=e.target.closest("[data-de]");if(el&&!e.target.closest(".dex,input"))Z={el,x:e.clientX,y:e.clientY,g:null}});
 addEventListener("pointermove",e=>{if(!Z)return;const dx=e.clientX-Z.x,dy=e.clientY-Z.y;if(!Z.g){if(Math.hypot(dx,dy)<8)return;Z.r=Z.el.getBoundingClientRect();Z.g=Z.el.cloneNode(true);Z.g.style.cssText+=`;position:fixed;margin:0;z-index:999;pointer-events:none`;document.body.appendChild(Z.g)}
  Z.g.style.left=Z.r.left+dx+"px";Z.g.style.top=Z.r.top+dy+"px";if(e.clientY<80)scrollBy(0,-14);else if(e.clientY>innerHeight-110)scrollBy(0,14)});
 addEventListener("pointerup",e=>{if(!Z)return;const{el,g}=Z;Z=null;if(!g)return;g.remove();T=Date.now();const[i,k,from]=el.dataset.de.split(":"),t=document.elementFromPoint(e.clientX,e.clientY)?.closest("[data-dez]");if(!t)return;const[j,z]=t.dataset.dez.split(":");if(i==j)place(+i,+k,from,z)});
 addEventListener("pointercancel",()=>{Z?.g?.remove();Z=null});
-addEventListener("click",e=>{const b=e.target.closest("[data-de],[data-deadd],[data-derow]");if(!b)return;e.stopPropagation();e.preventDefault();if(Date.now()-T<300)return;
+addEventListener("click",e=>{const b=e.target.closest("[data-de],[data-deadd],[data-derow]");if(!b||e.target.closest("input"))return;e.stopPropagation();e.preventDefault();if(Date.now()-T<300)return;
  const x=e.target.closest(".dex");
  if(x){const[i,k]=x.dataset.dedel.split(":").map(Number),q=qs()[i],d=st(q);d.w.splice(k,1);if(d.f=="cats")d.s.splice(k,1);else d.s=d.s.map(n=>n==null?n:n>k?n-1:n);sync(q);return redraw()}
  if(b.dataset.deadd)return add(+b.dataset.deadd);
  if(b.dataset.derow){const q=qs()[b.dataset.derow];if(q.fmt=="match"){if(q.pairs.length<12){q.pairs.push(["",""]);st(q).s.push(null)}}else q.cats.push({n:"",it:""});return redraw()}
  const[i,k,from]=b.dataset.de.split(":"),f=st(qs()[i]).f;
  if(from!="p")place(+i,+k,from,"p");else if(SEQ.includes(f))place(+i,+k,from,"end");else if(f!="cats"){const n=st(qs()[i]).s.indexOf(null);if(n>-1)place(+i,+k,from,String(n))}},true);
-addEventListener("keydown",e=>{const i=e.target.dataset?.dein;if(e.key=="Enter"&&i!=null){e.preventDefault();add(+i)}});
-addEventListener("input",e=>{const d=e.target.dataset||{},a=d.del2||d.deg||d.debs;if(a==null)return;const[i,j]=a.split(":").map(Number),q=qs()[i];st(q);
+addEventListener("keydown",e=>{const i=e.target.dataset?.dew?.split(":")[0];if(e.key=="Enter"&&i!=null){e.preventDefault();add(+i)}});
+addEventListener("input",e=>{const d=e.target.dataset||{};if(d.dew!=null){const[i,k]=d.dew.split(":").map(Number),q=qs()[i],v=["cats","bank"].includes(q.fmt)?e.target.value.replace(/,/g,""):e.target.value;e.target.value=v;e.target.setAttribute("value",v);e.target.size=Math.max(5,v.length+1);st(q).w[k]=v;return sync(q)}
+ const a=d.del2||d.deg||d.debs;if(a==null)return;const[i,j]=a.split(":").map(Number),q=qs()[i];st(q);
  if(d.del2)q.pairs[j][0]=e.target.value;if(d.deg)q.cats[j].n=e.target.value;if(d.debs!=null){q.de.bs=e.target.value;sync(q)}});
-addEventListener("change",e=>{if(e.target.dataset?.debs!=null)redraw()});
+addEventListener("change",e=>{const d=e.target.dataset||{};if(d.debs!=null)redraw();if(d.dew!=null){const[i,k]=d.dew.split(":").map(Number);split(i,k)}});
 const bad=q=>{if(!q.de||q.de.f!=q.fmt)return"";return["order","lorder","lines"].includes(q.fmt)&&free(q.de).length?"barcha bo’laklarni javob joyiga sudrang":""};
 return{has:f=>ALL.includes(f),html,bad}})();
 </script>
