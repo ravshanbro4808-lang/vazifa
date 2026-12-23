@@ -35,7 +35,7 @@ function html(q,i){const d=st(q),f=q.fmt,chip=(k,from,x)=>`<span class="dec c${k
  if(f=="match")body=q.pairs.map((p,j)=>`<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:center"><input data-del="" data-del2="${i}:${j}" value="${h(p[0])}" placeholder="So’z">${zone(j,d.s[j]!=null&&chip(d.s[j],j),"tarjimasini sudrang")}</div>`).join("").replace(/ data-del=""/g,"")+`<button type="button" data-derow="${i}">Juftlik qo’shish</button>`;
  if(f=="cats")body=q.cats.map((c,j)=>`<input data-deg="${i}:${j}" value="${h(c.n)}" placeholder="${j+1}-guruh nomi">`+zone("g"+j,d.w.map((x,k)=>d.s[k]==j?chip(k,k):"").join(""))).join("")+(q.cats.length<4?`<button type="button" data-derow="${i}">Guruh qo’shish</button>`:"");
  if(f=="bank"){top=`<label>Gapni yozing. So’z tushadigan joyda tugmani bosing</label><textarea data-debs="${i}">${h(d.bs)}</textarea><button type="button" data-deblank="${i}">＋ Bo’sh joy qoldirish</button>`;body=`<label>To’g’ri so’zni gapdagi bo’sh joyga sudrang</label><div class="depv" data-depv="${i}">${preview(q,i)}</div>`}
- return top+`<label>Katak qo’shing, ichiga yozing, yumaloq tugmasidan ushlab sudrang</label><button type="button" data-deadd="${i}">＋ Katak qo’shish</button>`+zone("p",free(d).map(k=>chip(k,"p",1)).join(""),"yangi kataklar shu yerda turadi")+body+`<p><small>O’quvchiga aralashtirib beriladi.</small></p>`}
+ return top+`<label>Katak qo’shing, ichiga yozing, nuqtali joyidan ushlab sudrang</label><button type="button" data-deadd="${i}">＋ Katak qo’shish</button>`+zone("p",free(d).map(k=>chip(k,"p",1)).join(""),"yangi kataklar shu yerda turadi")+body+`<p><small>O’quvchiga aralashtirib beriladi.</small></p>`}
 function place(i,k,from,t){const q=qs()[i],d=st(q);
  if(d.f=="cats"){if(t=="p")d.s[k]=null;else if(t[0]=="g")d.s[k]=+t.slice(1);else return}
  else if(SEQ.includes(d.f)){if(t[0]=="g")return;if(from!="p")d.s.splice(+from,1);if(t!="p")d.s.splice(t=="end"?d.s.length:+t,0,k)}
@@ -361,7 +361,7 @@ function quizAll(c,arr){const Q=c.quiz;
   else if(q.fmt=="multi")b=q.opts.map((o,j)=>`<button class="opt ${a.includes(j)?"sel":""}" data-mu="${i}:${j}"><i>${"ABCDEF"[j]}</i><span>${esc(o)}</span></button>`).join("");
   else if(q.fmt=="listen")b=say(q.say,q.audio)+`<input data-aw="${i}" value="${esc(a)}" placeholder="Eshitganingizni yozing">`;
   else if(q.fmt=="match")b=q.left.map((l,j)=>`<div class="mr"><b>${esc(l)}</b><button class="slot" data-slot="${i}:${j}">${esc(a[j]||"shu yerga")}</button></div>`).join("")+`<div class="chips">${q.right.filter(r=>!a.includes(r)).map(r=>`<button class="wd drag" data-drag="${i}" data-w="${esc(r)}">${esc(r)}</button>`).join("")}</div>`;
-  else if(q.fmt=="order"){const L=q.lines?" ln":"";b=`<div class="chips dz" data-z="o:${i}" style="min-height:52px;${L?"display:block":""}">${a.map((k,p)=>`<button class="wd sel dr${L}" data-d="oa:${i}:${p}" data-z="o:${i}:${p}" data-ar="${i}:${p}">${esc(q.tokens[k])}</button>`).join("")||`<span class="mute" style="background:none!important">${L?"Gaplarni shu yerga tartib bilan sudrab keling":q.letters?"Harflarni shu yerga sudrab keling":"So’zlarni shu yerga sudrab keling"}</span>`}</div><div class="chips" data-z="op:${i}" style="${L?"display:block":""}">${q.tokens.map((w,k)=>a.includes(k)?"":`<button class="wd dr${L}" data-d="op:${i}:${k}" data-at="${i}:${k}">${esc(w)}</button>`).join("")}</div>`}
+  else if(q.fmt=="order"){const L=q.lines?" ln":"";b=`<div class="chips dz" data-z="o:${i}" style="min-height:52px;${L?"display:block":""}">${a.map((k,p)=>`<button class="wd sel dr${L}" data-d="oa:${i}:${p}" data-z="o:${i}:${p}" data-ar="${i}:${p}">${esc(q.tokens[k])}</button>`).join("")||`<span class="mute" style="background:none!important">${L?"Gaplarni shu yerga tartib bilan sudrab keling":q.letters?"Harflarni shu yerga sudrab keling":"So’zlarni shu yerga sudrab keling"}</span>`}</div><div class="chips" data-z="op:${i}" style="${L?"display:block":""}">${q.tokens.map((w,k)=>a.includes(k)?`<span class="wd used${L}">${esc(w)}</span>`:`<button class="wd dr${L}" data-d="op:${i}:${k}" data-at="${i}:${k}">${esc(w)}</button>`).join("")}</div>`}
   else if(q.fmt=="gap")b='<p class="sent">'+q.parts.map(p=>p===null?`<input class="gp" data-ag="${i}:${gi}" value="${esc(a[gi++])}" autocomplete="off" autocapitalize="none">`:esc(p)).join("")+"</p>";
   else if(q.fmt=="gapopt")b='<p class="sent">'+q.parts.map(p=>p===null?`<span class="gs ${a?"f":""}">${esc(a||"……")}</span>`:esc(p)).join("")+`</p><div class="chips">${q.opts.map(o=>`<button class="wd ${a===o?"sel":""}" data-go="${i}" data-w="${esc(o)}">${esc(o)}</button>`).join("")}</div>`;
   else if(q.fmt=="bank"){const left=q.bank.slice();a.forEach(x=>{const k=left.indexOf(x);if(x&&k>-1)left[k]=null});
@@ -1082,14 +1082,19 @@ html:root body .fm button.sel{background:linear-gradient(180deg,#FFC24B,#EE8F12)
 html:root body .btn.btn:active,html:root body .sheet button:active,html:root body .card button.sm:active,html:root body .fm button:active{transform:translateY(5px)!important;box-shadow:0 1px 0 #222C85!important}
 html:root body #nav,html:root body .bar{box-shadow:0 8px 0 var(--edge3),0 16px 26px rgba(8,10,45,.4)!important}
 html:root body .pill{display:inline-block;border-radius:30px!important;padding:5px 12px!important;background:rgba(92,110,230,.18)!important;box-shadow:none!important;border:0!important;line-height:1.4;margin:4px 0}
-/* yog'och kubik ko'rinishidagi kataklar */
-html:root body .dec.dec,html:root body .wd.wd.dr,html:root body .wd.wd.drag,html:root body .gs.gs.dr,html:root body .chips>.wd.wd.dr:first-child,html:root body .chips>.wd.wd.drag:first-child{background:linear-gradient(160deg,#FFF3D6,#F2CF8E)!important;color:#4A2C0A!important;text-shadow:0 1px 0 rgba(255,255,255,.7)!important;border:1px solid #FFF8E6!important;border-radius:10px!important;box-shadow:0 2px 0 #C9924A,0 6px 0 #9C6527,0 11px 12px rgba(30,15,0,.35),inset 0 0 0 2px rgba(190,130,55,.25)!important;font-size:17px!important;font-weight:800!important;margin:4px 5px 12px!important}
-html:root body .wd.wd.dr[data-d]::before,html:root body .wd.wd.drag::before{content:none!important}
-html:root body .dec.dec b{color:#4A2C0A}
-html:root body .card .dec input[data-dew][size],html:root body .sheet .dec input[data-dew][size]{color:#4A2C0A!important;border-bottom:2px dashed #9C6527!important;box-shadow:none!important}
-html:root body .dec input::placeholder{color:#A0784A}
-html:root body .dec .deh{background:radial-gradient(circle at 35% 30%,#D9A55C,#8A561E)!important}
-html:root body .dec .dex{background:#9C6527!important;color:#FFF3D6!important}
+/* so'z kataklari: oq, yumaloq, pastida qalin hoshiya */
+html:root body .dec.dec,html:root body .wd.wd.dr,html:root body .wd.wd.drag,html:root body .gs.gs.dr,html:root body .chips>.wd.wd.dr:first-child,html:root body .chips>.wd.wd.drag:first-child{background:var(--c)!important;color:var(--fg)!important;text-shadow:none!important;border:2px solid var(--bd)!important;border-bottom-width:4px!important;border-radius:14px!important;box-shadow:none!important;font-size:17px!important;font-weight:600!important;margin:4px 4px 6px!important;padding:9px 14px!important}
+html:root body .wd.wd.dr::before,html:root body .wd.wd.drag::before{content:none!important}
+html:root body .wd.wd.dr:active,html:root body .wd.wd.drag:active{border-bottom-width:2px!important;transform:translateY(2px)}
+html:root body .wd.wd.sel{border-color:#84D8FF!important;background:#DDF4FF!important;color:#1899D6!important}
+html:root body .wd.wd.used,html:root body .chips>.wd.wd.used:first-child{display:inline-block;background:var(--bd)!important;color:transparent!important;text-shadow:none!important;text-decoration:none!important;border:2px solid var(--bd)!important;border-bottom-width:4px!important;border-radius:14px!important;box-shadow:none!important;opacity:.7!important;padding:9px 14px!important;margin:4px 4px 6px!important;font-size:17px!important;font-weight:600!important}
+html:root body [data-z^="o:"].dz{border:0!important;border-radius:0!important;box-shadow:none!important;background:repeating-linear-gradient(transparent 0 59px,var(--bd) 59px 61px)!important;min-height:122px!important;padding:0!important;align-content:flex-start}
+html:root body .dec.dec{padding:6px 10px!important}
+html:root body .dec.dec b{color:var(--fg)}
+html:root body .card .dec input[data-dew][size],html:root body .sheet .dec input[data-dew][size]{color:var(--fg)!important;border-bottom:2px dashed var(--bd)!important;box-shadow:none!important;font-weight:600!important}
+html:root body .dec .deh{width:10px!important;height:18px!important;border-radius:0!important;background:radial-gradient(circle,#9AA0AA 2px,transparent 2.5px) 0 0/5px 6px!important}
+html:root body .dec .dex{background:var(--bd)!important;color:var(--fg)!important}
+html:root body .wd.wd.dr[data-d^="oa:"]{background:var(--c)!important;color:var(--fg)!important;border-color:var(--bd)!important;outline:0!important}
 html:root body .dz .mute{color:var(--mu)!important}html:root body .pill.y{color:#9A6200!important;background:#FFE9B8!important}
 </style>
 </body>
