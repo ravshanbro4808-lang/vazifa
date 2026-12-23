@@ -213,7 +213,7 @@ async def api_me(r):
     u = db.active(u)
     if not u: return ok({"user": None, "academy": NAME})
     g = db.one("SELECT * FROM groups WHERE id=?", (u["grp"],)) if u["grp"] else None
-    return ok({"user": {"id": u["id"], "name": db.clean_name(u["name"], "Foydalanuvchi"), "role": u["role"], "login": u["login"], "group": g,
+    return ok({"user": {"id": u["id"], "name": u["name"], "role": u["role"], "login": u["login"], "group": g,
                         "perms": db.perms_of(u)}, "labels": db.PERMS, "academy": NAME})
 
 @R.post("/api/login")
@@ -350,8 +350,24 @@ async def api_queue(r):
     # kalitsiz yozma javobli testlar: ball qo’yilishini kutadi
     manual = db.q(f"""SELECT an.task,an.student,t.title,t.max_score,COALESCE(t.general,0) AS general,u.name,gr.code FROM answers an
         JOIN tasks t ON t.id=an.task JOIN users u ON u.id=an.student AND u.grp=t.grp LEFT JOIN groups gr ON gr.id=u.grp
-        WHERE an.pending=1 AND {w} ORDER BY an.created""", a) if db.has(u, "grade") else []
+        WHERE an.pending=1 AND {w} ORDER BY an.created""", a) if db.has(u, "grade") or db.has(u, "review") else []
     return ok({"items": rows, "manual": manual})
+
+@R.get("/api/written")
+async def api_written(r):
+    """Yozma javobli testlar: tekshirilmagan va tekshirilgan."""
+    u = staff(r, "review", "grade")
+    w, a = staff_scope(u)
+    rows = db.q(f"""SELECT an.task,an.student,an.pending,an.created,t.title,t.max_score,t.quiz,m.score,u.name,gr.code FROM answers an
+        JOIN tasks t ON t.id=an.task JOIN users u ON u.id=an.student AND u.grp=t.grp LEFT JOIN groups gr ON gr.id=u.grp
+        LEFT JOIN marks m ON m.task=an.task AND m.student=an.student WHERE {w} ORDER BY an.created DESC""", a)
+    wait, done = [], []
+    for x in rows:
+        qs = json.loads(x.pop("quiz") or "[]")
+        manual = any(q.get("fmt") == "fix" or q.get("fmt") == "write" and not (q.get("say") and q.get("key")) for q in qs)
+        if x.pop("pending"): wait.append(x)
+        elif manual: done.append(x)
+    return ok({"wait": wait, "done": done[:300]})
 
 @R.get("/api/checked")
 async def api_checked(r):
@@ -497,7 +513,7 @@ async def api_task(r):
     if kind == "test":
         try: mx, ps = int(f["max_score"]), int(f["pass_score"])
         except Exception: return err("Eng yuqori ball va o’tish balini kiriting")
-        if mx < 1 or not 0 <= ps <= mx: return err("O’tish bali 0 dan eng yuqori ballgacha bo’lsin")
+        if mx < 1 or not 1 <= ps <= mx: return err("Jami ball va o’tish bali majburiy: o’tish bali 1 dan jami ballgacha bo’lsin")
     fl = f.get("file")
     hf = fl is not None and hasattr(fl, "file") and getattr(fl, "filename", "")
     g = lambda k: str(f.get(k, "") or "").strip()
@@ -540,7 +556,7 @@ async def api_quiz(r):
         targets = pick_groups(d.get("groups") or []) if gen else [grp] if db.one("SELECT 1 FROM groups WHERE id=?", (grp,)) else []
         if not targets: return err("Kamida bitta guruhni belgilang" if gen else "Guruhni tanlang")
         mx, ps = int(d["max_score"]), int(d["pass_score"])
-        if mx < 1 or not 0 <= ps <= mx: return err("O’tish bali 0 dan eng yuqori ballgacha bo’lsin")
+        if mx < 1 or not 1 <= ps <= mx: return err("Jami ball va o’tish bali majburiy: o’tish bali 1 dan jami ballgacha bo’lsin")
         qs = db.clean_quiz(d.get("qs"), mx)
     except ValueError as e: return err(str(e))
     except (KeyError, TypeError): return err("Ballarni to’g’ri kiriting")
@@ -569,7 +585,7 @@ async def api_quizedit(r):
     if not t: return err("Test topilmadi")
     try:
         mx, ps = int(d["max_score"]), int(d["pass_score"])
-        if mx < 1 or not 0 <= ps <= mx: return err("O’tish bali 0 dan eng yuqori ballgacha bo’lsin")
+        if mx < 1 or not 1 <= ps <= mx: return err("Jami ball va o’tish bali majburiy: o’tish bali 1 dan jami ballgacha bo’lsin")
         qs = db.clean_quiz(d.get("qs"), mx)
     except ValueError as e: return err(str(e))
     except (KeyError, TypeError): return err("Ballarni to’g’ri kiriting")
@@ -712,32 +728,25 @@ async def api_quizans(r):
 try: db._db.execute("ALTER TABLE answers ADD COLUMN qpts TEXT")  # o’qituvchi savolma-savol qo’ygan ballar
 except Exception: pass
 
-async def apply_qpts(bot, t, sid, pts):
-    """Savolma-savol ball qo’yish (ilovada ham, chatda ham shu yerdan o’tadi). Xato bo’lsa ValueError."""
-    qs = json.loads(t["quiz"])
-    if not isinstance(pts, list) or len(pts) != len(qs): raise ValueError("Har bir savolga ball qo’ying")
-    try: pts = [float(x) for x in pts]
-    except Exception: raise ValueError("Ball raqam bo’lsin")
-    if any(not 0 <= x <= q["pts"] + 1e-9 for x, q in zip(pts, qs)): raise ValueError("Savol balli belgilangan balldan oshmasin")
-    mx = t["max_score"] or 100
-    total = round(sum(pts))
-    if total > mx: raise ValueError(f"Umumiy ball {mx} dan oshmasin")
-    db.run("INSERT INTO marks(task,student,done,score,upd) VALUES(?,?,1,?,CURRENT_TIMESTAMP) ON CONFLICT(task,student) DO UPDATE SET score=excluded.score, done=1, upd=CURRENT_TIMESTAMP", (t["id"], sid, total))
-    db.run("UPDATE answers SET pending=0, qpts=? WHERE task=? AND student=?", (json.dumps(pts), t["id"], sid))
-    await give_cert(bot, t["id"], sid)
-    await tell(bot, sid, f"✅ «{t['title']}» tekshirildi: {total}/{mx} ball, " + ("o’tdi ✅" if total >= (t["pass_score"] or 0) else "o’tmadi ❌"))
-    return total
-
 @R.post("/api/qscore")
 async def api_qscore(r):
-    u, d = staff(r, "grade"), await r.json()
+    u, d = staff(r, "grade", "review"), await r.json()
     t = db.one("SELECT * FROM tasks WHERE id=? AND kind='test' AND quiz IS NOT NULL", (d.get("task"),))
-    sid = int(d.get("sid") or d.get("student") or 0)
+    sid = int(d.get("student") or 0)
     st = db.one("SELECT grp FROM users WHERE id=? AND role='student'", (sid,))
     if not t or not st or st["grp"] != t["grp"] or not can_see(u, sid): return err("Test yoki o’quvchi topilmadi", 403)
     if not db.one("SELECT 1 FROM answers WHERE task=? AND student=?", (t["id"], sid)): return err("Javob topilmadi")
-    try: total = await apply_qpts(r.app["bot"], t, sid, d.get("points"))
-    except ValueError as e: return err(str(e))
+    qs, pts = json.loads(t["quiz"]), d.get("points")
+    if not isinstance(pts, list) or len(pts) != len(qs): return err("Har bir savolga ball qo’ying")
+    try: pts = [float(x) for x in pts]
+    except Exception: return err("Ball raqam bo’lsin")
+    if any(not 0 <= x <= q["pts"] + 1e-9 for x, q in zip(pts, qs)): return err("Savol balli belgilangan balldan oshmasin")
+    mx = t["max_score"] or 100
+    total = round(sum(pts))
+    if total > mx: return err(f"Umumiy ball {mx} dan oshmasin")
+    db.run("INSERT INTO marks(task,student,done,score,upd) VALUES(?,?,1,?,CURRENT_TIMESTAMP) ON CONFLICT(task,student) DO UPDATE SET score=excluded.score, done=1, upd=CURRENT_TIMESTAMP", (t["id"], sid, total))
+    db.run("UPDATE answers SET pending=0, qpts=? WHERE task=? AND student=?", (json.dumps(pts), t["id"], sid))
+    await give_cert(r.app["bot"], t["id"], sid)
     return ok({"score": total})
 
 # ---------- Davomat ----------
@@ -941,9 +950,9 @@ async def api_staff_add(r):
             db.check_login(login)
         except ValueError as e: return err(str(e))
     if ex:
-        db.run("UPDATE users SET role=?,name=? WHERE id=?", (role, db.clean_name(d.get("name")) or ex["name"], ex["id"]))
+        db.run("UPDATE users SET role=?,name=? WHERE id=?", (role, d.get("name") or ex["name"], ex["id"]))
     else:
-        uid = db.run("INSERT INTO users(tg_id,role,name) VALUES(?,?,?)", (tg, role, db.clean_name(d.get("name"), "Xodim")))
+        uid = db.run("INSERT INTO users(tg_id,role,name) VALUES(?,?,?)", (tg, role, str(d.get("name", "")).strip() or "Xodim"))
         db.set_perms(uid, db.DEFAULTS[role])
     try: db.set_cred(db.one("SELECT * FROM users WHERE tg_id=?", (tg,)), login, pw)
     except ValueError as e: return err(str(e))
@@ -1049,13 +1058,13 @@ def teacher(r):
     raise web.HTTPUnauthorized(text="Qaytadan kiring")
 
 @R.get("/studio")
-async def studio(r): return themed("studio.html", own=True)
+async def studio(r): return themed("studio.html")
 
-def themed(name, extra="", own=False):
+def themed(name, extra=""):
     """Sayt ko'rinishi: o'sha sahifa + klassik dizayn (sayt.css). Botdagi ilova o'zgarmaydi."""
     read = lambda f: open(os.path.join(HERE, f), encoding="utf-8").read()
     head, end, tail = read(name).rpartition("</body>")
-    return web.Response(text=head + ("" if own else read("sayt.css")) + extra + end + tail, content_type="text/html", headers={"Cache-Control": "no-store, max-age=0"})
+    return web.Response(text=head + read("sayt.css") + extra + end + tail, content_type="text/html", headers={"Cache-Control": "no-store, max-age=0"})
 
 STAFF_LINK = """<script>fetch("/api/me").then(r=>r.json()).then(d=>{const u=d.user;if(u&&u.role!="student"&&(u.role=="owner"||JSON.stringify(u.perms).includes("tests_manage")))document.body.insertAdjacentHTML("afterbegin",'<a class="to-studio" href="/studio">Test yaratish</a>')})</script>"""
 
@@ -1086,53 +1095,19 @@ async def studio_list(r):
     for x in rows: x["qs"] = db.unclean_quiz(x["qs"])
     return ok({"tests": rows, "groups": db.q("SELECT id,code,course FROM groups ORDER BY course,code")})
 
-AI_KEY = os.environ.get("ANTHROPIC_API_KEY", "")
-
-async def ai_explain(q):
-    """To’g’ri javob izohini sun’iy intellekt yozadi (ANTHROPIC_API_KEY bo’lsa)."""
-    if not AI_KEY: return ""
-    from aiohttp import ClientSession, ClientTimeout
-    ctx = (q.get("passage") + "\n" if q.get("passage") else "") + (q.get("say") + "\n" if q.get("say") else "")
-    prompt = ("Ingliz/koreys tili o’quvchisi uchun test savoli. O’zbek tilida, 1–2 qisqa gapda, nima uchun javob aynan shunday ekanini tushuntiring. "
-              "Faqat izohning o’zini yozing.\n\n" + ctx + f"Savol: {q.get('q', '')}\nGap/matn: {q.get('text', '')}\nTo’g’ri javob: {db.right_text(q)}")
-    try:
-        async with ClientSession(timeout=ClientTimeout(total=25)) as s:
-            async with s.post("https://api.anthropic.com/v1/messages", headers={"x-api-key": AI_KEY, "anthropic-version": "2023-06-01"},
-                              json={"model": os.environ.get("ANTHROPIC_MODEL", "claude-sonnet-5-5"), "max_tokens": 300, "messages": [{"role": "user", "content": prompt}]}) as x:
-                d = await x.json()
-        return "".join(b.get("text", "") for b in d.get("content", []))[:600].strip()
-    except Exception:
-        return ""
-
-@R.post("/api/studio/explain")
-async def studio_explain(r):
-    teacher(r); d = await r.json()
-    if not AI_KEY: return err("Sun’iy intellekt ulanmagan: Railway Variables’ga ANTHROPIC_API_KEY qo’shing")
-    try: q = db.clean_quiz([{**d["q"], "pts": 1, "exp": ""}], 1)[0]
-    except ValueError as e: return err("Avval savolni to’ldiring: " + str(e).split(": ", 1)[-1])
-    except (KeyError, TypeError): return err("Savolni to’ldiring")
-    t = await ai_explain(q)
-    return ok({"exp": t}) if t else err("Izoh yozilmadi, keyinroq urinib ko’ring")
-
 @R.post("/api/studio/save")
 async def studio_save(r):
     u, d = teacher(r), await r.json()
     try:
         title = str(d.get("title", "")).strip()
         if not title: return err("Test nomini yozing")
-        if not d.get("qs"): return err("Kamida bitta savol qo’shing")
-        mx = sum(int(x["pts"]) for x in d["qs"])
-        if str(d.get("pass", "")).strip() == "": return err("O’tish balini yozing (majburiy)")
-        ps = int(d["pass"])
-        if not 0 <= ps <= mx: return err(f"O’tish bali 0 dan {mx} gacha bo’lsin")
-        tot = str(d.get("total", "")).strip()  # jami ball (ixtiyoriy)
-        if tot and int(tot) != mx: return err(f"Jami ball {tot}, savollar ballari yig’indisi {mx}. «Teng taqsimlash»ni bosing yoki ballarni to’g’rilang")
-        qs = db.clean_quiz(d["qs"], mx)
-        if AI_KEY:  # izohi yozilmagan savollarga sun’iy intellekt izoh yozadi
-            miss = [q for q in qs if not q.get("exp")]
-            for q, ex in zip(miss, await asyncio.gather(*[ai_explain(q) for q in miss[:20]])):
-                if ex: q["exp"] = ex
-        qs = json.dumps(qs, ensure_ascii=False)
+        try: mx, ps = int(d["total"]), int(d["pass"])
+        except (KeyError, TypeError, ValueError): return err("Jami ball va o’tish balini yozing")
+        n = len(d["qs"])
+        if not n or mx < n: return err(f"Jami ball savollar sonidan ({n}) kam bo’lmasin")
+        if not 1 <= ps <= mx: return err(f"O’tish bali 1 dan {mx} gacha bo’lsin")
+        for i, x in enumerate(d["qs"]): x["pts"] = mx // n + (i < mx % n)
+        qs = json.dumps(db.clean_quiz(d["qs"], mx), ensure_ascii=False)
     except ValueError as e: return err(str(e))
     except (KeyError, TypeError): return err("Savollarni to’liq to’ldiring")
     if d.get("id"):
