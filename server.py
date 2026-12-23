@@ -358,9 +358,9 @@ async def api_written(r):
     """Yozma javobli testlar: tekshirilmagan va tekshirilgan."""
     u = staff(r, "review", "grade")
     w, a = staff_scope(u)
-    rows = db.q(f"""SELECT an.task,an.student,an.pending,an.created,t.title,t.max_score,t.quiz,m.score,u.name,gr.code FROM answers an
+    rows = db.q(f"""SELECT an.task,an.student,an.pending,an.created,t.title,t.max_score,t.quiz,COALESCE(t.general,0) AS general,m.score,u.name,gr.code FROM answers an
         JOIN tasks t ON t.id=an.task JOIN users u ON u.id=an.student AND u.grp=t.grp LEFT JOIN groups gr ON gr.id=u.grp
-        LEFT JOIN marks m ON m.task=an.task AND m.student=an.student WHERE {w} ORDER BY an.created DESC""", a)
+        LEFT JOIN marks m ON m.task=an.task AND m.student=an.student WHERE t.kind='test' AND {w} ORDER BY an.created DESC""", a)
     wait, done = [], []
     for x in rows:
         qs = json.loads(x.pop("quiz") or "[]")
